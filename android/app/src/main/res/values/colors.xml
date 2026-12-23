@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pixel_bg">#0D0E14</color>
+    <color name="pixel_surface">#161822</color>
+    <color name="pixel_amber">#FFB454</color>
+</resources>

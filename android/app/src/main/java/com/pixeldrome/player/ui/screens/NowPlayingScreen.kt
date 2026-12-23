@@ -1,0 +1,204 @@
+package com.pixeldrome.player.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.ui.components.PixelButton
+import com.pixeldrome.player.ui.components.PixelProgress
+import com.pixeldrome.player.ui.components.PixelVisualizer
+import com.pixeldrome.player.ui.theme.PixelAmber
+import com.pixeldrome.player.ui.theme.PixelAmberDark
+import com.pixeldrome.player.ui.theme.PixelBg
+import com.pixeldrome.player.ui.theme.PixelCyan
+import com.pixeldrome.player.ui.theme.PixelLime
+import com.pixeldrome.player.ui.theme.PixelOutline
+import com.pixeldrome.player.ui.theme.PixelSurface
+import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
+import com.pixeldrome.player.ui.theme.PixelText
+import com.pixeldrome.player.ui.theme.PixelTextDim
+
+@Composable
+fun NowPlayingScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val state by PlayerRepository.state.collectAsState()
+
+    LaunchedEffect(Unit) {
+        PlayerRepository.connect(context.applicationContext)
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(PixelBg)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+            .navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // --- Header ---
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "← BACK",
+                style = MaterialTheme.typography.labelLarge,
+                color = PixelTextDim,
+                modifier = Modifier
+                    .clickable(onClick = onBack)
+                    .padding(vertical = 8.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = if (state.isPlaying) "▶ NOW PLAYING" else "❚❚ PAUSED",
+                style = MaterialTheme.typography.titleMedium,
+                color = if (state.isPlaying) PixelLime else PixelTextDim,
+            )
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // --- Cover art (hard border + offset shadow) ---
+        Box(Modifier.padding(end = 8.dp, bottom = 8.dp)) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .offset(x = 8.dp, y = 8.dp)
+                    .background(PixelAmberDark)
+            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .background(PixelSurfaceAlt)
+                    .border(2.dp, PixelOutline)
+            ) {
+                AsyncImage(
+                    model = state.artUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // --- Title / artist ---
+        Text(
+            text = state.title.ifEmpty { "NO TRACK LOADED" },
+            style = MaterialTheme.typography.headlineSmall,
+            color = PixelText,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = listOf(state.artist, state.album)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+                .ifEmpty { "INSERT COIN" },
+            style = MaterialTheme.typography.bodyLarge,
+            color = PixelTextDim,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        // --- Visualizer ---
+        PixelVisualizer(
+            active = state.isPlaying,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(96.dp),
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        // --- Timer ---
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                text = formatMillis(state.positionMs),
+                style = MaterialTheme.typography.displaySmall,
+                color = PixelAmber,
+            )
+            Text(
+                text = "-" + formatMillis((state.durationMs - state.positionMs).coerceAtLeast(0)),
+                style = MaterialTheme.typography.displaySmall,
+                color = PixelTextDim,
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // --- Progress ---
+        PixelProgress(
+            progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f,
+            onSeek = PlayerRepository::seekTo,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Spacer(Modifier.height(32.dp))
+
+        // --- Transport ---
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PixelButton(text = "◀◀", onClick = PlayerRepository::previous)
+            PixelButton(
+                text = if (state.isPlaying) "❚❚" else "▶",
+                color = if (state.isPlaying) PixelCyan else PixelAmber,
+                shadowColor = PixelAmberDark,
+                onClick = PlayerRepository::togglePlayPause,
+            )
+            PixelButton(text = "▶▶", onClick = PlayerRepository::next)
+        }
+
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = "PIXELDROME — MUSIC, ONE PIXEL AT A TIME.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = PixelOutline,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+private fun formatMillis(ms: Long): String {
+    val total = (ms / 1000).toInt().coerceAtLeast(0)
+    return "%d:%02d".format(total / 60, total % 60)
+}

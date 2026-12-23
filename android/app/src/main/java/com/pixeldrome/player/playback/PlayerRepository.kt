@@ -1,0 +1,176 @@
+package com.pixeldrome.player.playback
+
+import android.content.ComponentName
+import android.content.Context
+import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** Immutable snapshot of playback for the UI. */
+data class PlayerUiState(
+    val connected: Boolean = false,
+    val trackId: String? = null,
+    val title: String = "",
+    val artist: String = "",
+    val album: String = "",
+    val artUrl: String? = null,
+    val isPlaying: Boolean = false,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+)
+
+/** One queued track with resolved stream + artwork URLs. */
+data class QueueItem(
+    val id: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val artUrl: String,
+    val streamUrl: String,
+)
+
+/**
+ * UI-side handle on the [MediaController] connected to [PlaybackService],
+ * exposing playback state as a [StateFlow]. Main-thread API.
+ */
+object PlayerRepository {
+
+    private const val POSITION_TICK_MS = 500L
+
+    private var controller: MediaController? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private val _state = MutableStateFlow(PlayerUiState())
+    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    private var progressJob: Job? = null
+
+    private val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            publish(player)
+            scheduleProgress(player.isPlaying)
+        }
+    }
+
+    /** Connects (idempotent) and starts receiving playback state. */
+    suspend fun connect(context: Context) {
+        if (controller != null) return
+        val app = context.applicationContext
+        val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
+        val future = MediaController.Builder(app, token).buildAsync()
+        val connected = suspendCancellableCoroutine<MediaController> { cont ->
+            future.addListener({
+                try {
+                    cont.resume(future.get())
+                } catch (e: Exception) {
+                    cont.resumeWithException(e)
+                }
+            }, MoreExecutors.directExecutor())
+        }
+        controller = connected
+        connected.addListener(listener)
+        publish(connected)
+    }
+
+    /** Replaces the queue and starts playback at [startIndex]. */
+    suspend fun play(context: Context, items: List<QueueItem>, startIndex: Int) {
+        if (items.isEmpty()) return
+        connect(context)
+        val mediaItems = items.map { item ->
+            MediaItem.Builder()
+                .setMediaId(item.id)
+                .setUri(item.streamUrl)
+                .setRequestMetadata(
+                    MediaItem.RequestMetadata.Builder()
+                        .setMediaUri(Uri.parse(item.streamUrl))
+                        .build()
+                )
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(item.title)
+                        .setArtist(item.artist)
+                        .setAlbumTitle(item.album)
+                        .setArtUri(Uri.parse(item.artUrl))
+                        .build()
+                )
+                .build()
+        }
+        controller?.apply {
+            setMediaItems(mediaItems, startIndex.coerceIn(items.indices), 0L)
+            prepare()
+            play()
+        }
+    }
+
+    fun togglePlayPause() {
+        controller?.let { if (it.isPlaying) it.pause() else it.play() }
+    }
+
+    fun next() {
+        controller?.seekToNextMediaItem()
+    }
+
+    fun previous() {
+        controller?.let {
+            if (it.currentPosition > 3_000 || !it.hasPreviousMediaItem()) it.seekTo(0)
+            else it.seekToPreviousMediaItem()
+        }
+    }
+
+    /** [fraction] in 0f..1f. */
+    fun seekTo(fraction: Float) {
+        val duration = _state.value.durationMs
+        if (duration > 0) controller?.seekTo((duration * fraction.coerceIn(0f, 1f)).toLong())
+    }
+
+    private fun publish(player: Player) {
+        val item = player.currentMediaItem
+        val metadata = item?.mediaMetadata
+        _state.update {
+            it.copy(
+                connected = true,
+                trackId = item?.mediaId,
+                title = metadata?.title?.toString().orEmpty(),
+                artist = metadata?.artist?.toString().orEmpty(),
+                album = metadata?.albumTitle?.toString().orEmpty(),
+                artUrl = metadata?.artUri?.toString(),
+                isPlaying = player.isPlaying,
+                positionMs = player.currentPosition.coerceAtLeast(0L),
+                durationMs = player.duration.takeIf { d -> d > 0 } ?: 0L,
+            )
+        }
+    }
+
+    /** Position ticks on a coarse cadence — pixel UIs snap anyway. */
+    private fun scheduleProgress(playing: Boolean) {
+        if (playing && progressJob?.isActive != true) {
+            progressJob = scope.launch {
+                while (isActive) {
+                    controller?.let { publish(it) }
+                    delay(POSITION_TICK_MS)
+                }
+            }
+        } else if (!playing) {
+            progressJob?.cancel()
+            progressJob = null
+        }
+    }
+}

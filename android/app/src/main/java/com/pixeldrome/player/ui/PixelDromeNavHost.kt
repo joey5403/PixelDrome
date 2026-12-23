@@ -1,0 +1,114 @@
+package com.pixeldrome.player.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.pixeldrome.player.PixelDromeApp
+import com.pixeldrome.player.ui.screens.AlbumDetailScreen
+import com.pixeldrome.player.ui.screens.LibraryScreen
+import com.pixeldrome.player.ui.screens.NowPlayingScreen
+import com.pixeldrome.player.ui.screens.SetupScreen
+import com.pixeldrome.player.ui.theme.PixelAmber
+import com.pixeldrome.player.ui.theme.PixelBg
+import com.pixeldrome.player.ui.theme.PixelTextDim
+import kotlinx.coroutines.flow.first
+
+object Routes {
+    const val SETUP = "setup"
+    const val LIBRARY = "library"
+    const val ALBUM = "album/{albumId}"
+    const val PLAYER = "player"
+
+    fun album(albumId: String) = "album/$albumId"
+}
+
+@Composable
+fun PixelDromeNavHost() {
+    val context = LocalContext.current
+    val app = context.applicationContext as PixelDromeApp
+
+    // Pick start destination based on saved server settings.
+    var startDestination: String? by remember { mutableStateOf(null) }
+    LaunchedEffect(Unit) {
+        startDestination = if (app.container.settingsRepository.settings.first() != null) {
+            Routes.LIBRARY
+        } else {
+            Routes.SETUP
+        }
+    }
+
+    val destination = startDestination
+    if (destination == null) {
+        BootScreen()
+        return
+    }
+
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = destination) {
+        composable(Routes.SETUP) {
+            SetupScreen(
+                onConnected = {
+                    navController.navigate(Routes.LIBRARY) {
+                        popUpTo(Routes.SETUP) { inclusive = true }
+                    }
+                },
+            )
+        }
+        composable(Routes.LIBRARY) {
+            LibraryScreen(
+                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(
+            route = Routes.ALBUM,
+            arguments = listOf(navArgument("albumId") { type = NavType.StringType }),
+        ) { entry ->
+            AlbumDetailScreen(
+                albumId = entry.arguments?.getString("albumId").orEmpty(),
+                onBack = { navController.popBackStack() },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(Routes.PLAYER) {
+            NowPlayingScreen(onBack = { navController.popBackStack() })
+        }
+    }
+}
+
+/** CRT power-on placeholder while the app boots. */
+@Composable
+private fun BootScreen() {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PixelBg),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("PIXELDROME", style = MaterialTheme.typography.headlineSmall, color = PixelAmber)
+            Spacer(Modifier.height(8.dp))
+            Text("LOADING ROM...", style = MaterialTheme.typography.titleMedium, color = PixelTextDim)
+        }
+    }
+}

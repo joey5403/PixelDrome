@@ -1,0 +1,396 @@
+package com.pixeldrome.player.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.ui.theme.PixelAmber
+import com.pixeldrome.player.ui.theme.PixelAmberDark
+import com.pixeldrome.player.ui.theme.PixelAmberInk
+import com.pixeldrome.player.ui.theme.PixelBg
+import com.pixeldrome.player.ui.theme.PixelBodyFont
+import com.pixeldrome.player.ui.theme.PixelCyan
+import com.pixeldrome.player.ui.theme.PixelLime
+import com.pixeldrome.player.ui.theme.PixelOutline
+import com.pixeldrome.player.ui.theme.PixelSurface
+import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
+import com.pixeldrome.player.ui.theme.PixelText
+import com.pixeldrome.player.ui.theme.PixelTextDim
+import kotlin.random.Random
+
+/* ------------------------------------------------------------------ */
+/* Buttons                                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Arcade button: flat fill, 2px hard border, 4px offset shadow block.
+ * Pressing translates the button onto its shadow (arcade press).
+ */
+@Composable
+fun PixelButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    color: Color = PixelAmber,
+    shadowColor: Color = PixelAmberDark,
+    textColor: Color = PixelAmberInk,
+    onClick: () -> Unit,
+) {
+    var pressed by remember { mutableStateOf(false) }
+    val offset = if (pressed) 4.dp else 0.dp
+
+    Box(modifier = modifier.padding(end = 4.dp, bottom = 4.dp)) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .offset(x = 4.dp, y = 4.dp)
+                .background(if (enabled) shadowColor else PixelSurfaceAlt)
+        )
+        Box(
+            Modifier
+                .offset(x = offset, y = offset)
+                .background(if (enabled) color else PixelSurfaceAlt)
+                .border(2.dp, PixelOutline)
+                .pointerInput(enabled) {
+                    detectTapGestures(
+                        onPress = {
+                            if (enabled) {
+                                pressed = true
+                                tryAwaitRelease()
+                                pressed = false
+                            }
+                        },
+                        onTap = { if (enabled) onClick() },
+                    )
+                }
+                .padding(horizontal = 24.dp, vertical = 14.dp)
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (enabled) textColor else PixelTextDim,
+            )
+        }
+    }
+}
+
+/** Small square toggle-ish chip (tabs, filters). */
+@Composable
+fun PixelTab(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .background(if (selected) PixelAmber else PixelSurface)
+            .border(2.dp, PixelOutline)
+            .pointerInput(selected) {
+                detectTapGestures(onTap = { onClick() })
+            }
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) PixelAmberInk else PixelTextDim,
+        )
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Inputs                                                              */
+/* ------------------------------------------------------------------ */
+
+@Composable
+fun PixelTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    isPassword: Boolean = false,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = PixelTextDim,
+        )
+        Spacer(Modifier.height(4.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = TextStyle(
+                color = PixelText,
+                fontFamily = PixelBodyFont,
+                fontSize = 16.sp,
+            ),
+            cursorBrush = SolidColor(PixelAmber),
+            visualTransformation = if (isPassword) PasswordVisualTransformation()
+            else VisualTransformation.None,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(PixelSurfaceAlt)
+                .border(2.dp, PixelOutline)
+                .padding(12.dp),
+        )
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Progress                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Segmented progress: amber blocks in a 2px outlined well.
+ * The cyan playhead snaps to the block grid — no smooth slide.
+ */
+@Composable
+fun PixelProgress(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    onSeek: ((Float) -> Unit)? = null,
+) {
+    val fraction = progress.coerceIn(0f, 1f)
+    Box(
+        modifier = modifier
+            .height(16.dp)
+            .background(PixelSurfaceAlt)
+            .border(2.dp, PixelOutline)
+            .then(
+                if (onSeek != null) {
+                    Modifier.pointerInput(onSeek) {
+                        detectTapGestures { offset ->
+                            onSeek((offset.x / size.width).coerceIn(0f, 1f))
+                        }
+                    }
+                } else Modifier
+            )
+    ) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(fraction)
+                .background(PixelAmber)
+        )
+        // cyan playhead column
+        Spacer(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth()
+                .drawWithContent {
+                    val x = (size.width * fraction).coerceIn(2.dp.toPx(), size.width - 2.dp.toPx())
+                    drawRect(
+                        color = PixelCyan,
+                        topLeft = Offset(x - 2.dp.toPx(), 0f),
+                        size = Size(4.dp.toPx(), size.height),
+                    )
+                }
+        )
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Misc                                                                */
+/* ------------------------------------------------------------------ */
+
+@Composable
+fun PixelSectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.titleMedium,
+        color = PixelAmber,
+        modifier = modifier.padding(vertical = 8.dp),
+    )
+}
+
+@Composable
+fun PixelEmptyState(text: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.titleMedium,
+            color = PixelTextDim,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** CRT scanline overlay — pure decoration. */
+@Composable
+fun ScanlineOverlay(modifier: Modifier = Modifier) {
+    Canvas(modifier.fillMaxSize()) {
+        val step = 6.dp.toPx()
+        val line = step / 2f
+        var y = 0f
+        while (y < size.height) {
+            drawRect(
+                color = Color.Black.copy(alpha = 0.05f),
+                topLeft = Offset(0f, y),
+                size = Size(size.width, line),
+            )
+            y += step
+        }
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Now-playing mini bar                                                */
+/* ------------------------------------------------------------------ */
+
+/** Persistent 64px bar above the bottom edge when a track is loaded. */
+@Composable
+fun NowPlayingBar(
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by PlayerRepository.state.collectAsState()
+    if (state.trackId == null) return
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .background(PixelSurface)
+            .border(2.dp, PixelOutline)
+            .pointerInput(Unit) { detectTapGestures(onTap = { onOpen() }) }
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .background(PixelSurfaceAlt)
+                .border(2.dp, PixelOutline)
+        ) {
+            AsyncImage(
+                model = state.artUrl,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = state.title.ifEmpty { "NO TRACK" },
+                style = MaterialTheme.typography.bodyMedium,
+                color = PixelText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = state.artist.ifEmpty { "—" },
+                style = MaterialTheme.typography.bodyMedium,
+                color = PixelTextDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            text = if (state.isPlaying) "▶" else "❚❚",
+            style = MaterialTheme.typography.titleMedium,
+            color = if (state.isPlaying) PixelLime else PixelTextDim,
+            modifier = Modifier
+                .padding(8.dp)
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { PlayerRepository.togglePlayPause() })
+                },
+        )
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Pixel visualizer                                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Sprite-bar visualizer on a coarse 12fps cadence (stutter on purpose).
+ * TODO: feed real FFT data from the player instead of pseudo-random bars.
+ */
+@Composable
+fun PixelVisualizer(
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    barColor: Color = PixelCyan,
+    peakColor: Color = PixelAmber,
+) {
+    var bars by remember { mutableStateOf(List(16) { 2 }) }
+    LaunchedEffect(active) {
+        while (active) {
+            bars = bars.map { Random.nextInt(1, 16) }
+            kotlinx.coroutines.delay(120L)
+        }
+    }
+
+    Canvas(modifier) {
+        val columns = bars.size
+        val cellWidth = size.width / columns
+        val blockHeight = size.height / 16f
+        bars.forEachIndexed { index, height ->
+            repeat(height) { level ->
+                drawRect(
+                    color = if (level == height - 1) peakColor else barColor,
+                    topLeft = Offset(index * cellWidth, size.height - (level + 1) * blockHeight),
+                    size = Size(cellWidth * 0.8f, blockHeight * 0.8f),
+                )
+            }
+        }
+    }
+}
+
+/** Standard full-width screen scaffold padding. */
+val ScreenPadding = 16.dp
+
+@Composable
+fun PixelScreenBox(content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PixelBg)
+            .padding(ScreenPadding)
+    ) {
+        content()
+    }
+}

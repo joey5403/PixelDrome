@@ -1,0 +1,99 @@
+package com.pixeldrome.player.data.subsonic
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Subsonic API JSON models (`f=json`).
+ * Everything is nullable/lenient: Navidrome, Gonic and other Subsonic-compatible
+ * servers differ slightly in which optional fields they emit.
+ */
+
+@Serializable
+data class Envelope(
+    @SerialName("subsonic-response") val response: SubsonicResponse,
+)
+
+@Serializable
+data class SubsonicResponse(
+    val status: String? = null,
+    val version: String? = null,
+    val error: ApiError? = null,
+    val albumList2: AlbumList2? = null,
+    val album: Album? = null,
+    val searchResult3: SearchResult3? = null,
+)
+
+@Serializable
+data class ApiError(
+    val code: Int? = null,
+    val message: String? = null,
+)
+
+@Serializable
+data class AlbumList2(
+    val album: List<Album> = emptyList(),
+)
+
+/** AlbumID3 — `name` is the display title. */
+@Serializable
+data class Album(
+    val id: String,
+    val name: String? = null,
+    val artist: String? = null,
+    val artistId: String? = null,
+    val coverArt: String? = null,
+    val songCount: Int? = null,
+    val duration: Double? = null,
+    val playCount: Int? = null,
+    val created: String? = null,
+    val year: Int? = null,
+    val genre: String? = null,
+    val displayArtist: String? = null,
+    val song: List<Child> = emptyList(),
+)
+
+/** Child — a track (or directory entry). */
+@Serializable
+data class Child(
+    val id: String,
+    val parent: String? = null,
+    @SerialName("isDir") val isDir: Boolean? = null,
+    val title: String? = null,
+    val album: String? = null,
+    val artist: String? = null,
+    val track: Int? = null,
+    val discNumber: Int? = null,
+    val year: Int? = null,
+    val genre: String? = null,
+    val coverArt: String? = null,
+    val duration: Double? = null,
+    val bitRate: Int? = null,
+    val contentType: String? = null,
+    val suffix: String? = null,
+    val albumId: String? = null,
+    val artistId: String? = null,
+    val type: String? = null,
+    val created: String? = null,
+    val path: String? = null,
+    val size: Double? = null,
+    val playCount: Int? = null,
+    val starred: String? = null,
+)
+
+@Serializable
+data class SearchResult3(
+    val artist: List<Artist> = emptyList(),
+    val album: List<Album> = emptyList(),
+    val song: List<Child> = emptyList(),
+)
+
+/** ArtistID3 */
+@Serializable
+data class Artist(
+    val id: String,
+    val name: String? = null,
+    val coverArt: String? = null,
+    val albumCount: Int? = null,
+    val album: List<Album> = emptyList(),
+)

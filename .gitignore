@@ -1,0 +1,18 @@
+# Gradle / build
+.gradle/
+build/
+local.properties
+.cxx/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Kotlin
+.kotlin/
+
+# Gradle wrapper jar is not committed; generate with `gradle wrapper`
+android/gradle/wrapper/gradle-wrapper.jar

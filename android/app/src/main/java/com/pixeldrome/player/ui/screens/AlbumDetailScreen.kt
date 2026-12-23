@@ -1,0 +1,312 @@
+package com.pixeldrome.player.ui.screens
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import com.pixeldrome.player.PixelDromeApp
+import com.pixeldrome.player.data.subsonic.Album
+import com.pixeldrome.player.data.subsonic.Child
+import com.pixeldrome.player.data.subsonic.SubsonicRepository
+import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.playback.QueueItem
+import com.pixeldrome.player.ui.components.NowPlayingBar
+import com.pixeldrome.player.ui.components.PixelButton
+import com.pixeldrome.player.ui.components.PixelEmptyState
+import com.pixeldrome.player.ui.theme.PixelAmber
+import com.pixeldrome.player.ui.theme.PixelBg
+import com.pixeldrome.player.ui.theme.PixelLime
+import com.pixeldrome.player.ui.theme.PixelOutline
+import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
+import com.pixeldrome.player.ui.theme.PixelText
+import com.pixeldrome.player.ui.theme.PixelTextDim
+import com.pixeldrome.player.ui.theme.PixelMagenta
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+sealed interface AlbumUiState {
+    data object Loading : AlbumUiState
+    data class Content(val album: Album) : AlbumUiState
+    data class Error(val message: String) : AlbumUiState
+}
+
+class AlbumViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
+    private var repository: SubsonicRepository? = null
+
+    var uiState: AlbumUiState by mutableStateOf(AlbumUiState.Loading)
+        private set
+
+    fun load(albumId: String) {
+        if (uiState is AlbumUiState.Content) return
+        uiState = AlbumUiState.Loading
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first() ?: run {
+                uiState = AlbumUiState.Error("NOT CONNECTED")
+                return@launch
+            }
+            val repo = repository ?: SubsonicRepository(settings).also { repository = it }
+            repo.album(albumId)
+                .onSuccess { uiState = AlbumUiState.Content(it) }
+                .onFailure { uiState = AlbumUiState.Error(it.message ?: "LOAD FAILED") }
+        }
+    }
+
+    fun playFrom(context: Context, index: Int) {
+        val album = (uiState as? AlbumUiState.Content)?.album ?: return
+        val repo = repository ?: return
+        val queue = album.song.map { song ->
+            QueueItem(
+                id = song.id,
+                title = song.title ?: "UNTITLED",
+                artist = song.artist ?: album.artist ?: "UNKNOWN",
+                album = album.name ?: "",
+                artUrl = repo.coverArtUrl(song.coverArt ?: album.coverArt),
+                streamUrl = repo.streamUrl(song.id),
+            )
+        }
+        viewModelScope.launch {
+            PlayerRepository.play(context.applicationContext, queue, index)
+        }
+    }
+
+    fun coverArtUrl(album: Album): String =
+        repository?.coverArtUrl(album.coverArt, size = 480).orEmpty()
+}
+
+@Composable
+fun AlbumDetailScreen(
+    albumId: String,
+    onBack: () -> Unit,
+    onNowPlayingClick: () -> Unit,
+    viewModel: AlbumViewModel = viewModel(),
+) {
+    val context = LocalContext.current
+    val playerState by PlayerRepository.state.collectAsState()
+
+    LaunchedEffect(albumId) { viewModel.load(albumId) }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PixelBg)
+            .statusBarsPadding()
+    ) {
+        when (val state = viewModel.uiState) {
+            is AlbumUiState.Loading -> Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("LOADING ROM...", style = MaterialTheme.typography.titleMedium, color = PixelTextDim)
+            }
+
+            is AlbumUiState.Error -> Column(
+                Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                PixelEmptyState("GAME OVER — ${state.message}")
+                Spacer(Modifier.height(8.dp))
+                PixelButton(text = "BACK", onClick = onBack)
+            }
+
+            is AlbumUiState.Content -> AlbumDetailContent(
+                album = state.album,
+                coverUrl = viewModel.coverArtUrl(state.album),
+                playingTrackId = playerState.trackId,
+                onBack = onBack,
+                onPlayAll = { viewModel.playFrom(context, 0) },
+                onPlayTrack = { viewModel.playFrom(context, it) },
+            )
+        }
+
+        NowPlayingBar(
+            onOpen = onNowPlayingClick,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(8.dp),
+        )
+    }
+}
+
+@Composable
+private fun AlbumDetailContent(
+    album: Album,
+    coverUrl: String,
+    playingTrackId: String?,
+    onBack: () -> Unit,
+    onPlayAll: () -> Unit,
+    onPlayTrack: (Int) -> Unit,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+    ) {
+        item {
+            Column(Modifier.padding(16.dp)) {
+                Text(
+                    text = "← BACK",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = PixelTextDim,
+                    modifier = Modifier
+                        .clickable(onClick = onBack)
+                        .padding(vertical = 8.dp),
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Box(
+                        Modifier
+                            .size(128.dp)
+                            .background(PixelSurfaceAlt)
+                            .border(2.dp, PixelOutline)
+                    ) {
+                        AsyncImage(
+                            model = coverUrl,
+                            contentDescription = album.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = (album.name ?: "UNTITLED").uppercase(),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PixelAmber,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = album.artist ?: "UNKNOWN ARTIST",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = PixelText,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = buildString {
+                                album.year?.let { append(it); append(" · ") }
+                                append("${album.songCount ?: album.song.size} TRACKS")
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PixelTextDim,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                PixelButton(text = "▶ PLAY ALL", onClick = onPlayAll)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "TRACKS",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = PixelAmber,
+                )
+            }
+        }
+
+        itemsIndexed(album.song) { index, song ->
+            TrackRow(
+                index = index + 1,
+                song = song,
+                playing = song.id == playingTrackId,
+                onClick = { onPlayTrack(index) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrackRow(index: Int, song: Child, playing: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (playing) PixelSurfaceAlt else PixelBg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // amber left edge when playing
+        if (playing) {
+            Box(
+                Modifier
+                    .width(4.dp)
+                    .height(32.dp)
+                    .background(PixelAmber)
+            )
+            Spacer(Modifier.width(12.dp))
+        }
+        Text(
+            text = if (playing) "▶" else "%02d".format(index),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (playing) PixelLime else PixelTextDim,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(32.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = song.title ?: "UNTITLED",
+                style = MaterialTheme.typography.bodyLarge,
+                color = PixelText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            song.artist?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PixelTextDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = formatDuration(song.duration),
+            style = MaterialTheme.typography.bodyMedium,
+            color = PixelTextDim,
+        )
+    }
+}
+
+fun formatDuration(seconds: Double?): String {
+    val total = (seconds ?: 0.0).toInt().coerceAtLeast(0)
+    return "%d:%02d".format(total / 60, total % 60)
+}

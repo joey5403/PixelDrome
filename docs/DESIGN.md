@@ -1,0 +1,116 @@
+# PixelDrome — Visual Identity System
+
+**Tagline:** Music, One Pixel at a Time.
+**Keywords:** 16-bit · Retro · Pixel Art · Dark UI
+**Backend:** Navidrome (Subsonic API) — server login, album library, streaming.
+
+The whole product looks like a 16-bit game running on a CRT in a dark room.
+Rules are strict on purpose: constraints *are* the aesthetic.
+
+---
+
+## 1. Color palette
+
+Dark-first. Colors are flat fills only — **no gradients, no blur shadows, no translucency**
+(except the CRT scanline overlay at ≤ 6% opacity).
+
+### Core (Dark UI)
+
+| Token | Hex | Use |
+|---|---|---|
+| `PixelBg` | `#0D0E14` | app background (near-black ink) |
+| `PixelSurface` | `#161822` | cards, list rows |
+| `PixelSurfaceAlt` | `#1E2130` | pressed states, dividers, wells |
+| `PixelOutline` | `#2E3247` | 2px hard borders |
+| `PixelText` | `#EDEAF5` | primary text |
+| `PixelTextDim` | `#8A87A0` | secondary text, metadata |
+
+### Accent (arcade)
+
+| Token | Hex | Use |
+|---|---|---|
+| `PixelAmber` | `#FFB454` | primary accent — progress, active tab, "coin" glow |
+| `PixelCyan` | `#5CE1E6` | secondary — links, visualizer peak, selected state |
+| `PixelMagenta` | `#FF5C8A` | alerts, favorite/heart, destructive |
+| `PixelLime` | `#B4F461` | success, playing indicator |
+| `PixelAmberDark` | `#7A4E12` | amber shadow block (offset sprite shadow) |
+
+Rule: one accent per screen region. Amber is the default; cyan/magenta/lime are
+*state* colors, never decoration.
+
+## 2. Typography
+
+Pixel fonts, all sizes on the 8px grid, no font smoothing intent (aliased feel).
+
+| Role | Font | Size / line-height | Notes |
+|---|---|---|---|
+| Display / title | Press Start 2P (or Silkscreen) | 20 / 32 | ALL-CAPS, tracking 0 |
+| Section header | Press Start 2P | 12 / 20 | ALL-CAPS, amber |
+| Body | VT323 (fallback: monospace) | 18 / 24 | track names, descriptions |
+| Meta / caption | VT323 | 14 / 20 | artist · album · duration, dim |
+| Numeric / timer | Press Start 2P | 28 / 36 | now-playing elapsed time |
+
+Font files (`.ttf`) go in `android/app/src/main/res/font/` and are wired up in
+`ui/theme/Type.kt`. Until they are dropped in, the theme falls back to
+`FontFamily.Monospace` so the app still builds.
+
+## 3. Layout & shape
+
+- **Grid unit: 8px.** Padding 8 / 16 / 24 / 32. Never use 12, 18, 30…
+- **Borders: 2px solid** `PixelOutline`. Corner radius **0** — everything is a rectangle.
+- **Sprite shadow:** a solid `PixelAmberDark` (or `PixelSurfaceAlt`) block offset by 4px/4px
+  behind key elements (buttons, now-playing card). No blur.
+- **Scanline overlay:** 2px horizontal lines, `#000` at 5% opacity, drawn over the whole app
+  window (purely decorative, `pointerEvents`-transparent).
+- **Icons:** custom pixel sprites on a 24×24 grid — play ▶, pause ⏸, skip ⏮⏭, shuffle, repeat,
+  heart, playlist, equalizer. Drawn as blocky vector paths, never Material rounded icons.
+
+## 4. Components
+
+### PixelButton
+`PixelAmber` fill, 2px `PixelOutline` border, offset 4px `PixelAmberDark` shadow block.
+Label: Press Start 2P 12px, dark ink (`#1A1200`) on amber. Pressed → translate 4px/4px and
+drop the shadow (arcade button press).
+
+### TrackRow
+64px tall (8 grid rows). Left: 48×48 pixel album-art well with 2px border. Middle:
+track name (`PixelText`) over artist · album (`PixelTextDim`). Right: duration + a 3-dot
+menu. Playing row: `PixelSurfaceAlt` fill + `PixelLime` ▶ glyph + amber left edge (4px).
+
+### PixelProgress
+16px tall well (`PixelSurfaceAlt`) filled with `PixelAmber` blocks in 8px segments,
+2px outline. The playhead is a 4px `PixelCyan` column — it "snaps" between segments
+with a hard jump, never a smooth slide.
+
+### NowPlayingCard
+Big 256×256 album art with pixel dithering (ordered Bayer 4×4) when artwork is smooth
+photo — this is a signature effect. Below: title/artist, the timer, transport row,
+and the pixel visualizer.
+
+### PixelVisualizer
+FFT bars drawn as stacked 4×4 px blocks, `PixelCyan` body with `PixelAmber` peak block.
+Levels snap to discrete steps (16 steps max) — the stutter is the point.
+
+### Tabs
+Bottom bar with 4 destinations (Library / Albums / Playlists / Settings). Icons are pixel
+sprites; active tab gets amber icon + a 4px amber "floor" bar. No pill, no background change.
+
+## 5. Motion & sound
+
+- **Frame budget:** animations update on a 12–15 fps cadence (75–100 ms steps) to feel
+  sprite-animated. Easing: linear or steps(), never `FastOutSlowIn`.
+- **Transitions:** hard cuts or 2-frame flickers; the CRT "power on" boot animation is the
+  one long animation (a white line expanding vertically, ~400 ms).
+- **UI sounds (later):** 8-bit blips on tab change, coin sound on favorite, low "thud" on
+  errors. All chiptune, all optional (settings toggle).
+
+## 6. Voice & copy
+
+Arcade-cabinet terse. ALL-CAPS for headers and empty states:
+
+- Empty library: `NO TRACKS FOUND — INSERT MUSIC`
+- Loading: `LOADING ROM...`
+- Playing: `▶ NOW PLAYING`
+- Errors: `GAME OVER` / `PRESS START TO RETRY`
+
+No emoji anywhere. Glyphs are pixel sprites or ASCII-ish characters (▶ ✕ ◀ ●).
