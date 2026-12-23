@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -116,21 +118,21 @@ fun PixelButton(
     }
 }
 
-/** Small square toggle-ish chip (tabs, filters). */
+/** Small square toggle-ish chip (tabs, filters, mode switches). */
 @Composable
 fun PixelTab(
     text: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
+    testTag: String? = null,
     onClick: () -> Unit,
 ) {
     Box(
         modifier = modifier
             .background(if (selected) PixelAmber else PixelSurface)
             .border(2.dp, PixelOutline)
-            .pointerInput(selected) {
-                detectTapGestures(onTap = { onClick() })
-            }
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Text(

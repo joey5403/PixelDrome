@@ -24,6 +24,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+enum class RepeatMode { OFF, ALL, ONE }
+
 /** Immutable snapshot of playback for the UI. */
 data class PlayerUiState(
     val connected: Boolean = false,
@@ -35,6 +37,8 @@ data class PlayerUiState(
     val isPlaying: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
+    val shuffle: Boolean = false,
+    val repeatMode: RepeatMode = RepeatMode.OFF,
 )
 
 /** One queued track with resolved stream + artwork URLs. */
@@ -60,6 +64,9 @@ object PlayerRepository {
 
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    /** Fired whenever a new track starts (trackId changes). Used for scrobbling. */
+    var onTrackStarted: ((String) -> Unit)? = null
 
     private var progressJob: Job? = null
 
@@ -141,9 +148,25 @@ object PlayerRepository {
         if (duration > 0) controller?.seekTo((duration * fraction.coerceIn(0f, 1f)).toLong())
     }
 
+    fun toggleShuffle() {
+        controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+    }
+
+    /** Cycles OFF → ALL → ONE → OFF. */
+    fun cycleRepeatMode() {
+        controller?.let {
+            it.repeatMode = when (it.repeatMode) {
+                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                else -> Player.REPEAT_MODE_OFF
+            }
+        }
+    }
+
     private fun publish(player: Player) {
         val item = player.currentMediaItem
         val metadata = item?.mediaMetadata
+        val previousTrackId = _state.value.trackId
         _state.update {
             it.copy(
                 connected = true,
@@ -155,7 +178,17 @@ object PlayerRepository {
                 isPlaying = player.isPlaying,
                 positionMs = player.currentPosition.coerceAtLeast(0L),
                 durationMs = player.duration.takeIf { d -> d > 0 } ?: 0L,
+                shuffle = player.shuffleModeEnabled,
+                repeatMode = when (player.repeatMode) {
+                    Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+                    Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+                    else -> RepeatMode.OFF
+                },
             )
+        }
+        val currentTrackId = _state.value.trackId
+        if (currentTrackId != null && currentTrackId != previousTrackId) {
+            onTrackStarted?.invoke(currentTrackId)
         }
     }
 

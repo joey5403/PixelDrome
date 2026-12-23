@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import android.provider.MediaStore
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -52,6 +54,7 @@ class SetupJourneyE2eTest {
     val composeRule = createEmptyComposeRule()
 
     private lateinit var server: MockWebServer
+    private val scrobbleRequests = java.util.concurrent.atomic.AtomicInteger(0)
 
     @Before
     fun startFakeNavidrome() {
@@ -67,6 +70,10 @@ class SetupJourneyE2eTest {
                 val path = request.path.orEmpty()
                 return when {
                     !authed -> json(AUTH_FAILED)
+                    "scrobble" in path -> {
+                        scrobbleRequests.incrementAndGet()
+                        json(PING_OK)
+                    }
                     "getAlbumList2" in path -> json(ALBUM_LIST)
                     "getAlbum" in path -> json(ALBUM_DETAIL)
                     "search3" in path -> json(SEARCH_RESULT)
@@ -113,7 +120,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Pixel Album One").assertIsDisplayed()
+        assertShown("Pixel Album One")
 
         // --- verify CJK pixel-font fallback on real rendering: capture the screen ---
         // Save to MediaStore (shared storage) — the test APKs get uninstalled
@@ -133,7 +140,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("PIXEL ALBUM ONE").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Pixel Track One").assertIsDisplayed()
+        assertShown("Pixel Track One")
 
         // --- 4. play all: playback starts on the album screen, mini bar appears ---
         composeRule.onNodeWithText("▶ PLAY ALL").performClick()
@@ -150,7 +157,21 @@ class SetupJourneyE2eTest {
             composeRule.onAllNodesWithText("ONE PIXEL AT A TIME", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Pixel Track One").assertIsDisplayed()
+        assertShown("Pixel Track One")
+
+        // --- 5b. shuffle & repeat toggles ---
+        composeRule.onNodeWithTag("btn_shuffle").assertIsNotSelected().performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { PlayerRepository.state.value.shuffle }
+        composeRule.onNodeWithTag("btn_shuffle").assertIsSelected()
+        composeRule.onNodeWithTag("btn_repeat").performClick() // OFF -> ALL
+        composeRule.onNodeWithTag("btn_repeat").performClick() // ALL -> ONE
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.repeatMode == com.pixeldrome.player.playback.RepeatMode.ONE
+        }
+        assertShown("RPT1")
+
+        // --- 5c. track start was scrobbled to the server ---
+        composeRule.waitUntil(TIMEOUT_MS) { scrobbleRequests.get() >= 1 }
 
         // --- 6. back to library, search the archive ---
         composeRule.onNodeWithText("← BACK").performClick() // player -> album
@@ -167,7 +188,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("ALBUMS").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Pixel Album One").assertIsDisplayed()
+        assertShown("Pixel Album One")
 
         // --- 7. play a track straight from search results ---
         composeRule.onNodeWithText("Pixel Track Two").performClick()
@@ -177,6 +198,18 @@ class SetupJourneyE2eTest {
     }
 
     // --- helpers ---
+
+    /**
+     * Asserts text is on screen — waiting for both composition AND transition
+     * settling first (assertIsDisplayed races NavHost enter animations otherwise).
+     */
+    private fun assertShown(text: String) {
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(text).assertIsDisplayed()
+    }
 
     private fun baseUrl(): String = server.url("/").toString().trimEnd('/')
 

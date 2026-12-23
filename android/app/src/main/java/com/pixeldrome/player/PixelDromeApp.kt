@@ -2,11 +2,14 @@ package com.pixeldrome.player
 
 import android.app.Application
 import android.content.Context
+import com.pixeldrome.player.data.Scrobbler
 import com.pixeldrome.player.data.SettingsRepository
+import com.pixeldrome.player.playback.PlayerRepository
 
 /** Tiny hand-rolled DI container. */
 class AppContainer(context: Context) {
     val settingsRepository: SettingsRepository = SettingsRepository(context)
+    val scrobbler: Scrobbler = Scrobbler(settingsRepository)
 }
 
 class PixelDromeApp : Application() {
@@ -17,5 +20,7 @@ class PixelDromeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // Scrobble at the playback layer so every track start is reported.
+        PlayerRepository.onTrackStarted = { trackId -> container.scrobbler.scrobble(trackId) }
     }
 }

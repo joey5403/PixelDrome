@@ -35,8 +35,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.playback.RepeatMode
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelProgress
+import com.pixeldrome.player.ui.components.PixelTab
 import com.pixeldrome.player.ui.components.PixelVisualizer
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelAmberDark
@@ -186,6 +188,24 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                 onClick = PlayerRepository::togglePlayPause,
             )
             PixelButton(text = "▶▶", onClick = PlayerRepository::next)
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // --- Mode toggles: shuffle / repeat ---
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            PixelTab(
+                text = "SHUF",
+                selected = state.shuffle,
+                testTag = "btn_shuffle",
+                onClick = PlayerRepository::toggleShuffle,
+            )
+            PixelTab(
+                text = if (state.repeatMode == RepeatMode.ONE) "RPT1" else "RPT",
+                selected = state.repeatMode != RepeatMode.OFF,
+                testTag = "btn_repeat",
+                onClick = PlayerRepository::cycleRepeatMode,
+            )
         }
 
         Spacer(Modifier.height(24.dp))
