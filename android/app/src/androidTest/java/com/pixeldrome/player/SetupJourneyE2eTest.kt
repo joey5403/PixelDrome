@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -94,6 +95,9 @@ class SetupJourneyE2eTest {
                         scrobbleRequests.incrementAndGet()
                         json(PING_OK)
                     }
+                    "getArtists" in path -> json(ARTISTS_JSON)
+                    "getArtist" in path -> json(ARTIST_JSON)
+                    "getGenres" in path -> json(GENRES_JSON)
                     "getAlbumList2" in path -> json(ALBUM_LIST)
                     "getAlbum" in path -> json(ALBUM_DETAIL)
                     "search3" in path -> json(SEARCH_RESULT)
@@ -274,6 +278,53 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithText("CLEAR QUEUE").performClick()
         composeRule.waitUntil(TIMEOUT_MS) { PlayerRepository.state.value.queue.isEmpty() }
         assertShown("QUEUE EMPTY — GO PLAY SOMETHING")
+
+        // --- 10. M2: artists index -> artist page -> album ---
+        repeat(3) {
+            composeRule.onNodeWithText("← BACK").performClick() // queue->player->search->library
+            composeRule.waitForIdle()
+        }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_artists").performClick()
+        waitTag("hdr_artists")
+        assertShown("Chip Masters")
+        composeRule.onNodeWithText("Chip Masters").performClick()
+        waitTag("hdr_artist")
+        assertShown("Pixel Album One")
+        composeRule.onNodeWithText("Pixel Album One").performClick()
+        assertShown("PLAY ALL", substring = true)
+
+        // --- 11. M2: genres -> genre albums ---
+        repeat(3) {
+            composeRule.onNodeWithText("← BACK").performClick() // album->artist->artists->library
+            composeRule.waitForIdle()
+        }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_genres").performClick()
+        waitTag("hdr_genres")
+        assertShown("Chiptune")
+        composeRule.onNodeWithText("Chiptune").performClick()
+        waitTag("hdr_grid")
+        assertShown("Pixel Album One")
+
+        // --- 12. M2: years -> decade albums ---
+        repeat(2) {
+            composeRule.onNodeWithText("← BACK").performClick() // grid->genres->library
+            composeRule.waitForIdle()
+        }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_years").performClick()
+        waitTag("hdr_years")
+        assertShown("1990s")
+        composeRule.onNodeWithText("1990s").performClick()
+        waitTag("hdr_grid")
+        assertShown("Pixel Album One")
     }
 
     // --- helpers ---
@@ -282,12 +333,20 @@ class SetupJourneyE2eTest {
      * Asserts text is on screen — waiting for both composition AND transition
      * settling first (assertIsDisplayed races NavHost enter animations otherwise).
      */
-    private fun assertShown(text: String) {
+    private fun assertShown(text: String, substring: Boolean = false) {
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(text, substring = substring)
+                .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText(text).assertIsDisplayed()
+        composeRule.onNodeWithText(text, substring = substring).assertIsDisplayed()
+    }
+
+    /** Waits until a screen is identified by its header tag. */
+    private fun waitTag(tag: String) {
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun baseUrl(): String = server.url("/").toString().trimEnd('/')
@@ -355,5 +414,22 @@ class SetupJourneyE2eTest {
                 {"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters",
                  "album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1"}
               ]}}}"""
+
+        const val ARTISTS_JSON = """
+            {"subsonic-response":{"status":"ok","version":"1.16.1","artists":{"index":[
+              {"name":"C","artist":[{"id":"ar-1","name":"Chip Masters","albumCount":1}]}
+            ]}}}"""
+
+        const val ARTIST_JSON = """
+            {"subsonic-response":{"status":"ok","version":"1.16.1","artist":{
+              "id":"ar-1","name":"Chip Masters","albumCount":1,
+              "album":[{"id":"al-1","name":"Pixel Album One","artist":"Chip Masters",
+                        "coverArt":"al-1","songCount":2,"duration":213.0,"year":1994}]
+            }}}"""
+
+        const val GENRES_JSON = """
+            {"subsonic-response":{"status":"ok","version":"1.16.1","genres":{"genre":[
+              {"value":"Chiptune","songCount":2,"albumCount":1}
+            ]}}}"""
     }
 }

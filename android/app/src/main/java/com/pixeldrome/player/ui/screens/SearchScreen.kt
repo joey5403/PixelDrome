@@ -138,6 +138,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
 fun SearchScreen(
     onBack: () -> Unit,
     onAlbumClick: (String) -> Unit,
+    onArtistClick: (String) -> Unit,
     onNowPlayingClick: () -> Unit,
     viewModel: SearchViewModel = viewModel(),
 ) {
@@ -208,6 +209,7 @@ fun SearchScreen(
                             coverArtUrl = viewModel::coverArtUrl,
                             playingTrackId = playerState.trackId,
                             onAlbumClick = onAlbumClick,
+                            onArtistClick = onArtistClick,
                             onPlaySong = { index -> viewModel.playSong(context, s.songs, index) },
                         )
                     }
@@ -233,6 +235,7 @@ private fun SearchResults(
     coverArtUrl: (String?) -> String,
     playingTrackId: String?,
     onAlbumClick: (String) -> Unit,
+    onArtistClick: (String) -> Unit,
     onPlaySong: (Int) -> Unit,
 ) {
     LazyColumn(
@@ -246,7 +249,7 @@ private fun SearchResults(
                     title = artist.name ?: "UNKNOWN",
                     subtitle = "${artist.albumCount ?: 0} ALBUMS",
                     coverUrl = coverArtUrl(artist.coverArt),
-                    onClick = {},
+                    onClick = { onArtistClick(artist.id) },
                 )
             }
         }

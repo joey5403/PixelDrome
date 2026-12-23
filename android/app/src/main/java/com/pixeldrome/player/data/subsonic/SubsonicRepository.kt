@@ -31,10 +31,37 @@ class SubsonicRepository(val settings: ServerSettings) {
     }
 
     /** Library views. [type] is a Subsonic AlbumListType: recent, newest, frequent… */
-    suspend fun albumList(type: String, size: Int = 60): Result<List<Album>> = runCatching {
-        val response = service.getAlbumList2(type, size, offset = 0).response
+    suspend fun albumList(
+        type: String,
+        size: Int = 60,
+        genre: String? = null,
+        from: Int? = null,
+        to: Int? = null,
+    ): Result<List<Album>> = runCatching {
+        val response = service.getAlbumList2(type, size, offset = 0, genre = genre, from = from, to = to).response
         check(response)
         response.albumList2?.album.orEmpty()
+    }
+
+    /** Artist index (grouped by letter) — `getArtists`. */
+    suspend fun artists(): Result<List<ArtistIndex>> = runCatching {
+        val response = service.getArtists().response
+        check(response)
+        response.artists?.index.orEmpty()
+    }
+
+    /** One artist with their albums — `getArtist`. */
+    suspend fun artist(id: String): Result<Artist> = runCatching {
+        val response = service.getArtist(id).response
+        check(response)
+        response.artist ?: throw SubsonicException("ARTIST NOT FOUND")
+    }
+
+    /** All genres — `getGenres`. */
+    suspend fun genres(): Result<List<Genre>> = runCatching {
+        val response = service.getGenres().response
+        check(response)
+        response.genres?.genre.orEmpty()
     }
 
     /** Album detail incl. track list. */

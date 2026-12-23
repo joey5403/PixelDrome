@@ -1,0 +1,102 @@
+package com.pixeldrome.player.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.pixeldrome.player.data.subsonic.Album
+import com.pixeldrome.player.ui.theme.PixelAmberDark
+import com.pixeldrome.player.ui.theme.PixelOutline
+import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
+import com.pixeldrome.player.ui.theme.PixelText
+import com.pixeldrome.player.ui.theme.PixelTextDim
+
+/** Shared 2-column pixel album grid (library, artist pages, genre/year results). */
+@Composable
+fun AlbumGrid(
+    albums: List<Album>,
+    coverArtUrl: (Album) -> String,
+    onAlbumClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        items(albums, key = { it.id }) { album ->
+            AlbumCard(
+                album = album,
+                coverUrl = coverArtUrl(album),
+                onClick = { onAlbumClick(album.id) },
+            )
+        }
+    }
+}
+
+/** Pixel album card: hard border, offset shadow, cover well. */
+@Composable
+private fun AlbumCard(album: Album, coverUrl: String, onClick: () -> Unit) {
+    Column(Modifier.clickable(onClick = onClick)) {
+        Box(Modifier.padding(end = 4.dp, bottom = 4.dp)) {
+            // sprite shadow block
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .offset(x = 4.dp, y = 4.dp)
+                    .background(PixelAmberDark)
+            )
+            Box(
+                Modifier
+                    .aspectRatio(1f)
+                    .background(PixelSurfaceAlt)
+                    .border(2.dp, PixelOutline)
+            ) {
+                AsyncImage(
+                    model = coverUrl,
+                    contentDescription = album.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = album.name ?: "UNTITLED",
+            style = MaterialTheme.typography.bodyLarge,
+            color = PixelText,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = album.artist ?: "UNKNOWN ARTIST",
+            style = MaterialTheme.typography.bodyMedium,
+            color = PixelTextDim,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}

@@ -21,6 +21,9 @@ data class SubsonicResponse(
     val error: ApiError? = null,
     val albumList2: AlbumList2? = null,
     val album: Album? = null,
+    val artist: Artist? = null,
+    val artists: ArtistsIndex? = null,
+    val genres: Genres? = null,
     val searchResult3: SearchResult3? = null,
 )
 
@@ -87,6 +90,31 @@ data class SearchResult3(
     val artist: List<Artist> = emptyList(),
     val album: List<Album> = emptyList(),
     val song: List<Child> = emptyList(),
+)
+
+/** getArtists response — artists grouped by index letter. */
+@Serializable
+data class ArtistsIndex(
+    val index: List<ArtistIndex> = emptyList(),
+)
+
+@Serializable
+data class ArtistIndex(
+    val name: String? = null,
+    val artist: List<Artist> = emptyList(),
+)
+
+/** getGenres response. */
+@Serializable
+data class Genres(
+    val genre: List<Genre> = emptyList(),
+)
+
+@Serializable
+data class Genre(
+    val value: String? = null,
+    val songCount: Int? = null,
+    val albumCount: Int? = null,
 )
 
 /** ArtistID3 */

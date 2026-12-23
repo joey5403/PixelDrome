@@ -25,11 +25,16 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.ui.screens.AlbumDetailScreen
+import com.pixeldrome.player.ui.screens.AlbumGridScreen
+import com.pixeldrome.player.ui.screens.ArtistDetailScreen
+import com.pixeldrome.player.ui.screens.ArtistsScreen
+import com.pixeldrome.player.ui.screens.GenresScreen
 import com.pixeldrome.player.ui.screens.LibraryScreen
 import com.pixeldrome.player.ui.screens.NowPlayingScreen
 import com.pixeldrome.player.ui.screens.QueueScreen
 import com.pixeldrome.player.ui.screens.SearchScreen
 import com.pixeldrome.player.ui.screens.SetupScreen
+import com.pixeldrome.player.ui.screens.YearsScreen
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelTextDim
@@ -39,11 +44,20 @@ object Routes {
     const val SETUP = "setup"
     const val LIBRARY = "library"
     const val SEARCH = "search"
+    const val ARTISTS = "artists"
+    const val ARTIST = "artist/{artistId}"
+    const val GENRES = "genres"
+    const val GENRE_ALBUMS = "genre/{genre}"
+    const val YEARS = "years"
+    const val DECADE_ALBUMS = "decade/{decade}"
     const val ALBUM = "album/{albumId}"
     const val PLAYER = "player"
     const val QUEUE = "queue"
 
     fun album(albumId: String) = "album/$albumId"
+    fun artist(artistId: String) = "artist/$artistId"
+    fun genre(name: String) = "genre/${android.net.Uri.encode(name)}"
+    fun decade(from: Int) = "decade/$from"
 }
 
 @Composable
@@ -82,11 +96,72 @@ fun PixelDromeNavHost() {
             LibraryScreen(
                 onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
                 onSearchClick = { navController.navigate(Routes.SEARCH) },
+                onArtistsClick = { navController.navigate(Routes.ARTISTS) },
+                onGenresClick = { navController.navigate(Routes.GENRES) },
+                onYearsClick = { navController.navigate(Routes.YEARS) },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
             )
         }
         composable(Routes.SEARCH) {
             SearchScreen(
+                onBack = { navController.popBackStack() },
+                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                onArtistClick = { artistId -> navController.navigate(Routes.artist(artistId)) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(Routes.ARTISTS) {
+            ArtistsScreen(
+                onBack = { navController.popBackStack() },
+                onArtistClick = { artistId -> navController.navigate(Routes.artist(artistId)) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(
+            route = Routes.ARTIST,
+            arguments = listOf(navArgument("artistId") { type = NavType.StringType }),
+        ) { entry ->
+            ArtistDetailScreen(
+                artistId = entry.arguments?.getString("artistId").orEmpty(),
+                onBack = { navController.popBackStack() },
+                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(Routes.GENRES) {
+            GenresScreen(
+                onBack = { navController.popBackStack() },
+                onGenreClick = { genre -> navController.navigate(Routes.genre(genre)) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(
+            route = Routes.GENRE_ALBUMS,
+            arguments = listOf(navArgument("genre") { type = NavType.StringType }),
+        ) { entry ->
+            AlbumGridScreen(
+                title = entry.arguments?.getString("genre").orEmpty(),
+                genre = entry.arguments?.getString("genre"),
+                onBack = { navController.popBackStack() },
+                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(Routes.YEARS) {
+            YearsScreen(
+                onBack = { navController.popBackStack() },
+                onDecadeClick = { decade -> navController.navigate(Routes.decade(decade)) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(
+            route = Routes.DECADE_ALBUMS,
+            arguments = listOf(navArgument("decade") { type = NavType.IntType }),
+        ) { entry ->
+            val decade = entry.arguments?.getInt("decade") ?: 0
+            AlbumGridScreen(
+                title = "${decade}s",
+                decade = decade,
                 onBack = { navController.popBackStack() },
                 onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },

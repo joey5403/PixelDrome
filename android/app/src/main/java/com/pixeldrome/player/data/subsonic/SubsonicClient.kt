@@ -21,7 +21,19 @@ interface SubsonicService {
         @Query("type") type: String,
         @Query("size") size: Int,
         @Query("offset") offset: Int,
+        @Query("genre") genre: String? = null,
+        @Query("from") from: Int? = null,
+        @Query("to") to: Int? = null,
     ): Envelope
+
+    @GET("getArtists")
+    suspend fun getArtists(): Envelope
+
+    @GET("getArtist")
+    suspend fun getArtist(@Query("id") id: String): Envelope
+
+    @GET("getGenres")
+    suspend fun getGenres(): Envelope
 
     @GET("getAlbum")
     suspend fun getAlbum(@Query("id") id: String): Envelope

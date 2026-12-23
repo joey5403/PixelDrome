@@ -2,23 +2,16 @@ package com.pixeldrome.player.ui.screens
 
 import android.app.Application
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -37,28 +30,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.data.subsonic.Album
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
+import com.pixeldrome.player.ui.components.AlbumGrid
 import com.pixeldrome.player.ui.components.NowPlayingBar
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelEmptyState
 import com.pixeldrome.player.ui.components.PixelTab
 import com.pixeldrome.player.ui.theme.PixelAmber
-import com.pixeldrome.player.ui.theme.PixelAmberDark
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelCyan
-import com.pixeldrome.player.ui.theme.PixelOutline
 import com.pixeldrome.player.ui.theme.PixelSurface
-import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
 import com.pixeldrome.player.ui.theme.PixelText
 import com.pixeldrome.player.ui.theme.PixelTextDim
 import kotlinx.coroutines.flow.first
@@ -127,6 +116,9 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 fun LibraryScreen(
     onAlbumClick: (String) -> Unit,
     onSearchClick: () -> Unit,
+    onArtistsClick: () -> Unit,
+    onGenresClick: () -> Unit,
+    onYearsClick: () -> Unit,
     onNowPlayingClick: () -> Unit,
     viewModel: LibraryViewModel = viewModel(),
 ) {
@@ -179,6 +171,33 @@ fun LibraryScreen(
                 }
             }
 
+            // --- Browse: artists / genres / years ---
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PixelTab(
+                    text = "ARTISTS",
+                    selected = false,
+                    testTag = "nav_artists",
+                    onClick = onArtistsClick,
+                )
+                PixelTab(
+                    text = "GENRES",
+                    selected = false,
+                    testTag = "nav_genres",
+                    onClick = onGenresClick,
+                )
+                PixelTab(
+                    text = "YEARS",
+                    selected = false,
+                    testTag = "nav_years",
+                    onClick = onYearsClick,
+                )
+            }
+
             Spacer(Modifier.height(8.dp))
 
             when (state) {
@@ -209,9 +228,7 @@ fun LibraryScreen(
                     } else {
                         AlbumGrid(
                             albums = state.albums,
-                            coverArtUrl = { album ->
-                                viewModel.coverArtUrl(album)
-                            },
+                            coverArtUrl = { album -> viewModel.coverArtUrl(album) },
                             onAlbumClick = onAlbumClick,
                         )
                     }
@@ -225,69 +242,6 @@ fun LibraryScreen(
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(8.dp),
-        )
-    }
-}
-
-@Composable
-private fun AlbumGrid(
-    albums: List<Album>,
-    coverArtUrl: (Album) -> String,
-    onAlbumClick: (String) -> Unit,
-) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        items(albums, key = { it.id }) { album ->
-            AlbumCard(album = album, coverUrl = coverArtUrl(album), onClick = { onAlbumClick(album.id) })
-        }
-    }
-}
-
-/** Pixel album card: hard border, offset shadow, cover well. */
-@Composable
-private fun AlbumCard(album: Album, coverUrl: String, onClick: () -> Unit) {
-    Column(Modifier.clickable(onClick = onClick)) {
-        Box(Modifier.padding(end = 4.dp, bottom = 4.dp)) {
-            // sprite shadow block
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .offset(x = 4.dp, y = 4.dp)
-                    .background(PixelAmberDark)
-            )
-            Box(
-                Modifier
-                    .aspectRatio(1f)
-                    .background(PixelSurfaceAlt)
-                    .border(2.dp, PixelOutline)
-            ) {
-                AsyncImage(
-                    model = coverUrl,
-                    contentDescription = album.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = album.name ?: "UNTITLED",
-            style = MaterialTheme.typography.bodyLarge,
-            color = PixelText,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = album.artist ?: "UNKNOWN ARTIST",
-            style = MaterialTheme.typography.bodyMedium,
-            color = PixelTextDim,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
