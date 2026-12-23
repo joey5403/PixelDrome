@@ -31,6 +31,8 @@ import com.pixeldrome.player.ui.screens.ArtistsScreen
 import com.pixeldrome.player.ui.screens.GenresScreen
 import com.pixeldrome.player.ui.screens.LibraryScreen
 import com.pixeldrome.player.ui.screens.NowPlayingScreen
+import com.pixeldrome.player.ui.screens.PlaylistDetailScreen
+import com.pixeldrome.player.ui.screens.PlaylistsScreen
 import com.pixeldrome.player.ui.screens.QueueScreen
 import com.pixeldrome.player.ui.screens.SearchScreen
 import com.pixeldrome.player.ui.screens.SetupScreen
@@ -50,6 +52,8 @@ object Routes {
     const val GENRE_ALBUMS = "genre/{genre}"
     const val YEARS = "years"
     const val DECADE_ALBUMS = "decade/{decade}"
+    const val PLAYLISTS = "playlists"
+    const val PLAYLIST = "playlist/{playlistId}"
     const val ALBUM = "album/{albumId}"
     const val PLAYER = "player"
     const val QUEUE = "queue"
@@ -58,6 +62,7 @@ object Routes {
     fun artist(artistId: String) = "artist/$artistId"
     fun genre(name: String) = "genre/${android.net.Uri.encode(name)}"
     fun decade(from: Int) = "decade/$from"
+    fun playlist(playlistId: String) = "playlist/$playlistId"
 }
 
 @Composable
@@ -99,6 +104,7 @@ fun PixelDromeNavHost() {
                 onArtistsClick = { navController.navigate(Routes.ARTISTS) },
                 onGenresClick = { navController.navigate(Routes.GENRES) },
                 onYearsClick = { navController.navigate(Routes.YEARS) },
+                onPlaylistsClick = { navController.navigate(Routes.PLAYLISTS) },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
             )
         }
@@ -173,6 +179,23 @@ fun PixelDromeNavHost() {
         ) { entry ->
             AlbumDetailScreen(
                 albumId = entry.arguments?.getString("albumId").orEmpty(),
+                onBack = { navController.popBackStack() },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(Routes.PLAYLISTS) {
+            PlaylistsScreen(
+                onBack = { navController.popBackStack() },
+                onPlaylistClick = { id -> navController.navigate(Routes.playlist(id)) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(
+            route = Routes.PLAYLIST,
+            arguments = listOf(navArgument("playlistId") { type = NavType.StringType }),
+        ) { entry ->
+            PlaylistDetailScreen(
+                playlistId = entry.arguments?.getString("playlistId").orEmpty(),
                 onBack = { navController.popBackStack() },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
             )

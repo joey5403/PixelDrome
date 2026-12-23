@@ -52,6 +52,7 @@ import com.pixeldrome.player.ui.components.NowPlayingBar
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelEmptyState
 import com.pixeldrome.player.ui.components.PixelTab
+import com.pixeldrome.player.ui.screens.AddToPlaylistDialog
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelLime
@@ -79,6 +80,9 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
     var trackStars: Map<String, Boolean> by mutableStateOf(emptyMap())
         private set
     var albumStarred: Boolean by mutableStateOf(false)
+        private set
+    var showAddDialog: Boolean by mutableStateOf(false)
+    var pickerPlaylists: List<com.pixeldrome.player.data.subsonic.Playlist> by mutableStateOf(emptyList())
         private set
 
     fun load(albumId: String) {
@@ -116,6 +120,29 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val repo = repository ?: return@launch
             if (next) repo.starAlbum(album.id) else repo.unstarAlbum(album.id)
+        }
+    }
+
+    fun openAddDialog() {
+        showAddDialog = true
+        viewModelScope.launch {
+            val repo = repository ?: return@launch
+            repo.playlists().onSuccess { pickerPlaylists = it }
+        }
+    }
+
+    /** Adds the whole album to [playlistId], or creates a new playlist when null. */
+    fun addAlbumToPlaylist(playlistId: String?) {
+        val album = (uiState as? AlbumUiState.Content)?.album ?: return
+        showAddDialog = false
+        viewModelScope.launch {
+            val repo = repository ?: return@launch
+            val ids = album.song.map { it.id }
+            if (playlistId == null) {
+                repo.createPlaylist(album.name ?: "PLAYLIST", ids)
+            } else {
+                repo.addToPlaylist(playlistId, ids)
+            }
         }
     }
 
@@ -183,6 +210,15 @@ fun AlbumDetailScreen(
                 onPlayTrack = { viewModel.playFrom(context, it) },
                 onToggleStar = viewModel::toggleTrackStar,
                 onToggleAlbumStar = viewModel::toggleAlbumStar,
+                onAddToPlaylist = viewModel::openAddDialog,
+            )
+        }
+
+        if (viewModel.showAddDialog) {
+            AddToPlaylistDialog(
+                playlists = viewModel.pickerPlaylists,
+                onPick = viewModel::addAlbumToPlaylist,
+                onDismiss = { viewModel.showAddDialog = false },
             )
         }
 
@@ -208,6 +244,7 @@ private fun AlbumDetailContent(
     onPlayTrack: (Int) -> Unit,
     onToggleStar: (Child) -> Unit,
     onToggleAlbumStar: () -> Unit,
+    onAddToPlaylist: () -> Unit,
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -274,6 +311,12 @@ private fun AlbumDetailContent(
                         selected = albumStarred,
                         testTag = "star_album",
                         onClick = onToggleAlbumStar,
+                    )
+                    PixelTab(
+                        text = "＋LIST",
+                        selected = false,
+                        testTag = "btn_add_list",
+                        onClick = onAddToPlaylist,
                     )
                 }
                 Spacer(Modifier.height(8.dp))

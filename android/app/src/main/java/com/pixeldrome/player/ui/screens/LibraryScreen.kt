@@ -119,6 +119,7 @@ fun LibraryScreen(
     onArtistsClick: () -> Unit,
     onGenresClick: () -> Unit,
     onYearsClick: () -> Unit,
+    onPlaylistsClick: () -> Unit,
     onNowPlayingClick: () -> Unit,
     viewModel: LibraryViewModel = viewModel(),
 ) {
@@ -195,6 +196,12 @@ fun LibraryScreen(
                     selected = false,
                     testTag = "nav_years",
                     onClick = onYearsClick,
+                )
+                PixelTab(
+                    text = "LISTS",
+                    selected = false,
+                    testTag = "nav_playlists",
+                    onClick = onPlaylistsClick,
                 )
             }
 

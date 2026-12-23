@@ -1,5 +1,7 @@
 package com.pixeldrome.player.ui.screens
 
+import android.app.Application
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +32,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pixeldrome.player.PixelDromeApp
+import com.pixeldrome.player.data.SettingsRepository
+import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.playback.QueueTrack
 import com.pixeldrome.player.ui.components.PixelButton
@@ -40,10 +50,12 @@ import com.pixeldrome.player.ui.theme.PixelOutline
 import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
 import com.pixeldrome.player.ui.theme.PixelText
 import com.pixeldrome.player.ui.theme.PixelTextDim
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-/** UP NEXT — the playback queue: jump to, reorder, remove, clear. */
+/** UP NEXT — the playback queue: jump to, reorder, remove, clear, save. */
 @Composable
-fun QueueScreen(onBack: () -> Unit) {
+fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
     val state by PlayerRepository.state.collectAsState()
 
     Column(
@@ -96,11 +108,29 @@ fun QueueScreen(onBack: () -> Unit) {
                 }
                 item {
                     Spacer(Modifier.height(16.dp))
-                    PixelButton(
-                        text = "CLEAR QUEUE",
-                        onClick = PlayerRepository::clearQueue,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
+                    Row(
+                        Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        PixelButton(
+                            text = "SAVE QUEUE",
+                            onClick = { viewModel.saveQueue(state.queue.map { it.id }) },
+                            modifier = Modifier.testTag("btn_save_queue"),
+                        )
+                        PixelButton(
+                            text = "CLEAR QUEUE",
+                            onClick = PlayerRepository::clearQueue,
+                        )
+                    }
+                    viewModel.savedMessage?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PixelLime,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
                 }
             }
         }
@@ -181,4 +211,36 @@ private fun QueueAction(
             .clickable(enabled = enabled, onClick = onClick)
             .padding(8.dp),
     )
+}
+
+/* ------------------------------- save queue ------------------------------- */
+
+sealed interface QueueSaveState {
+    data object Idle : QueueSaveState
+    data object Saved : QueueSaveState
+}
+
+class QueueViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
+
+    var savedMessage: String? by mutableStateOf(null)
+        private set
+
+    /** Saves the current queue as a new playlist. */
+    fun saveQueue(ids: List<String>) {
+        if (ids.isEmpty()) {
+            savedMessage = "NOTHING TO SAVE"
+            return
+        }
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first() ?: return@launch
+            val repo = SubsonicRepository(settings)
+            val name = "QUEUE " + java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+                .format(java.util.Date())
+            repo.createPlaylist(name, ids)
+                .onSuccess { savedMessage = "SAVED TO PLAYLISTS!" }
+                .onFailure { savedMessage = "SAVE FAILED" }
+        }
+    }
 }

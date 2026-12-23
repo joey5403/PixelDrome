@@ -63,8 +63,22 @@ class SetupJourneyE2eTest {
     private val unstarRequests = java.util.concurrent.atomic.AtomicInteger(0)
     private val lastStarTarget = java.util.concurrent.atomic.AtomicReference("")
 
+    /** Tiny stateful playlist store so CRUD round-trips are verifiable. */
+    private class FakeList(val id: String, var name: String, val songs: MutableList<String>)
+
+    private val fakePlaylists = mutableListOf<FakeList>()
+    private val fakeNextId = java.util.concurrent.atomic.AtomicInteger(2)
+
+    private val trackJson = mapOf(
+        "tr-1" to """{"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters","album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1"}""",
+        "tr-2" to """{"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters","album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1"}""",
+    )
+
     @Before
     fun startFakeNavidrome() {
+        fakePlaylists.clear()
+        fakePlaylists.add(FakeList("pl-1", "PIXEL MIX", mutableListOf("tr-1", "tr-2")))
+        fakeNextId.set(2)
         server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
@@ -79,8 +93,47 @@ class SetupJourneyE2eTest {
                     url.queryParameter("id")?.let { "id=$it" }
                         ?: url.queryParameter("albumId")?.let { "albumId=$it" }
                         ?: ""
+                fun playlistsJson(): String {
+                    val items = fakePlaylists.joinToString(",") {
+                        """{"id":"${it.id}","name":"${it.name}","songCount":${it.songs.size}}"""
+                    }
+                    return """{"subsonic-response":{"status":"ok","version":"1.16.1","playlists":{"playlist":[$items]}}}"""
+                }
+                fun playlistDetailJson(f: FakeList): String {
+                    val songs = f.songs.joinToString(",") { trackJson[it] ?: "{}" }
+                    return """{"subsonic-response":{"status":"ok","version":"1.16.1","playlist":{"id":"${f.id}","name":"${f.name}","songCount":${f.songs.size},"song":[$songs]}}}"""
+                }
                 return when {
                     !authed -> json(AUTH_FAILED)
+                    "getPlaylists" in path -> json(playlistsJson())
+                    "getPlaylist" in path -> {
+                        val f = fakePlaylists.firstOrNull { it.id == url.queryParameter("id") }
+                        if (f == null) json(AUTH_FAILED) else json(playlistDetailJson(f))
+                    }
+                    "createPlaylist" in path -> {
+                        val name = url.queryParameter("name") ?: "untitled"
+                        fakePlaylists.add(
+                            FakeList(
+                            "pl-${fakeNextId.getAndIncrement()}",
+                            name,
+                            url.queryParameterValues("songId").filterNotNull().toMutableList(),
+                        )
+                        )
+                        json(PING_OK)
+                    }
+                    "updatePlaylist" in path -> {
+                        val f = fakePlaylists.firstOrNull { it.id == url.queryParameter("playlistId") }
+                        url.queryParameter("name")?.let { f?.name = it }
+                        url.queryParameterValues("songIdToAdd").filterNotNull().forEach { f?.songs?.add(it) }
+                        url.queryParameterValues("songIndexToRemove").filterNotNull()
+                            .map { it.toInt() }.sortedDescending()
+                            .forEach { f?.songs?.removeAt(it) }
+                        json(PING_OK)
+                    }
+                    "deletePlaylist" in path -> {
+                        fakePlaylists.removeAll { it.id == url.queryParameter("id") }
+                        json(PING_OK)
+                    }
                     "unstar" in path -> {
                         unstarRequests.incrementAndGet()
                         lastStarTarget.set(starTarget())
@@ -274,6 +327,13 @@ class SetupJourneyE2eTest {
         }
         assertShown("Pixel Track One") // restored into the queue, paused
 
+        // --- 8b. save the queue as a playlist ---
+        composeRule.onNodeWithTag("btn_save_queue").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            fakePlaylists.any { it.name.startsWith("QUEUE") }
+        }
+        assertShown("SAVED TO PLAYLISTS!")
+
         // clear the queue -> empty state
         composeRule.onNodeWithText("CLEAR QUEUE").performClick()
         composeRule.waitUntil(TIMEOUT_MS) { PlayerRepository.state.value.queue.isEmpty() }
@@ -325,6 +385,62 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithText("1990s").performClick()
         waitTag("hdr_grid")
         assertShown("Pixel Album One")
+
+        // --- 13. M3: playlists — create a playlist ---
+        repeat(2) {
+            composeRule.onNodeWithText("← BACK").performClick() // grid->years->library
+            composeRule.waitForIdle()
+        }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_playlists").performClick()
+        waitTag("hdr_playlists")
+        assertShown("PIXEL MIX")
+        composeRule.onNodeWithTag("btn_new_playlist").performClick()
+        composeRule.onNodeWithTag("dialog_create").performTextInput("E2E MIX")
+        composeRule.onNodeWithText("CREATE").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { fakePlaylists.any { it.name == "E2E MIX" } }
+        assertShown("E2E MIX")
+
+        // --- 14. M3: add album tracks via the picker ---
+        val e2eId = fakePlaylists.first { it.name == "E2E MIX" }.id
+        composeRule.onNodeWithText("← BACK").performClick() // playlists -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Pixel Album One").performClick()
+        assertShown("PLAY ALL", substring = true)
+        composeRule.onNodeWithTag("btn_add_list").performClick()
+        composeRule.onNodeWithTag("picker_$e2eId").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            fakePlaylists.firstOrNull { it.id == e2eId }?.songs == listOf("tr-1", "tr-2")
+        }
+
+        // --- 15. M3: playlist detail — remove, rename, delete ---
+        composeRule.onNodeWithText("← BACK").performClick() // album -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_playlists").performClick()
+        waitTag("hdr_playlists")
+        composeRule.onNodeWithText("E2E MIX").performClick()
+        waitTag("hdr_playlist")
+        assertShown("Pixel Track Two")
+        composeRule.onNodeWithTag("pl_rm_2").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            fakePlaylists.firstOrNull { it.id == e2eId }?.songs == listOf("tr-1")
+        }
+        composeRule.onNodeWithTag("btn_rename").performClick()
+        composeRule.onNodeWithTag("dialog_rename").performTextClearance()
+        composeRule.onNodeWithTag("dialog_rename").performTextInput("E2E MIX 2")
+        composeRule.onNodeWithText("SAVE").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            fakePlaylists.firstOrNull { it.id == e2eId }?.name == "E2E MIX 2"
+        }
+        composeRule.onNodeWithTag("btn_delete_playlist").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { fakePlaylists.none { it.id == e2eId } }
+        waitTag("hdr_playlists") // delete navigates back to the list
     }
 
     // --- helpers ---

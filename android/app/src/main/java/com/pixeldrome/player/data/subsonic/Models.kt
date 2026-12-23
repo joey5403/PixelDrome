@@ -24,6 +24,8 @@ data class SubsonicResponse(
     val artist: Artist? = null,
     val artists: ArtistsIndex? = null,
     val genres: Genres? = null,
+    val playlists: Playlists? = null,
+    val playlist: Playlist? = null,
     val searchResult3: SearchResult3? = null,
 )
 
@@ -115,6 +117,24 @@ data class Genre(
     val value: String? = null,
     val songCount: Int? = null,
     val albumCount: Int? = null,
+)
+
+/** getPlaylists / getPlaylist responses. */
+@Serializable
+data class Playlists(
+    val playlist: List<Playlist> = emptyList(),
+)
+
+@Serializable
+data class Playlist(
+    val id: String,
+    val name: String? = null,
+    val owner: String? = null,
+    val songCount: Int? = null,
+    val duration: Double? = null,
+    val created: String? = null,
+    val changed: String? = null,
+    val song: List<Child> = emptyList(),
 )
 
 /** ArtistID3 */

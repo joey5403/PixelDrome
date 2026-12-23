@@ -64,6 +64,44 @@ class SubsonicRepository(val settings: ServerSettings) {
         response.genres?.genre.orEmpty()
     }
 
+    // --- playlists ---
+
+    suspend fun playlists(): Result<List<Playlist>> = runCatching {
+        val response = service.getPlaylists().response
+        check(response)
+        response.playlists?.playlist.orEmpty()
+    }
+
+    suspend fun playlist(id: String): Result<Playlist> = runCatching {
+        val response = service.getPlaylist(id).response
+        check(response)
+        response.playlist ?: throw SubsonicException("PLAYLIST NOT FOUND")
+    }
+
+    /** Creates a playlist and returns its id (resolved via getPlaylists). */
+    suspend fun createPlaylist(name: String, songIds: List<String>): Result<String> = runCatching {
+        check(service.createPlaylist(name, songIds).response)
+        service.getPlaylists().response.playlists?.playlist
+            ?.firstOrNull { it.name == name }
+            ?.id ?: throw SubsonicException("PLAYLIST NOT FOUND AFTER CREATE")
+    }
+
+    suspend fun renamePlaylist(playlistId: String, name: String): Result<Unit> = runCatching {
+        check(service.updatePlaylist(playlistId, name = name).response)
+    }
+
+    suspend fun addToPlaylist(playlistId: String, songIds: List<String>): Result<Unit> = runCatching {
+        check(service.updatePlaylist(playlistId, songIdToAdd = songIds).response)
+    }
+
+    suspend fun removeFromPlaylist(playlistId: String, indices: List<Int>): Result<Unit> = runCatching {
+        check(service.updatePlaylist(playlistId, songIndexToRemove = indices).response)
+    }
+
+    suspend fun deletePlaylist(id: String): Result<Unit> = runCatching {
+        check(service.deletePlaylist(id).response)
+    }
+
     /** Album detail incl. track list. */
     suspend fun album(id: String): Result<Album> = runCatching {
         val response = service.getAlbum(id).response

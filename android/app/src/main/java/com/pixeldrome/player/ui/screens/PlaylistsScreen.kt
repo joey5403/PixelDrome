@@ -1,0 +1,542 @@
+package com.pixeldrome.player.ui.screens
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pixeldrome.player.PixelDromeApp
+import com.pixeldrome.player.data.subsonic.Playlist
+import com.pixeldrome.player.data.subsonic.SubsonicRepository
+import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.playback.queueItems
+import com.pixeldrome.player.ui.components.PixelButton
+import com.pixeldrome.player.ui.components.PixelEmptyState
+import com.pixeldrome.player.ui.components.PixelTextField
+import com.pixeldrome.player.ui.theme.PixelAmber
+import com.pixeldrome.player.ui.theme.PixelBg
+import com.pixeldrome.player.ui.theme.PixelLime
+import com.pixeldrome.player.ui.theme.PixelMagenta
+import com.pixeldrome.player.ui.theme.PixelOutline
+import com.pixeldrome.player.ui.theme.PixelSurface
+import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
+import com.pixeldrome.player.ui.theme.PixelText
+import com.pixeldrome.player.ui.theme.PixelTextDim
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/* ------------------------------- pixel dialog ------------------------------ */
+
+/** Arcade-style modal with a single text field (create / rename). */
+@Composable
+fun PixelNameDialog(
+    title: String,
+    initial: String = "",
+    confirmLabel: String = "OK",
+    testTag: String = "dialog_name",
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var value by remember(initial) { mutableStateOf(initial) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(PixelSurface)
+                .border(2.dp, PixelOutline)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.titleMedium,
+                color = PixelAmber,
+            )
+            PixelTextField(
+                value = value,
+                onValueChange = { value = it },
+                label = "NAME",
+                testTag = testTag,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                PixelButton(text = confirmLabel, onClick = { onConfirm(value.trim()) })
+                PixelButton(text = "CANCEL", onClick = onDismiss)
+            }
+        }
+    }
+}
+
+/* ----------------------------- playlists screen ---------------------------- */
+
+sealed interface PlaylistsUiState {
+    data object Loading : PlaylistsUiState
+    data class Content(val playlists: List<Playlist>) : PlaylistsUiState
+    data class Error(val message: String) : PlaylistsUiState
+}
+
+class PlaylistsViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
+    private var repository: SubsonicRepository? = null
+
+    var uiState: PlaylistsUiState by mutableStateOf(PlaylistsUiState.Loading)
+        private set
+    var showCreateDialog: Boolean by mutableStateOf(false)
+
+    init {
+        refresh()
+    }
+
+    fun refresh() {
+        uiState = PlaylistsUiState.Loading
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first() ?: run {
+                uiState = PlaylistsUiState.Error("NOT CONNECTED")
+                return@launch
+            }
+            val repo = repository ?: SubsonicRepository(settings).also { repository = it }
+            repo.playlists()
+                .onSuccess { uiState = PlaylistsUiState.Content(it) }
+                .onFailure { uiState = PlaylistsUiState.Error(it.message ?: "LOAD FAILED") }
+        }
+    }
+
+    fun create(name: String) {
+        showCreateDialog = false
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            val repo = repository ?: return@launch
+            repo.createPlaylist(name, emptyList()).onSuccess { refresh() }
+        }
+    }
+}
+
+@Composable
+fun PlaylistsScreen(
+    onBack: () -> Unit,
+    onPlaylistClick: (String) -> Unit,
+    onNowPlayingClick: () -> Unit,
+    viewModel: PlaylistsViewModel = viewModel(),
+) {
+    val state = viewModel.uiState
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PixelBg)
+            .statusBarsPadding()
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            BrowseHeader(title = "PLAYLISTS", onBack = onBack, testTag = "hdr_playlists")
+
+            Row(Modifier.padding(horizontal = 16.dp)) {
+                PixelButton(
+                    text = "＋ NEW PLAYLIST",
+                    onClick = { viewModel.showCreateDialog = true },
+                    modifier = Modifier.testTag("btn_new_playlist"),
+                )
+            }
+
+            when (state) {
+                is PlaylistsUiState.Loading -> PixelEmptyState("LOADING ROM...")
+                is PlaylistsUiState.Error -> PixelEmptyState("GAME OVER — ${state.message}")
+                is PlaylistsUiState.Content -> {
+                    if (state.playlists.isEmpty()) {
+                        PixelEmptyState("NO PLAYLISTS — CREATE ONE")
+                    } else {
+                        LazyColumn(
+                            Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+                        ) {
+                            items(state.playlists, key = { it.id }) { playlist ->
+                                PlaylistRow(playlist = playlist, onClick = { onPlaylistClick(playlist.id) })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (viewModel.showCreateDialog) {
+            PixelNameDialog(
+                title = "NEW PLAYLIST",
+                confirmLabel = "CREATE",
+                testTag = "dialog_create",
+                onConfirm = viewModel::create,
+                onDismiss = { viewModel.showCreateDialog = false },
+            )
+        }
+
+        com.pixeldrome.player.ui.components.NowPlayingBar(
+            onOpen = onNowPlayingClick,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(8.dp),
+        )
+    }
+}
+
+@Composable
+private fun PlaylistRow(playlist: Playlist, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // pixel list glyph
+        Box(
+            Modifier
+                .width(48.dp)
+                .height(48.dp)
+                .background(PixelSurfaceAlt),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("≡", style = MaterialTheme.typography.headlineSmall, color = PixelAmber)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = playlist.name ?: "UNTITLED",
+                style = MaterialTheme.typography.bodyLarge,
+                color = PixelText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${playlist.songCount ?: 0} TRACKS",
+                style = MaterialTheme.typography.bodyMedium,
+                color = PixelTextDim,
+            )
+        }
+    }
+}
+
+/* --------------------------- playlist detail screen ------------------------ */
+
+sealed interface PlaylistUiState {
+    data object Loading : PlaylistUiState
+    data class Content(val playlist: Playlist) : PlaylistUiState
+    data class Error(val message: String) : PlaylistUiState
+}
+
+class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
+    private var repository: SubsonicRepository? = null
+
+    var uiState: PlaylistUiState by mutableStateOf(PlaylistUiState.Loading)
+        private set
+    var showRenameDialog: Boolean by mutableStateOf(false)
+
+    fun load(playlistId: String) {
+        if (uiState is PlaylistUiState.Content) return
+        refresh(playlistId)
+    }
+
+    fun refresh(playlistId: String, silent: Boolean = false) {
+        if (!silent) uiState = PlaylistUiState.Loading
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first() ?: run {
+                uiState = PlaylistUiState.Error("NOT CONNECTED")
+                return@launch
+            }
+            val repo = repository ?: SubsonicRepository(settings).also { repository = it }
+            repo.playlist(playlistId)
+                .onSuccess { uiState = PlaylistUiState.Content(it) }
+                .onFailure { if (!silent) uiState = PlaylistUiState.Error(it.message ?: "LOAD FAILED") }
+        }
+    }
+
+    fun playFrom(context: Context, index: Int) {
+        val playlist = (uiState as? PlaylistUiState.Content)?.playlist ?: return
+        val repo = repository ?: return
+        val queue = repo.queueItems(playlist.song)
+        viewModelScope.launch {
+            PlayerRepository.play(context.applicationContext, queue, index)
+        }
+    }
+
+    fun removeTrack(playlistId: String, index: Int) {
+        val playlist = (uiState as? PlaylistUiState.Content)?.playlist ?: return
+        // optimistic: drop the row locally, then refetch from the server
+        uiState = PlaylistUiState.Content(playlist.copy(song = playlist.song.filterIndexed { i, _ -> i != index }))
+        viewModelScope.launch {
+            val repo = repository ?: return@launch
+            repo.removeFromPlaylist(playlistId, listOf(index)).onSuccess { refresh(playlistId, silent = true) }
+        }
+    }
+
+    fun rename(playlistId: String, name: String) {
+        showRenameDialog = false
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            val repo = repository ?: return@launch
+            repo.renamePlaylist(playlistId, name).onSuccess { refresh(playlistId, silent = true) }
+        }
+    }
+
+    fun delete(playlistId: String, onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            val repo = repository ?: return@launch
+            repo.deletePlaylist(playlistId).onSuccess { onDeleted() }
+        }
+    }
+}
+
+@Composable
+fun PlaylistDetailScreen(
+    playlistId: String,
+    onBack: () -> Unit,
+    onNowPlayingClick: () -> Unit,
+    viewModel: PlaylistViewModel = viewModel(),
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val playerState by PlayerRepository.state.collectAsState()
+
+    LaunchedEffect(playlistId) { viewModel.load(playlistId) }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PixelBg)
+            .statusBarsPadding()
+    ) {
+        when (val state = viewModel.uiState) {
+            is PlaylistUiState.Loading -> Column {
+                BrowseHeader(title = "PLAYLIST", onBack = onBack, testTag = "hdr_playlist")
+                PixelEmptyState("LOADING ROM...")
+            }
+
+            is PlaylistUiState.Error -> Column {
+                BrowseHeader(title = "PLAYLIST", onBack = onBack, testTag = "hdr_playlist")
+                PixelEmptyState("GAME OVER — ${state.message}")
+            }
+
+            is PlaylistUiState.Content -> {
+                val playlist = state.playlist
+                Column(Modifier.fillMaxSize()) {
+                    BrowseHeader(
+                        title = (playlist.name ?: "PLAYLIST").uppercase(),
+                        onBack = onBack,
+                        testTag = "hdr_playlist",
+                    )
+                    Row(
+                        Modifier
+                            .padding(horizontal = 16.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PixelButton(
+                            text = "▶ PLAY ALL",
+                            onClick = { viewModel.playFrom(context, 0) },
+                        )
+                        PixelButton(
+                            text = "RENAME",
+                            onClick = { viewModel.showRenameDialog = true },
+                            modifier = Modifier.testTag("btn_rename"),
+                        )
+                        PixelButton(
+                            text = "DELETE",
+                            color = PixelMagenta,
+                            shadowColor = PixelOutline,
+                            textColor = PixelBg,
+                            onClick = { viewModel.delete(playlistId) { onBack() } },
+                            modifier = Modifier.testTag("btn_delete_playlist"),
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    if (playlist.song.isEmpty()) {
+                        PixelEmptyState("EMPTY PLAYLIST — ADD SOME TRACKS")
+                    } else {
+                        LazyColumn(
+                            Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 96.dp),
+                        ) {
+                            itemsIndexed(playlist.song) { index, song ->
+                                PlaylistTrackRow(
+                                    index = index + 1,
+                                    title = song.title ?: "UNTITLED",
+                                    artist = song.artist ?: "UNKNOWN",
+                                    playing = song.id == playerState.trackId,
+                                    onPlay = { viewModel.playFrom(context, index) },
+                                    onRemove = { viewModel.removeTrack(playlistId, index) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (viewModel.showRenameDialog) {
+            val current = (viewModel.uiState as? PlaylistUiState.Content)?.playlist?.name.orEmpty()
+            PixelNameDialog(
+                title = "RENAME PLAYLIST",
+                initial = current,
+                confirmLabel = "SAVE",
+                testTag = "dialog_rename",
+                onConfirm = { viewModel.rename(playlistId, it) },
+                onDismiss = { viewModel.showRenameDialog = false },
+            )
+        }
+
+        com.pixeldrome.player.ui.components.NowPlayingBar(
+            onOpen = onNowPlayingClick,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(8.dp),
+        )
+    }
+}
+
+@Composable
+private fun PlaylistTrackRow(
+    index: Int,
+    title: String,
+    artist: String,
+    playing: Boolean,
+    onPlay: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (playing) PixelSurfaceAlt else PixelBg)
+            .clickable(onClick = onPlay)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = if (playing) "▶" else "%02d".format(index),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (playing) PixelLime else PixelTextDim,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(32.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (playing) PixelLime else PixelText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = artist,
+                style = MaterialTheme.typography.bodyMedium,
+                color = PixelTextDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            text = "✕",
+            style = MaterialTheme.typography.titleMedium,
+            color = PixelMagenta,
+            modifier = Modifier
+                .testTag("pl_rm_$index")
+                .clickable(onClick = onRemove)
+                .padding(8.dp),
+        )
+    }
+}
+
+/* --------------------------- add-to-playlist picker ------------------------ */
+
+/** Modal picker: existing playlists + NEW PLAYLIST. */
+@Composable
+fun AddToPlaylistDialog(
+    playlists: List<Playlist>,
+    onPick: (String?) -> Unit, // null = create new
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(PixelSurface)
+                .border(2.dp, PixelOutline)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "ADD TO PLAYLIST",
+                style = MaterialTheme.typography.titleMedium,
+                color = PixelAmber,
+            )
+            PixelButton(
+                text = "＋ NEW PLAYLIST",
+                onClick = { onPick(null) },
+                modifier = Modifier.testTag("picker_new"),
+            )
+            LazyColumn(Modifier.height(320.dp)) {
+                items(playlists, key = { it.id }) { playlist ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag("picker_${playlist.id}")
+                            .clickable { onPick(playlist.id) }
+                            .padding(vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = playlist.name ?: "UNTITLED",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = PixelText,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = "${playlist.songCount ?: 0}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PixelTextDim,
+                        )
+                    }
+                }
+            }
+            PixelButton(text = "CLOSE", onClick = onDismiss)
+        }
+    }
+}

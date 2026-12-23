@@ -35,6 +35,29 @@ interface SubsonicService {
     @GET("getGenres")
     suspend fun getGenres(): Envelope
 
+    @GET("getPlaylists")
+    suspend fun getPlaylists(): Envelope
+
+    @GET("getPlaylist")
+    suspend fun getPlaylist(@Query("id") id: String): Envelope
+
+    @GET("createPlaylist")
+    suspend fun createPlaylist(
+        @Query("name") name: String,
+        @Query("songId") songIds: List<String>? = null,
+    ): Envelope
+
+    @GET("updatePlaylist")
+    suspend fun updatePlaylist(
+        @Query("playlistId") playlistId: String,
+        @Query("name") name: String? = null,
+        @Query("songIdToAdd") songIdToAdd: List<String>? = null,
+        @Query("songIndexToRemove") songIndexToRemove: List<Int>? = null,
+    ): Envelope
+
+    @GET("deletePlaylist")
+    suspend fun deletePlaylist(@Query("id") id: String): Envelope
+
     @GET("getAlbum")
     suspend fun getAlbum(@Query("id") id: String): Envelope
 
