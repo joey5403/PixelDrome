@@ -80,6 +80,9 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-session:1.4.1")
 
+    // --- Unit tests (JVM: ./gradlew test) ---
+    testImplementation("junit:junit:4.13.2")
+
     // --- Instrumented e2e tests (run on device: ./gradlew connectedDebugAndroidTest) ---
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

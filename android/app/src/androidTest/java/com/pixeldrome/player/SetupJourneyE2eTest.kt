@@ -1,0 +1,190 @@
+package com.pixeldrome.player
+
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.platform.testTag
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pixeldrome.player.playback.PlayerRepository
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.MessageDigest
+
+/**
+ * Layer-2 e2e: the real app (UI + networking + playback) against a fake
+ * Navidrome server running inside the test process on the device.
+ *
+ * The fake server implements real Subsonic token auth
+ * (`t = md5(password + salt)`) and streams a tiny valid WAV, so the whole
+ * chain — login → library → album → playback → now playing — is exercised
+ * deterministically with no external dependencies.
+ */
+@RunWith(AndroidJUnit4::class)
+class SetupJourneyE2eTest {
+
+    @get:Rule
+    val composeRule = createEmptyComposeRule()
+
+    private lateinit var server: MockWebServer
+
+    @Before
+    fun startFakeNavidrome() {
+        server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val url = request.requestUrl!!
+                val authed = url.queryParameter("u") == DEMO_USER &&
+                    url.queryParameter("s")?.let { salt ->
+                        url.queryParameter("t") == md5(DEMO_PASSWORD + salt)
+                    } == true
+
+                val path = request.path.orEmpty()
+                return when {
+                    !authed -> json(AUTH_FAILED)
+                    "getAlbumList2" in path -> json(ALBUM_LIST)
+                    "getAlbum" in path -> json(ALBUM_DETAIL)
+                    "stream" in path -> MockResponse()
+                        .setHeader("Content-Type", "audio/wav")
+                        .setBody(Buffer().write(tinyWav()))
+                    else -> json(PING_OK) // ping & friends
+                }
+            }
+        }
+        server.start()
+    }
+
+    @After
+    fun stopFakeNavidrome() {
+        server.shutdown()
+    }
+
+    @Test
+    fun loginBrowseAndPlay() {
+        // Clean slate: wipe DataStore so the app boots to the setup screen.
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        File(context.filesDir, "datastore").deleteRecursively()
+
+        ActivityScenario.launch(MainActivity::class.java)
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("PRESS START").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // --- 1. wrong password: the server rejects the token, arcade error shows ---
+        composeRule.onNodeWithTag("field_url").performTextInput(baseUrl())
+        composeRule.onNodeWithTag("field_username").performTextInput(DEMO_USER)
+        composeRule.onNodeWithTag("field_password").performTextInput("wrong-password")
+        composeRule.onNodeWithText("PRESS START").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("WRONG USERNAME OR PASSWORD.", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // --- 2. fix password: login succeeds, library loads albums ---
+        composeRule.onNodeWithTag("field_password").performTextClearance()
+        composeRule.onNodeWithTag("field_password").performTextInput(DEMO_PASSWORD)
+        composeRule.onNodeWithText("PRESS START").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Pixel Album One").assertIsDisplayed()
+
+        // --- 3. open the album ---
+        composeRule.onNodeWithText("Pixel Album One").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("PIXEL ALBUM ONE").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Pixel Track One").assertIsDisplayed()
+
+        // --- 4. play all: playback starts on the album screen, mini bar appears ---
+        composeRule.onNodeWithText("▶ PLAY ALL").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.trackId == "tr-1"
+        }
+        val state = PlayerRepository.state.value
+        assertEquals("Pixel Track One", state.title)
+        assertEquals("Chip Masters", state.artist)
+
+        // --- 5. tap the mini now-playing bar -> now-playing screen ---
+        composeRule.onNodeWithTag("now_playing_bar").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("ONE PIXEL AT A TIME", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Pixel Track One").assertIsDisplayed()
+    }
+
+    // --- helpers ---
+
+    private fun baseUrl(): String = server.url("/").toString().trimEnd('/')
+
+    private fun json(body: String): MockResponse = MockResponse()
+        .setHeader("Content-Type", "application/json")
+        .setBody(body)
+
+    private fun md5(input: String): String =
+        MessageDigest.getInstance("MD5").digest(input.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
+    /** 2s of 8-bit PCM silence — a valid WAV ExoPlayer can actually play. */
+    private fun tinyWav(): ByteArray {
+        val sampleRate = 8000
+        val dataSize = sampleRate * 2
+        val buf = ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN)
+        buf.put("RIFF".toByteArray()); buf.putInt(36 + dataSize); buf.put("WAVE".toByteArray())
+        buf.put("fmt ".toByteArray()); buf.putInt(16)
+        buf.putShort(1); buf.putShort(1); buf.putInt(sampleRate); buf.putInt(sampleRate)
+        buf.putShort(1); buf.putShort(8)
+        buf.put("data".toByteArray()); buf.putInt(dataSize)
+        repeat(dataSize) { buf.put(0x80.toByte()) }
+        return buf.array()
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = 15_000L
+        const val DEMO_USER = "demo"
+        const val DEMO_PASSWORD = "demo"
+
+        const val PING_OK =
+            """{"subsonic-response":{"status":"ok","version":"1.16.1"}}"""
+
+        const val AUTH_FAILED =
+            """{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong username or password."}}}"""
+
+        const val ALBUM_LIST = """
+            {"subsonic-response":{"status":"ok","version":"1.16.1","albumList2":{"album":[
+              {"id":"al-1","name":"Pixel Album One","artist":"Chip Masters","coverArt":"al-1",
+               "songCount":2,"duration":213.0,"year":1994,"genre":"Chiptune"}
+            ]}}}"""
+
+        const val ALBUM_DETAIL = """
+            {"subsonic-response":{"status":"ok","version":"1.16.1","album":{
+              "id":"al-1","name":"Pixel Album One","artist":"Chip Masters","coverArt":"al-1",
+              "songCount":2,"duration":213.0,"year":1994,"genre":"Chiptune",
+              "song":[
+                {"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters",
+                 "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1"},
+                {"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters",
+                 "album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1"}
+              ]}}}"""
+    }
+}

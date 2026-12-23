@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -151,6 +152,7 @@ fun PixelTextField(
     label: String,
     modifier: Modifier = Modifier,
     isPassword: Boolean = false,
+    testTag: String? = null,
 ) {
     Column(modifier = modifier) {
         Text(
@@ -173,6 +175,7 @@ fun PixelTextField(
             else VisualTransformation.None,
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
                 .background(PixelSurfaceAlt)
                 .border(2.dp, PixelOutline)
                 .padding(12.dp),
@@ -296,6 +299,7 @@ fun NowPlayingBar(
             .height(64.dp)
             .background(PixelSurface)
             .border(2.dp, PixelOutline)
+            .testTag("now_playing_bar")
             .clickable(onClick = onOpen)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,

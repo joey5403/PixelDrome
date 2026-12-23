@@ -151,12 +151,14 @@ fun SetupScreen(
                 value = state.baseUrl,
                 onValueChange = viewModel::onBaseUrlChange,
                 label = "SERVER URL",
+                testTag = "field_url",
                 modifier = Modifier.fillMaxWidth(),
             )
             PixelTextField(
                 value = state.username,
                 onValueChange = viewModel::onUsernameChange,
                 label = "USERNAME",
+                testTag = "field_username",
                 modifier = Modifier.fillMaxWidth(),
             )
             PixelTextField(
@@ -164,6 +166,7 @@ fun SetupScreen(
                 onValueChange = viewModel::onPasswordChange,
                 label = "PASSWORD",
                 isPassword = true,
+                testTag = "field_password",
                 modifier = Modifier.fillMaxWidth(),
             )
 
