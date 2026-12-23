@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -88,9 +89,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             )
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
-        // --- Cover art (hard border + offset shadow) ---
+        // --- Cover art (hard border + offset shadow, capped so the controls fit) ---
         Box(Modifier.padding(end = 8.dp, bottom = 8.dp)) {
             Box(
                 Modifier
@@ -101,7 +102,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
+                    .heightIn(max = 280.dp)
+                    .aspectRatio(1f, matchHeightConstraintsFirst = true)
                     .background(PixelSurfaceAlt)
                     .border(2.dp, PixelOutline)
             ) {
@@ -114,7 +116,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
         // --- Title / artist ---
         Text(
@@ -138,17 +140,17 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
         // --- Visualizer ---
         PixelVisualizer(
             active = state.isPlaying,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(96.dp),
+                .height(72.dp),
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
         // --- Timer ---
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -173,7 +175,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(24.dp))
 
         // --- Transport ---
         Row(
