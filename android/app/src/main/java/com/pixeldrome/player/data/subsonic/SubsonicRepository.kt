@@ -102,6 +102,15 @@ class SubsonicRepository(val settings: ServerSettings) {
         check(service.deletePlaylist(id).response)
     }
 
+    // --- lyrics ---
+
+    suspend fun lyrics(artist: String?, title: String?): Result<String> = runCatching {
+        val response = service.getLyrics(artist, title).response
+        check(response)
+        response.lyrics?.value?.takeIf { it.isNotBlank() }
+            ?: throw SubsonicException("NO LYRICS FOUND")
+    }
+
     /** Album detail incl. track list. */
     suspend fun album(id: String): Result<Album> = runCatching {
         val response = service.getAlbum(id).response

@@ -215,6 +215,10 @@ object PlayerRepository {
         controller?.let { if (it.isPlaying) it.pause() else it.play() }
     }
 
+    fun pause() {
+        controller?.pause()
+    }
+
     fun next() {
         controller?.seekToNextMediaItem()
     }

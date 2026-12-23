@@ -40,7 +40,7 @@
 | | 播放队列页（查看/排序/删除/清空） | 🔨 | M1 |
 | | 随机 / 循环（单曲/列表/关） | 🔨 | M1 |
 | | Scrobble 上报 + 播放次数 | 🔨 | M1 |
-| | 睡眠定时器 | 📋 | M4 |
+| | 睡眠定时器 | ✅ | M4 |
 | | 播放进度恢复（会话内） | ✅ | M1 |
 | **曲库** | 专辑网格（6 种列表类型） | ✅ | M0 |
 | | 专辑详情 + 曲目列表 | ✅ | M0 |
@@ -60,7 +60,7 @@
 | | 扫描线 / 精灵投影 / 像素控件 | ✅ | M0 |
 | | 真实 FFT 像素可视化 | 📋 | M4 |
 | | 封面 Bayer 抖动（像素化照片） | 📋 | M4 |
-| | 歌词（getLyricsBySongId / getLyrics） | 📋 | M4 |
+| | 歌词（getLyricsBySongId / getLyrics） | ✅ | M4 |
 | | 8-bit UI 音效 + CRT 开机动画 | 📋 | M4 |
 | **设置** | 设置页（服务器信息/音质/开关） | 📋 | M5 |
 | | 码率/转码（maxBitRate、format） | 📋 | M5 |
@@ -123,10 +123,10 @@ Media3 后台播放；三层测试体系（单元 / 真机 e2e / demo 服务器�
 |---|---|---|---|
 | 真实 FFT 可视化 | ExoPlayer AudioProcessor | M | 16 级离散跳变（保留卡顿感）；替换现伪随机 |
 | 封面 Bayer 4×4 抖动 | 图像处理（Coil transformation） | M | 照片类封面像素化；纯色/像素封面不受损 |
-| 歌词 | `getLyricsBySongId`（OpenSubsonic）/ `getLyrics` | M | Now Playing 下滑查看；等宽排版；无歌词显示像素占位 |
+| 歌词 | `getLyricsBySongId`（OpenSubsonic）/ `getLyrics` | ✅ | 已完成：播放页 LYRICS 弹窗（getLyrics），e2e 验证（OpenSubsonic 结构化歌词待升级） |
 | 8-bit UI 音效 | SoundPool + OGG 素材 | S | 切页/收藏/报错音效；设置可关；默认开 |
 | CRT 开机动画 | Compose 动画 | S | 白线展开 ~400ms；设置可关 |
-| 睡眠定时器 | 本地 | S | 15/30/60 分钟；到点渐弱暂停；像素沙漏图标 |
+| 睡眠定时器 | 本地 | ✅ | 已完成：Zz 循环 OFF→15→30→60，到点暂停，e2e 验证 |
 
 ### 📋 M5 — 设置与账号（可控感）
 | 功能 | 依赖 API | 规模 | 验收标准 |

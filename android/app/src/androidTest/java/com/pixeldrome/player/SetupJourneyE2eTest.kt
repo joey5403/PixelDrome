@@ -151,6 +151,7 @@ class SetupJourneyE2eTest {
                     "getArtists" in path -> json(ARTISTS_JSON)
                     "getArtist" in path -> json(ARTIST_JSON)
                     "getGenres" in path -> json(GENRES_JSON)
+                    "getLyrics" in path -> json(LYRICS_JSON)
                     "getAlbumList2" in path -> json(ALBUM_LIST)
                     "getAlbum" in path -> json(ALBUM_DETAIL)
                     "search3" in path -> json(SEARCH_RESULT)
@@ -266,6 +267,28 @@ class SetupJourneyE2eTest {
 
         // --- 5c. track start was scrobbled to the server ---
         composeRule.waitUntil(TIMEOUT_MS) { scrobbleRequests.get() >= 1 }
+
+        // --- 5d. sleep timer cycles OFF -> 15 -> 30 -> 60 -> OFF ---
+        composeRule.onNodeWithTag("btn_sleep").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            com.pixeldrome.player.playback.SleepTimer.minutes.value == 15
+        }
+        assertShown("Zz 15")
+        composeRule.onNodeWithTag("btn_sleep").performClick() // 15 -> 30
+        composeRule.onNodeWithTag("btn_sleep").performClick() // 30 -> 60
+        composeRule.waitUntil(TIMEOUT_MS) {
+            com.pixeldrome.player.playback.SleepTimer.minutes.value == 60
+        }
+        assertShown("Zz 60")
+        composeRule.onNodeWithTag("btn_sleep").performClick() // 60 -> OFF
+        composeRule.waitUntil(TIMEOUT_MS) {
+            com.pixeldrome.player.playback.SleepTimer.minutes.value == null
+        }
+
+        // --- 5e. lyrics dialog ---
+        composeRule.onNodeWithTag("btn_lyrics").performClick()
+        assertShown("PIXEL LYRICS LINE ONE", substring = true)
+        composeRule.onNodeWithTag("btn_close_lyrics").performClick()
 
         // --- 6. back to library, search the archive ---
         composeRule.onNodeWithText("← BACK").performClick() // player -> album
@@ -547,5 +570,11 @@ class SetupJourneyE2eTest {
             {"subsonic-response":{"status":"ok","version":"1.16.1","genres":{"genre":[
               {"value":"Chiptune","songCount":2,"albumCount":1}
             ]}}}"""
+
+        const val LYRICS_JSON = """
+            {"subsonic-response":{"status":"ok","version":"1.16.1","lyrics":{
+              "artist":"Chip Masters","title":"Pixel Track One",
+              "value":"PIXEL LYRICS LINE ONE\nLINE TWO\nTHE END"
+            }}}"""
     }
 }
