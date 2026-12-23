@@ -3,6 +3,7 @@ package com.pixeldrome.player.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -295,7 +296,7 @@ fun NowPlayingBar(
             .height(64.dp)
             .background(PixelSurface)
             .border(2.dp, PixelOutline)
-            .pointerInput(Unit) { detectTapGestures(onTap = { onOpen() }) }
+            .clickable(onClick = onOpen)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -333,10 +334,8 @@ fun NowPlayingBar(
             style = MaterialTheme.typography.titleMedium,
             color = if (state.isPlaying) PixelLime else PixelTextDim,
             modifier = Modifier
-                .padding(8.dp)
-                .pointerInput(Unit) {
-                    detectTapGestures(onTap = { PlayerRepository.togglePlayPause() })
-                },
+                .clickable { PlayerRepository.togglePlayPause() }
+                .padding(8.dp),
         )
     }
 }

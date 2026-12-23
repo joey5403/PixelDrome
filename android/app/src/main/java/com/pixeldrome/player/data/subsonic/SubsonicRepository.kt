@@ -13,6 +13,18 @@ class SubsonicRepository(val settings: ServerSettings) {
 
     private val service = SubsonicClient.create(settings)
 
+    /**
+     * Stable auth query for URL building (cover art / stream).
+     * The salt+token pair is fixed per session on purpose: stream and cover URLs
+     * must stay byte-identical across calls so Coil/HTTP caches hit and UI
+     * recomposition never refetches artwork.
+     */
+    private val authQuery: String = run {
+        val salt = SubsonicAuth.newSalt()
+        "u=${settings.username}&t=${SubsonicAuth.token(settings.password, salt)}&s=$salt" +
+            "&c=${SubsonicAuth.CLIENT_NAME}&v=${SubsonicAuth.API_VERSION}"
+    }
+
     /** Login / connection test. */
     suspend fun ping(): Result<Unit> = runCatching {
         check(service.ping().response)
@@ -45,17 +57,10 @@ class SubsonicRepository(val settings: ServerSettings) {
     // --- URL building for Coil / Media3 (auth params included) ---
 
     fun coverArtUrl(coverArtId: String?, size: Int = 480): String =
-        "${settings.restUrl}getCoverArt?id=${coverArtId.orEmpty()}&size=$size&${authQuery()}"
+        "${settings.restUrl}getCoverArt?id=${coverArtId.orEmpty()}&size=$size&$authQuery"
 
     fun streamUrl(id: String, maxBitRate: Int = 0): String =
-        "${settings.restUrl}stream?id=$id&maxBitRate=$maxBitRate&${authQuery()}"
-
-    private fun authQuery(): String {
-        val salt = SubsonicAuth.newSalt()
-        val token = SubsonicAuth.token(settings.password, salt)
-        return "u=${settings.username}&t=$token&s=$salt" +
-            "&c=${SubsonicAuth.CLIENT_NAME}&v=${SubsonicAuth.API_VERSION}"
-    }
+        "${settings.restUrl}stream?id=$id&maxBitRate=$maxBitRate&$authQuery"
 
     /** Throws [SubsonicException] if the response carries an error. */
     private fun check(response: SubsonicResponse) {
