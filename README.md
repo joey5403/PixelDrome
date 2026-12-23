@@ -99,20 +99,14 @@ with salted-MD5 token auth (`t = md5(password + salt)`).
 
 ## Roadmap
 
-- [x] Brand & visual identity system
-- [x] Subsonic API layer (token auth, ping, albumList2, getAlbum, search3)
-- [x] Compose scaffold: theme, setup, library, album, now playing
-- [x] Search (live, debounced, play from results)
-- [x] Pixel fonts (Press Start 2P / VT323)
-- [x] Media3 background playback skeleton
-- [x] Test suite: JVM unit tests + device e2e (fake Navidrome w/ real token auth)
-- [ ] Artists view (`getArtists` / `getArtist`)
-- [ ] Playlists (`getPlaylists` / `createPlaylist`) & queue management
-- [ ] Star / unstar, scrobble, play counts
-- [ ] Pixel visualizer wired to real FFT
-- [ ] Offline cache, bitrate selection, transcoding settings
-- [ ] 8-bit chiptune UI sounds, CRT boot animation
-- [ ] Pixel widget & Wear companion
+完整规划与路线图见 [`docs/ROADMAP.md`](docs/ROADMAP.md)（唯一规划源）。
+
+当前进度：**M0 地基 ✅**（登录/曲库/播放/搜索/像素设计系统/三层测试）
+→ 下一站 **M1 播放体验完整化**（队列、随机/循环、scrobble、收藏）。
+
+里程碑概览：M1 播放完整 → M2 曲库补全（艺术家/流派/年份）→ M3 播放列表
+→ M4 深度聆听（FFT 可视化/歌词/音效）→ M5 设置与多服务器 → M6 离线
+→ M7 平台扩展（widget/Auto/平板/多语言）
 
 ---
 
