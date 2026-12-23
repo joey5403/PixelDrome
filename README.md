@@ -18,10 +18,13 @@ music player that turns your self-hosted music server into a tiny arcade cabinet
 - 🔌 Server login — connect to any Navidrome / Subsonic-compatible server
   (URL + username + password, salted-MD5 token auth, `ping` connection test)
 - 💿 Album library — recent / newest / A–Z / frequent / random / starred views
+- 🔎 Search — live `search3` with debounced query, results grouped
+  ARTISTS / ALBUMS / TRACKS, play tracks straight from results
 - 🎵 Album detail — track list, play all / play one
 - ▶ Now playing — pixel progress bar, transport controls, sprite visualizer
 - 📼 Background playback — Media3 `MediaSessionService` (notification + lockscreen)
-- 📱 Pixel UI — CRT dark palette, 8px grid, hard borders, scanline overlay
+- 📱 Pixel UI — CRT dark palette, 8px grid, hard borders, scanline overlay,
+  real pixel fonts (Press Start 2P + VT323)
 
 ## Design language
 
@@ -97,10 +100,13 @@ with salted-MD5 token auth (`t = md5(password + salt)`).
 ## Roadmap
 
 - [x] Brand & visual identity system
-- [x] Subsonic API layer (token auth, ping, albumList2, getAlbum)
+- [x] Subsonic API layer (token auth, ping, albumList2, getAlbum, search3)
 - [x] Compose scaffold: theme, setup, library, album, now playing
+- [x] Search (live, debounced, play from results)
+- [x] Pixel fonts (Press Start 2P / VT323)
 - [x] Media3 background playback skeleton
-- [ ] Search (`search3`) + artists view (`getArtists` / `getArtist`)
+- [x] Test suite: JVM unit tests + device e2e (fake Navidrome w/ real token auth)
+- [ ] Artists view (`getArtists` / `getArtist`)
 - [ ] Playlists (`getPlaylists` / `createPlaylist`) & queue management
 - [ ] Star / unstar, scrobble, play counts
 - [ ] Pixel visualizer wired to real FFT

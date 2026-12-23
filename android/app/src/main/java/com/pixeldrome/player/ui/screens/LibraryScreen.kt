@@ -126,6 +126,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 @Composable
 fun LibraryScreen(
     onAlbumClick: (String) -> Unit,
+    onSearchClick: () -> Unit,
     onNowPlayingClick: () -> Unit,
     viewModel: LibraryViewModel = viewModel(),
 ) {
@@ -152,9 +153,12 @@ fun LibraryScreen(
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    text = "LIBRARY",
+                    text = "SEARCH",
                     style = MaterialTheme.typography.titleMedium,
-                    color = PixelTextDim,
+                    color = PixelAmber,
+                    modifier = Modifier
+                        .clickable(onClick = onSearchClick)
+                        .padding(8.dp),
                 )
             }
 

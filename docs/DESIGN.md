@@ -44,15 +44,15 @@ Pixel fonts, all sizes on the 8px grid, no font smoothing intent (aliased feel).
 
 | Role | Font | Size / line-height | Notes |
 |---|---|---|---|
-| Display / title | Press Start 2P (or Silkscreen) | 20 / 32 | ALL-CAPS, tracking 0 |
-| Section header | Press Start 2P | 12 / 20 | ALL-CAPS, amber |
-| Body | VT323 (fallback: monospace) | 18 / 24 | track names, descriptions |
-| Meta / caption | VT323 | 14 / 20 | artist · album · duration, dim |
-| Numeric / timer | Press Start 2P | 28 / 36 | now-playing elapsed time |
+| Display / title | Press Start 2P | 16 / 24 | ALL-CAPS, tracking 0 |
+| Section header | Press Start 2P | 9 / 16 | ALL-CAPS, amber |
+| Body | VT323 | 22 / 28 | track names, descriptions |
+| Meta / caption | VT323 | 18 / 24 | artist · album · duration, dim |
+| Numeric / timer | Press Start 2P | 24 / 32 | now-playing elapsed time |
 
-Font files (`.ttf`) go in `android/app/src/main/res/font/` and are wired up in
-`ui/theme/Type.kt`. Until they are dropped in, the theme falls back to
-`FontFamily.Monospace` so the app still builds.
+Font files are bundled in `android/app/src/main/res/font/` (Press Start 2P &
+VT323, both SIL OFL) and wired up in `ui/theme/Type.kt`. Press Start 2P glyphs
+are very wide — keep display sizes small or titles will wrap.
 
 ## 3. Layout & shape
 

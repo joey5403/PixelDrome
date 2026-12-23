@@ -1,0 +1,338 @@
+package com.pixeldrome.player.ui.screens
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import com.pixeldrome.player.PixelDromeApp
+import com.pixeldrome.player.data.subsonic.Album
+import com.pixeldrome.player.data.subsonic.Artist
+import com.pixeldrome.player.data.subsonic.Child
+import com.pixeldrome.player.data.subsonic.SubsonicRepository
+import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.playback.queueItems
+import com.pixeldrome.player.ui.components.NowPlayingBar
+import com.pixeldrome.player.ui.components.PixelEmptyState
+import com.pixeldrome.player.ui.components.PixelSectionHeader
+import com.pixeldrome.player.ui.components.PixelTextField
+import com.pixeldrome.player.ui.theme.PixelAmber
+import com.pixeldrome.player.ui.theme.PixelBg
+import com.pixeldrome.player.ui.theme.PixelLime
+import com.pixeldrome.player.ui.theme.PixelOutline
+import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
+import com.pixeldrome.player.ui.theme.PixelText
+import com.pixeldrome.player.ui.theme.PixelTextDim
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+sealed interface SearchUiState {
+    data object Idle : SearchUiState
+    data object Loading : SearchUiState
+    data class Content(
+        val artists: List<Artist>,
+        val albums: List<Album>,
+        val songs: List<Child>,
+    ) : SearchUiState
+
+    data class Error(val message: String) : SearchUiState
+}
+
+class SearchViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
+    private var repository: SubsonicRepository? = null
+    private var searchJob: Job? = null
+
+    var query: String by mutableStateOf("")
+        private set
+    var uiState: SearchUiState by mutableStateOf(SearchUiState.Idle)
+        private set
+
+    fun onQueryChange(value: String) {
+        query = value
+        searchJob?.cancel()
+        if (value.isBlank()) {
+            uiState = SearchUiState.Idle
+            return
+        }
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS) // let the player finish typing
+            uiState = SearchUiState.Loading
+            val repo = ensureRepository() ?: run {
+                uiState = SearchUiState.Error("NOT CONNECTED")
+                return@launch
+            }
+            repo.search(value.trim())
+                .onSuccess { result ->
+                    uiState = SearchUiState.Content(
+                        artists = result.artist,
+                        albums = result.album,
+                        songs = result.song,
+                    )
+                }
+                .onFailure {
+                    uiState = SearchUiState.Error(it.message ?: "SEARCH FAILED")
+                }
+        }
+    }
+
+    fun playSong(context: Context, songs: List<Child>, index: Int) {
+        viewModelScope.launch {
+            val repo = ensureRepository() ?: return@launch
+            PlayerRepository.play(context.applicationContext, repo.queueItems(songs), index)
+        }
+    }
+
+    fun coverArtUrl(coverArtId: String?): String =
+        repository?.coverArtUrl(coverArtId, size = 200).orEmpty()
+
+    private suspend fun ensureRepository(): SubsonicRepository? {
+        repository?.let { return it }
+        val settings = settingsRepository.settings.first() ?: return null
+        return SubsonicRepository(settings).also { repository = it }
+    }
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_MS = 350L
+    }
+}
+
+@Composable
+fun SearchScreen(
+    onBack: () -> Unit,
+    onAlbumClick: (String) -> Unit,
+    onNowPlayingClick: () -> Unit,
+    viewModel: SearchViewModel = viewModel(),
+) {
+    val context = LocalContext.current
+    val state = viewModel.uiState
+    val playerState by PlayerRepository.state.collectAsState()
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PixelBg)
+            .statusBarsPadding()
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            // --- Header ---
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "← BACK",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = PixelTextDim,
+                    modifier = Modifier
+                        .clickable(onClick = onBack)
+                        .padding(vertical = 8.dp),
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "SEARCH",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = PixelAmber,
+                )
+                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(48.dp)) // balances BACK so the title stays centered
+            }
+
+            PixelTextField(
+                value = viewModel.query,
+                onValueChange = viewModel::onQueryChange,
+                label = "FIND IN THE ARCHIVE",
+                testTag = "field_search",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            when (val s = state) {
+                is SearchUiState.Idle -> PixelEmptyState("TYPE TO SEARCH THE ARCHIVE")
+
+                is SearchUiState.Loading -> PixelEmptyState("SEARCHING...")
+
+                is SearchUiState.Error -> PixelEmptyState("GAME OVER — ${s.message}")
+
+                is SearchUiState.Content -> {
+                    val hasResults = s.artists.isNotEmpty() || s.albums.isNotEmpty() || s.songs.isNotEmpty()
+                    if (!hasResults) {
+                        PixelEmptyState("NO RESULTS — TRY ANOTHER SPELL")
+                    } else {
+                        SearchResults(
+                            artists = s.artists,
+                            albums = s.albums,
+                            songs = s.songs,
+                            coverArtUrl = viewModel::coverArtUrl,
+                            playingTrackId = playerState.trackId,
+                            onAlbumClick = onAlbumClick,
+                            onPlaySong = { index -> viewModel.playSong(context, s.songs, index) },
+                        )
+                    }
+                }
+            }
+        }
+
+        NowPlayingBar(
+            onOpen = onNowPlayingClick,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(8.dp),
+        )
+    }
+}
+
+@Composable
+private fun SearchResults(
+    artists: List<Artist>,
+    albums: List<Album>,
+    songs: List<Child>,
+    coverArtUrl: (String?) -> String,
+    playingTrackId: String?,
+    onAlbumClick: (String) -> Unit,
+    onPlaySong: (Int) -> Unit,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 96.dp),
+    ) {
+        if (artists.isNotEmpty()) {
+            item { PixelSectionHeader("ARTISTS", Modifier.padding(horizontal = 16.dp)) }
+            items(artists, key = { "artist-${it.id}" }) { artist ->
+                ResultRow(
+                    title = artist.name ?: "UNKNOWN",
+                    subtitle = "${artist.albumCount ?: 0} ALBUMS",
+                    coverUrl = coverArtUrl(artist.coverArt),
+                    onClick = {},
+                )
+            }
+        }
+
+        if (albums.isNotEmpty()) {
+            item { PixelSectionHeader("ALBUMS", Modifier.padding(horizontal = 16.dp)) }
+            items(albums, key = { "album-${it.id}" }) { album ->
+                ResultRow(
+                    title = album.name ?: "UNTITLED",
+                    subtitle = album.artist ?: "UNKNOWN ARTIST",
+                    coverUrl = coverArtUrl(album.coverArt),
+                    onClick = { onAlbumClick(album.id) },
+                )
+            }
+        }
+
+        if (songs.isNotEmpty()) {
+            item { PixelSectionHeader("TRACKS", Modifier.padding(horizontal = 16.dp)) }
+            itemsIndexed(songs, key = { _, song -> "song-${song.id}" }) { index, song ->
+                ResultRow(
+                    title = song.title ?: "UNTITLED",
+                    subtitle = song.artist ?: "UNKNOWN",
+                    coverUrl = coverArtUrl(song.coverArt),
+                    playing = song.id == playingTrackId,
+                    onClick = { onPlaySong(index) },
+                )
+            }
+        }
+    }
+}
+
+/** Pixel result row: 48px cover well + title/subtitle. */
+@Composable
+private fun ResultRow(
+    title: String,
+    subtitle: String,
+    coverUrl: String,
+    playing: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (playing) PixelSurfaceAlt else PixelBg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (playing) {
+            Box(
+                Modifier
+                    .width(4.dp)
+                    .height(40.dp)
+                    .background(PixelAmber)
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Box(
+            Modifier
+                .size(48.dp)
+                .background(PixelSurfaceAlt)
+                .border(2.dp, PixelOutline)
+        ) {
+            AsyncImage(
+                model = coverUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (playing) PixelLime else PixelText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = PixelTextDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

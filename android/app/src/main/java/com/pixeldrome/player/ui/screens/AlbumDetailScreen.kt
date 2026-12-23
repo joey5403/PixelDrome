@@ -44,7 +44,7 @@ import com.pixeldrome.player.data.subsonic.Album
 import com.pixeldrome.player.data.subsonic.Child
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.playback.PlayerRepository
-import com.pixeldrome.player.playback.QueueItem
+import com.pixeldrome.player.playback.queueItems
 import com.pixeldrome.player.ui.components.NowPlayingBar
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelEmptyState
@@ -91,16 +91,11 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
     fun playFrom(context: Context, index: Int) {
         val album = (uiState as? AlbumUiState.Content)?.album ?: return
         val repo = repository ?: return
-        val queue = album.song.map { song ->
-            QueueItem(
-                id = song.id,
-                title = song.title ?: "UNTITLED",
-                artist = song.artist ?: album.artist ?: "UNKNOWN",
-                album = album.name ?: "",
-                artUrl = repo.coverArtUrl(song.coverArt ?: album.coverArt),
-                streamUrl = repo.streamUrl(song.id),
-            )
-        }
+        val queue = repo.queueItems(
+            songs = album.song,
+            fallbackArtist = album.artist,
+            fallbackAlbum = album.name,
+        )
         viewModelScope.launch {
             PlayerRepository.play(context.applicationContext, queue, index)
         }

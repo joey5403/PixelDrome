@@ -27,6 +27,7 @@ import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.ui.screens.AlbumDetailScreen
 import com.pixeldrome.player.ui.screens.LibraryScreen
 import com.pixeldrome.player.ui.screens.NowPlayingScreen
+import com.pixeldrome.player.ui.screens.SearchScreen
 import com.pixeldrome.player.ui.screens.SetupScreen
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelBg
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.first
 object Routes {
     const val SETUP = "setup"
     const val LIBRARY = "library"
+    const val SEARCH = "search"
     const val ALBUM = "album/{albumId}"
     const val PLAYER = "player"
 
@@ -76,6 +78,14 @@ fun PixelDromeNavHost() {
         }
         composable(Routes.LIBRARY) {
             LibraryScreen(
+                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                onSearchClick = { navController.navigate(Routes.SEARCH) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(Routes.SEARCH) {
+            SearchScreen(
+                onBack = { navController.popBackStack() },
                 onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
             )

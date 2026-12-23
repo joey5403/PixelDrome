@@ -63,6 +63,7 @@ class SetupJourneyE2eTest {
                     !authed -> json(AUTH_FAILED)
                     "getAlbumList2" in path -> json(ALBUM_LIST)
                     "getAlbum" in path -> json(ALBUM_DETAIL)
+                    "search3" in path -> json(SEARCH_RESULT)
                     "stream" in path -> MockResponse()
                         .setHeader("Content-Type", "audio/wav")
                         .setBody(Buffer().write(tinyWav()))
@@ -131,6 +132,29 @@ class SetupJourneyE2eTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Pixel Track One").assertIsDisplayed()
+
+        // --- 6. back to library, search the archive ---
+        composeRule.onNodeWithText("← BACK").performClick() // player -> album
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("PLAY ALL", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("← BACK").performClick() // album -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("SEARCH").performClick()
+        composeRule.onNodeWithTag("field_search").performTextInput("Pixel")
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("ALBUMS").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Pixel Album One").assertIsDisplayed()
+
+        // --- 7. play a track straight from search results ---
+        composeRule.onNodeWithText("Pixel Track Two").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.trackId == "tr-2"
+        }
     }
 
     // --- helpers ---
@@ -180,6 +204,18 @@ class SetupJourneyE2eTest {
             {"subsonic-response":{"status":"ok","version":"1.16.1","album":{
               "id":"al-1","name":"Pixel Album One","artist":"Chip Masters","coverArt":"al-1",
               "songCount":2,"duration":213.0,"year":1994,"genre":"Chiptune",
+              "song":[
+                {"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters",
+                 "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1"},
+                {"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters",
+                 "album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1"}
+              ]}}}"""
+
+        const val SEARCH_RESULT = """
+            {"subsonic-response":{"status":"ok","version":"1.16.1","searchResult3":{
+              "artist":[{"id":"ar-1","name":"Chip Masters","albumCount":1}],
+              "album":[{"id":"al-1","name":"Pixel Album One","artist":"Chip Masters",
+                        "coverArt":"al-1","songCount":2,"duration":213.0}],
               "song":[
                 {"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters",
                  "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1"},

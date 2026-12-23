@@ -2,61 +2,61 @@ package com.pixeldrome.player.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.pixeldrome.player.R
 
 /**
- * Pixel typography — sizes on the 8px grid.
- *
- * TODO: drop the real pixel fonts into res/font and swap the families:
- *   - Press Start 2P  → PixelDisplayFont (headings, timers)
- *   - VT323           → PixelBodyFont (track names, meta)
+ * Pixel typography — 16-bit arcade cabinet.
+ *   - Press Start 2P (display font): square glyphs, very wide → keep sizes small
+ *   - VT323 (body font): condensed CRT terminal face → needs larger sizes
  */
-val PixelDisplayFont: FontFamily = FontFamily.Monospace
-val PixelBodyFont: FontFamily = FontFamily.Monospace
+val PixelDisplayFont: FontFamily = FontFamily(Font(R.font.press_start_2p))
+val PixelBodyFont: FontFamily = FontFamily(Font(R.font.vt323))
 
 val PixelTypography = Typography(
-    // Big now-playing timer / hero numbers
+    // Now-playing timers / hero numbers
     displaySmall = TextStyle(
         fontFamily = PixelDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
+        fontWeight = FontWeight.Normal,
+        fontSize = 24.sp,
+        lineHeight = 32.sp,
     ),
-    // Screen titles
+    // Screen titles (ALL-CAPS)
     headlineSmall = TextStyle(
         fontFamily = PixelDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 32.sp,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
     ),
     // Section headers (ALL-CAPS)
     titleMedium = TextStyle(
         fontFamily = PixelDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        lineHeight = 20.sp,
+        fontWeight = FontWeight.Normal,
+        fontSize = 9.sp,
+        lineHeight = 16.sp,
     ),
-    // Body / track names
+    // Track names
     bodyLarge = TextStyle(
+        fontFamily = PixelBodyFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+    ),
+    // Meta / captions
+    bodyMedium = TextStyle(
         fontFamily = PixelBodyFont,
         fontWeight = FontWeight.Normal,
         fontSize = 18.sp,
         lineHeight = 24.sp,
     ),
-    // Meta / caption
-    bodyMedium = TextStyle(
-        fontFamily = PixelBodyFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
     // Buttons, tabs
     labelLarge = TextStyle(
         fontFamily = PixelDisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        lineHeight = 20.sp,
+        fontWeight = FontWeight.Normal,
+        fontSize = 9.sp,
+        lineHeight = 14.sp,
     ),
 )
