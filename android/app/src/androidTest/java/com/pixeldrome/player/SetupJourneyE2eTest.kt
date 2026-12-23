@@ -55,6 +55,9 @@ class SetupJourneyE2eTest {
 
     private lateinit var server: MockWebServer
     private val scrobbleRequests = java.util.concurrent.atomic.AtomicInteger(0)
+    private val starRequests = java.util.concurrent.atomic.AtomicInteger(0)
+    private val unstarRequests = java.util.concurrent.atomic.AtomicInteger(0)
+    private val lastStarTarget = java.util.concurrent.atomic.AtomicReference("")
 
     @Before
     fun startFakeNavidrome() {
@@ -68,8 +71,22 @@ class SetupJourneyE2eTest {
                     } == true
 
                 val path = request.path.orEmpty()
+                fun starTarget(): String =
+                    url.queryParameter("id")?.let { "id=$it" }
+                        ?: url.queryParameter("albumId")?.let { "albumId=$it" }
+                        ?: ""
                 return when {
                     !authed -> json(AUTH_FAILED)
+                    "unstar" in path -> {
+                        unstarRequests.incrementAndGet()
+                        lastStarTarget.set(starTarget())
+                        json(PING_OK)
+                    }
+                    "star" in path -> {
+                        starRequests.incrementAndGet()
+                        lastStarTarget.set(starTarget())
+                        json(PING_OK)
+                    }
                     "scrobble" in path -> {
                         scrobbleRequests.incrementAndGet()
                         json(PING_OK)
@@ -141,6 +158,23 @@ class SetupJourneyE2eTest {
             composeRule.onAllNodesWithText("PIXEL ALBUM ONE").fetchSemanticsNodes().isNotEmpty()
         }
         assertShown("Pixel Track One")
+
+        // --- 3b. favorites: star / unstar track + star album ---
+        composeRule.onNodeWithTag("star_tr-1").assertIsNotSelected().performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            starRequests.get() >= 1 && lastStarTarget.get() == "id=tr-1"
+        }
+        composeRule.onNodeWithTag("star_tr-1").assertIsSelected()
+        composeRule.onNodeWithTag("star_tr-1").performClick() // unstar
+        composeRule.waitUntil(TIMEOUT_MS) {
+            unstarRequests.get() >= 1 && lastStarTarget.get() == "id=tr-1"
+        }
+        composeRule.onNodeWithTag("star_tr-1").assertIsNotSelected()
+        composeRule.onNodeWithTag("star_album").assertIsNotSelected().performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            starRequests.get() >= 2 && lastStarTarget.get() == "albumId=al-1"
+        }
+        composeRule.onNodeWithTag("star_album").assertIsSelected()
 
         // --- 4. play all: playback starts on the album screen, mini bar appears ---
         composeRule.onNodeWithText("▶ PLAY ALL").performClick()

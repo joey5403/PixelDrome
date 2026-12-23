@@ -54,6 +54,24 @@ class SubsonicRepository(val settings: ServerSettings) {
         runCatching { service.scrobble(id, submission = true) }
     }
 
+    // --- favorites ---
+
+    suspend fun starTrack(id: String): Result<Unit> = runCatching {
+        check(service.star(id = id).response)
+    }
+
+    suspend fun unstarTrack(id: String): Result<Unit> = runCatching {
+        check(service.unstar(id = id).response)
+    }
+
+    suspend fun starAlbum(id: String): Result<Unit> = runCatching {
+        check(service.star(albumId = id).response)
+    }
+
+    suspend fun unstarAlbum(id: String): Result<Unit> = runCatching {
+        check(service.unstar(albumId = id).response)
+    }
+
     // --- URL building for Coil / Media3 (auth params included) ---
 
     fun coverArtUrl(coverArtId: String?, size: Int = 480): String =

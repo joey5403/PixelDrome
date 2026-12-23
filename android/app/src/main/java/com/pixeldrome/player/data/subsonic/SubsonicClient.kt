@@ -39,6 +39,20 @@ interface SubsonicService {
         @Query("id") id: String,
         @Query("submission") submission: Boolean,
     ): Envelope
+
+    @GET("star")
+    suspend fun star(
+        @Query("id") id: String? = null,
+        @Query("albumId") albumId: String? = null,
+        @Query("artistId") artistId: String? = null,
+    ): Envelope
+
+    @GET("unstar")
+    suspend fun unstar(
+        @Query("id") id: String? = null,
+        @Query("albumId") albumId: String? = null,
+        @Query("artistId") artistId: String? = null,
+    ): Envelope
 }
 
 object SubsonicClient {

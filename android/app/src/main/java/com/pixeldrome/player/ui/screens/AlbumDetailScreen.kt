@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +51,7 @@ import com.pixeldrome.player.playback.queueItems
 import com.pixeldrome.player.ui.components.NowPlayingBar
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelEmptyState
+import com.pixeldrome.player.ui.components.PixelTab
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelLime
@@ -72,6 +76,10 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
 
     var uiState: AlbumUiState by mutableStateOf(AlbumUiState.Loading)
         private set
+    var trackStars: Map<String, Boolean> by mutableStateOf(emptyMap())
+        private set
+    var albumStarred: Boolean by mutableStateOf(false)
+        private set
 
     fun load(albumId: String) {
         if (uiState is AlbumUiState.Content) return
@@ -83,8 +91,31 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
             }
             val repo = repository ?: SubsonicRepository(settings).also { repository = it }
             repo.album(albumId)
-                .onSuccess { uiState = AlbumUiState.Content(it) }
+                .onSuccess {
+                    uiState = AlbumUiState.Content(it)
+                    trackStars = it.song.associate { song -> song.id to (song.starred != null) }
+                    albumStarred = it.starred != null
+                }
                 .onFailure { uiState = AlbumUiState.Error(it.message ?: "LOAD FAILED") }
+        }
+    }
+
+    fun toggleTrackStar(song: Child) {
+        val next = !(trackStars[song.id] ?: (song.starred != null))
+        trackStars = trackStars + (song.id to next) // optimistic
+        viewModelScope.launch {
+            val repo = repository ?: return@launch
+            if (next) repo.starTrack(song.id) else repo.unstarTrack(song.id)
+        }
+    }
+
+    fun toggleAlbumStar() {
+        val album = (uiState as? AlbumUiState.Content)?.album ?: return
+        val next = !albumStarred
+        albumStarred = next // optimistic
+        viewModelScope.launch {
+            val repo = repository ?: return@launch
+            if (next) repo.starAlbum(album.id) else repo.unstarAlbum(album.id)
         }
     }
 
@@ -145,9 +176,13 @@ fun AlbumDetailScreen(
                 album = state.album,
                 coverUrl = viewModel.coverArtUrl(state.album),
                 playingTrackId = playerState.trackId,
+                trackStars = viewModel.trackStars,
+                albumStarred = viewModel.albumStarred,
                 onBack = onBack,
                 onPlayAll = { viewModel.playFrom(context, 0) },
                 onPlayTrack = { viewModel.playFrom(context, it) },
+                onToggleStar = viewModel::toggleTrackStar,
+                onToggleAlbumStar = viewModel::toggleAlbumStar,
             )
         }
 
@@ -166,9 +201,13 @@ private fun AlbumDetailContent(
     album: Album,
     coverUrl: String,
     playingTrackId: String?,
+    trackStars: Map<String, Boolean>,
+    albumStarred: Boolean,
     onBack: () -> Unit,
     onPlayAll: () -> Unit,
     onPlayTrack: (Int) -> Unit,
+    onToggleStar: (Child) -> Unit,
+    onToggleAlbumStar: () -> Unit,
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -225,7 +264,18 @@ private fun AlbumDetailContent(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                PixelButton(text = "▶ PLAY ALL", onClick = onPlayAll)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PixelButton(text = "▶ PLAY ALL", onClick = onPlayAll)
+                    PixelTab(
+                        text = "STAR",
+                        selected = albumStarred,
+                        testTag = "star_album",
+                        onClick = onToggleAlbumStar,
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = "TRACKS",
@@ -240,14 +290,23 @@ private fun AlbumDetailContent(
                 index = index + 1,
                 song = song,
                 playing = song.id == playingTrackId,
+                starred = trackStars[song.id] ?: (song.starred != null),
                 onClick = { onPlayTrack(index) },
+                onToggleStar = { onToggleStar(song) },
             )
         }
     }
 }
 
 @Composable
-private fun TrackRow(index: Int, song: Child, playing: Boolean, onClick: () -> Unit) {
+private fun TrackRow(
+    index: Int,
+    song: Child,
+    playing: Boolean,
+    starred: Boolean,
+    onClick: () -> Unit,
+    onToggleStar: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -297,6 +356,20 @@ private fun TrackRow(index: Int, song: Child, playing: Boolean, onClick: () -> U
             text = formatDuration(song.duration),
             style = MaterialTheme.typography.bodyMedium,
             color = PixelTextDim,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = "*",
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (starred) PixelAmber else PixelOutline,
+            modifier = Modifier
+                .selectable(
+                    selected = starred,
+                    role = Role.Checkbox,
+                    onClick = onToggleStar,
+                )
+                .testTag("star_${song.id}")
+                .padding(8.dp),
         )
     }
 }

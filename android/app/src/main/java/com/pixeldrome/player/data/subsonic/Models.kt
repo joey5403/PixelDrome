@@ -50,6 +50,7 @@ data class Album(
     val year: Int? = null,
     val genre: String? = null,
     val displayArtist: String? = null,
+    val starred: String? = null,
     val song: List<Child> = emptyList(),
 )
 
