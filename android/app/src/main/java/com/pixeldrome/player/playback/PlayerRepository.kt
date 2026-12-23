@@ -3,11 +3,13 @@ package com.pixeldrome.player.playback
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import androidx.core.content.edit
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -63,8 +66,19 @@ data class QueueItem(
 object PlayerRepository {
 
     private const val POSITION_TICK_MS = 500L
+    private const val PERSIST_THROTTLE_MS = 5_000L
+    private const val PREFS_NAME = "pixeldrome_player_state"
+    private const val KEY_ID = "id"
+    private const val KEY_TITLE = "title"
+    private const val KEY_ARTIST = "artist"
+    private const val KEY_ALBUM = "album"
+    private const val KEY_ART = "art"
+    private const val KEY_URI = "uri"
+    private const val KEY_POSITION = "position"
 
     private var controller: MediaController? = null
+    private var appContext: Context? = null
+    private var lastPersistAt = 0L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val _state = MutableStateFlow(PlayerUiState())
@@ -86,6 +100,7 @@ object PlayerRepository {
     suspend fun connect(context: Context) {
         if (controller != null) return
         val app = context.applicationContext
+        appContext = app
         val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
         val future = MediaController.Builder(app, token).buildAsync()
         val connected = suspendCancellableCoroutine<MediaController> { cont ->
@@ -97,9 +112,73 @@ object PlayerRepository {
                 }
             }, MoreExecutors.directExecutor())
         }
-        controller = connected
-        connected.addListener(listener)
-        publish(connected)
+        withContext(Dispatchers.Main) {
+            controller = connected
+            connected.addListener(listener)
+            publish(connected)
+            restoreLastSession()
+        }
+    }
+
+    /**
+     * Drops the controller after persisting session state. Used on logout and
+     * by tests that simulate playback process death.
+     */
+    suspend fun disconnect() {
+        withContext(Dispatchers.Main) {
+            persistState(force = true)
+            progressJob?.cancel()
+            progressJob = null
+            controller?.removeListener(listener)
+            controller?.release()
+            controller = null
+            _state.update { PlayerUiState() }
+        }
+    }
+
+    /** Rebuilds the last track + position (paused) after a process death. */
+    private fun restoreLastSession() {
+        val ctx = appContext ?: return
+        val c = controller ?: return
+        if (c.mediaItemCount > 0) return
+        val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val id = prefs.getString(KEY_ID, null) ?: return
+        val uri = prefs.getString(KEY_URI, null) ?: return
+        val item = MediaItem.Builder()
+            .setMediaId(id)
+            .setUri(uri)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(prefs.getString(KEY_TITLE, ""))
+                    .setArtist(prefs.getString(KEY_ARTIST, ""))
+                    .setAlbumTitle(prefs.getString(KEY_ALBUM, ""))
+                    .setArtworkUri(prefs.getString(KEY_ART, null)?.let(Uri::parse))
+                    .build()
+            )
+            .build()
+        c.setMediaItem(item)
+        c.prepare()
+        c.seekTo(prefs.getLong(KEY_POSITION, 0L).coerceAtLeast(0L))
+        c.playWhenReady = false
+    }
+
+    private fun persistState(force: Boolean = false) {
+        val ctx = appContext ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (!force && now - lastPersistAt < PERSIST_THROTTLE_MS) return
+        val snapshot = _state.value
+        val id = snapshot.trackId ?: return
+        val uri = controller?.currentMediaItem?.localConfiguration?.uri?.toString() ?: return
+        lastPersistAt = now
+        ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+            putString(KEY_ID, id)
+            putString(KEY_TITLE, snapshot.title)
+            putString(KEY_ARTIST, snapshot.artist)
+            putString(KEY_ALBUM, snapshot.album)
+            putString(KEY_ART, snapshot.artUrl)
+            putString(KEY_URI, uri)
+            putLong(KEY_POSITION, snapshot.positionMs)
+        }
     }
 
     /** Replaces the queue and starts playback at [startIndex]. */
@@ -196,6 +275,7 @@ object PlayerRepository {
             stop()
             clearMediaItems()
         }
+        appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit { clear() }
     }
 
     private fun publish(player: Player) {
@@ -232,8 +312,13 @@ object PlayerRepository {
             )
         }
         val currentTrackId = _state.value.trackId
-        if (currentTrackId != null && currentTrackId != previousTrackId) {
-            onTrackStarted?.invoke(currentTrackId)
+        val trackChanged = currentTrackId != null && currentTrackId != previousTrackId
+        if (trackChanged) {
+            persistState(force = true)
+            // Only report actual playback (a restored paused session is not a play)
+            if (player.playWhenReady) onTrackStarted?.invoke(currentTrackId)
+        } else {
+            persistState()
         }
     }
 

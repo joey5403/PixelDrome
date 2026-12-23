@@ -2,6 +2,7 @@ package com.pixeldrome.player
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.provider.MediaStore
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -22,6 +23,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.playback.PlaybackService
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -37,6 +39,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
+import kotlinx.coroutines.runBlocking
 
 /**
  * Layer-2 e2e: the real app (UI + networking + playback) against a fake
@@ -254,6 +257,18 @@ class SetupJourneyE2eTest {
             PlayerRepository.state.value.queue.map { it.id } == listOf("tr-1") &&
                 PlayerRepository.state.value.trackId == "tr-1"
         }
+
+        // --- 9. session restore after playback process death ---
+        context.stopService(Intent(context, PlaybackService::class.java))
+        runBlocking {
+            PlayerRepository.disconnect()
+            PlayerRepository.connect(context)
+        }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.trackId == "tr-1" &&
+                !PlayerRepository.state.value.isPlaying
+        }
+        assertShown("Pixel Track One") // restored into the queue, paused
 
         // clear the queue -> empty state
         composeRule.onNodeWithText("CLEAR QUEUE").performClick()
