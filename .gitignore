@@ -14,5 +14,5 @@ local.properties
 # Kotlin
 .kotlin/
 
-# Gradle wrapper jar is not committed; generate with `gradle wrapper`
-android/gradle/wrapper/gradle-wrapper.jar
+# NOTE: the Gradle wrapper (gradlew, gradle/wrapper/*) is committed on purpose —
+# Gradle recommends versioning it so every checkout builds with the pinned version.

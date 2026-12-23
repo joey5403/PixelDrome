@@ -108,7 +108,7 @@ object PlayerRepository {
                         .setTitle(item.title)
                         .setArtist(item.artist)
                         .setAlbumTitle(item.album)
-                        .setArtUri(Uri.parse(item.artUrl))
+                        .setArtworkUri(Uri.parse(item.artUrl))
                         .build()
                 )
                 .build()
@@ -151,7 +151,7 @@ object PlayerRepository {
                 title = metadata?.title?.toString().orEmpty(),
                 artist = metadata?.artist?.toString().orEmpty(),
                 album = metadata?.albumTitle?.toString().orEmpty(),
-                artUrl = metadata?.artUri?.toString(),
+                artUrl = metadata?.artworkUri?.toString(),
                 isPlaying = player.isPlaying,
                 positionMs = player.currentPosition.coerceAtLeast(0L),
                 durationMs = player.duration.takeIf { d -> d > 0 } ?: 0L,
