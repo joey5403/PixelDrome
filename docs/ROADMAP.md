@@ -56,6 +56,7 @@
 | | 加入/移除曲目、拖拽排序 | 📋 | M3 |
 | | "加入播放列表"入口（专辑/搜索/队列） | 📋 | M3 |
 | **聆听体验** | 像素字体（Press Start 2P / VT323） | ✅ | M0 |
+| | 多语言曲目信息（CJK 像素渲染，合并字体） | ✅ | 增补 |
 | | 扫描线 / 精灵投影 / 像素控件 | ✅ | M0 |
 | | 真实 FFT 像素可视化 | 📋 | M4 |
 | | 封面 Bayer 抖动（像素化照片） | 📋 | M4 |
@@ -147,7 +148,7 @@ Media3 后台播放；三层测试体系（单元 / 真机 e2e / demo 服务器�
 | 桌面小组件（正在播放） | M | 像素风 widget，传输按钮可用 |
 | Android Auto | M | 声控浏览/播放（Media3 car 库） |
 | 平板自适应布局 | M | 专辑网格自适应列数；双栏详情 |
-| 多语言 EN/简中 | S | ⚠️ 像素字体无 CJK 字形，中文回退系统字体（保持排版网格） |
+| 多语言 EN/简中 | S | UI 文案资源化；曲目信息多语言已支持（合并字体见 M4） |
 
 ---
 
@@ -178,7 +179,8 @@ connected 测试保持本地真机（不强求设备农场）。
 | 凭证加密存储 | M5 | 替换 DataStore 明文密码（当前已标注 TODO） |
 | 真 FFT 可视化 | M4 | ExoPlayer `AudioProcessor` → StateFlow，供 Compose 消费 |
 | 封面管线 | M4 | Coil `Transformation` 挂 Bayer 抖动，注意缓存 key |
-| 多语言资源化 | M7 | 文案已集中在 Compose 字符串，抽 strings.xml 即可 |
+| 多语言资源化 | M7 | 文案已集中在 Compose 字符串，抽 strings.xml 即可；CJK 字形已由
+合并像素字体 `pixel_body.ttf` 覆盖（VT323+Fusion Pixel，见 DESIGN.md） |
 | DI 现状 | 暂缓 | 手写 AppContainer 足够；M5 后若配置复杂再考虑 Hilt |
 
 **已知外部风险**：

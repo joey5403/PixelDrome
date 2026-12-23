@@ -1,11 +1,17 @@
 package com.pixeldrome.player
 
+import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.provider.MediaStore
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -109,6 +115,19 @@ class SetupJourneyE2eTest {
         }
         composeRule.onNodeWithText("Pixel Album One").assertIsDisplayed()
 
+        // --- verify CJK pixel-font fallback on real rendering: capture the screen ---
+        // Save to MediaStore (shared storage) — the test APKs get uninstalled
+        // afterwards, taking app-private storage with them.
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, "verify_cjk.png")
+            put(MediaStore.Downloads.MIME_TYPE, "image/png")
+        }
+        val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+        context.contentResolver.openOutputStream(uri)!!.use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+
         // --- 3. open the album ---
         composeRule.onNodeWithText("Pixel Album One").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
@@ -197,7 +216,9 @@ class SetupJourneyE2eTest {
         const val ALBUM_LIST = """
             {"subsonic-response":{"status":"ok","version":"1.16.1","albumList2":{"album":[
               {"id":"al-1","name":"Pixel Album One","artist":"Chip Masters","coverArt":"al-1",
-               "songCount":2,"duration":213.0,"year":1994,"genre":"Chiptune"}
+               "songCount":2,"duration":213.0,"year":1994,"genre":"Chiptune"},
+              {"id":"al-2","name":"像素时代","artist":"像素大师","coverArt":"al-2",
+               "songCount":1,"duration":120.0,"year":1999,"genre":"Chiptune"}
             ]}}}"""
 
         const val ALBUM_DETAIL = """

@@ -46,13 +46,24 @@ Pixel fonts, all sizes on the 8px grid, no font smoothing intent (aliased feel).
 |---|---|---|---|
 | Display / title | Press Start 2P | 16 / 24 | ALL-CAPS, tracking 0 |
 | Section header | Press Start 2P | 9 / 16 | ALL-CAPS, amber |
-| Body | VT323 | 22 / 28 | track names, descriptions |
-| Meta / caption | VT323 | 18 / 24 | artist · album · duration, dim |
+| Body | pixel_body (VT323 + Fusion Pixel merged) | 24 / 30 | track names, descriptions |
+| Meta / caption | pixel_body | 18 / 24 | artist · album · duration, dim |
 | Numeric / timer | Press Start 2P | 24 / 32 | now-playing elapsed time |
 
-Font files are bundled in `android/app/src/main/res/font/` (Press Start 2P &
-VT323, both SIL OFL) and wired up in `ui/theme/Type.kt`. Press Start 2P glyphs
-are very wide — keep display sizes small or titles will wrap.
+Font files are bundled in `android/app/src/main/res/font/` and rebuilt with
+`scripts/build-fonts.sh`:
+
+- `press_start_2p.ttf` — Press Start 2P (SIL OFL)
+- `pixel_body.ttf` — **merged typeface**: VT323 (Latin) + Fusion Pixel 12px
+  zh_hans (CJK, SIL OFL). Merged instead of a Compose `FontFamily` fallback
+  chain because Compose treats multiple `Font()` entries as weight variants,
+  not glyph fallbacks — CJK would leak to the system sans and break the pixel
+  look. With one merged face, Latin keeps the CRT-terminal look and CJK/Japanese
+  render in 12px pixel glyphs. Non-simplified-CJK variants (ja/ko/zh_hant) can
+  be merged in the same way when needed.
+
+Press Start 2P glyphs are very wide — keep display sizes small or titles will
+wrap. Body sizes sit on the 12px pixel grid (24sp = 2×, 18sp = 1.5×).
 
 ## 3. Layout & shape
 

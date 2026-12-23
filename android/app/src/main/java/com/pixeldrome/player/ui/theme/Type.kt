@@ -11,10 +11,16 @@ import com.pixeldrome.player.R
 /**
  * Pixel typography — 16-bit arcade cabinet.
  *   - Press Start 2P (display font): square glyphs, very wide → keep sizes small
- *   - VT323 (body font): condensed CRT terminal face → needs larger sizes
+ *   - pixel_body.ttf (body font): a MERGED font — VT323 (Latin) + Fusion Pixel
+ *     12px zh_hans (CJK, SIL OFL) stitched into one typeface, so Latin keeps
+ *     the CRT-terminal look while Chinese/Japanese falls through to pixel
+ *     glyphs instead of the system sans. See scripts/build-fonts.sh to rebuild.
+ *
+ * Sizes on the 12px pixel grid: 24sp = 2×, 18sp = 1.5× — integer-ish scales
+ * keep the pixel edges crisp.
  */
 val PixelDisplayFont: FontFamily = FontFamily(Font(R.font.press_start_2p))
-val PixelBodyFont: FontFamily = FontFamily(Font(R.font.vt323))
+val PixelBodyFont: FontFamily = FontFamily(Font(R.font.pixel_body))
 
 val PixelTypography = Typography(
     // Now-playing timers / hero numbers
@@ -42,8 +48,8 @@ val PixelTypography = Typography(
     bodyLarge = TextStyle(
         fontFamily = PixelBodyFont,
         fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
     ),
     // Meta / captions
     bodyMedium = TextStyle(
