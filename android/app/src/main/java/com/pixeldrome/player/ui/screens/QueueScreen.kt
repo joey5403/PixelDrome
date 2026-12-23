@@ -1,0 +1,184 @@
+package com.pixeldrome.player.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.playback.QueueTrack
+import com.pixeldrome.player.ui.components.PixelButton
+import com.pixeldrome.player.ui.components.PixelEmptyState
+import com.pixeldrome.player.ui.theme.PixelAmber
+import com.pixeldrome.player.ui.theme.PixelBg
+import com.pixeldrome.player.ui.theme.PixelLime
+import com.pixeldrome.player.ui.theme.PixelMagenta
+import com.pixeldrome.player.ui.theme.PixelOutline
+import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
+import com.pixeldrome.player.ui.theme.PixelText
+import com.pixeldrome.player.ui.theme.PixelTextDim
+
+/** UP NEXT — the playback queue: jump to, reorder, remove, clear. */
+@Composable
+fun QueueScreen(onBack: () -> Unit) {
+    val state by PlayerRepository.state.collectAsState()
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(PixelBg)
+            .statusBarsPadding()
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "← BACK",
+                style = MaterialTheme.typography.labelLarge,
+                color = PixelTextDim,
+                modifier = Modifier
+                    .clickable(onClick = onBack)
+                    .padding(vertical = 8.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "UP NEXT",
+                style = MaterialTheme.typography.headlineSmall,
+                color = PixelAmber,
+            )
+            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(48.dp))
+        }
+
+        if (state.queue.isEmpty()) {
+            PixelEmptyState("QUEUE EMPTY — GO PLAY SOMETHING")
+        } else {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                itemsIndexed(state.queue) { index, track ->
+                    QueueRow(
+                        index = index,
+                        track = track,
+                        current = index == state.currentIndex,
+                        onPlay = { PlayerRepository.playAt(index) },
+                        onUp = { PlayerRepository.moveUp(index) },
+                        onDown = { PlayerRepository.moveDown(index) },
+                        onRemove = { PlayerRepository.removeAt(index) },
+                    )
+                }
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    PixelButton(
+                        text = "CLEAR QUEUE",
+                        onClick = PlayerRepository::clearQueue,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QueueRow(
+    index: Int,
+    track: QueueTrack,
+    current: Boolean,
+    onPlay: () -> Unit,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (current) PixelSurfaceAlt else PixelBg)
+            .clickable(onClick = onPlay)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (current) {
+            Box(
+                Modifier
+                    .width(4.dp)
+                    .height(32.dp)
+                    .background(PixelAmber)
+            )
+            Spacer(Modifier.width(12.dp))
+        }
+        Text(
+            text = if (current) "▶" else "%02d".format(index + 1),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (current) PixelLime else PixelTextDim,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(32.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = track.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (current) PixelLime else PixelText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = track.artist,
+                style = MaterialTheme.typography.bodyMedium,
+                color = PixelTextDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        QueueAction("▲", "q_up_${track.id}", enabled = index > 0, onClick = onUp)
+        QueueAction("▼", "q_dn_${track.id}", enabled = true, onClick = onDown)
+        QueueAction("✕", "q_rm_${track.id}", enabled = true, color = PixelMagenta, onClick = onRemove)
+    }
+}
+
+@Composable
+private fun QueueAction(
+    glyph: String,
+    tag: String,
+    enabled: Boolean,
+    color: Color = PixelText,
+    onClick: () -> Unit,
+) {
+    Text(
+        text = glyph,
+        style = MaterialTheme.typography.titleMedium,
+        color = if (enabled) color else PixelOutline,
+        modifier = Modifier
+            .testTag(tag)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(8.dp),
+    )
+}

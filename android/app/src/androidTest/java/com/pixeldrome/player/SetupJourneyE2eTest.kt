@@ -195,6 +195,36 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             PlayerRepository.state.value.trackId == "tr-2"
         }
+
+        // --- 8. queue (UP NEXT): reorder, remove, auto-advance, clear ---
+        composeRule.onNodeWithTag("now_playing_bar").performClick() // search -> player
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("ONE PIXEL AT A TIME", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("btn_queue").performClick()
+        assertShown("UP NEXT")
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.queue.map { it.id } == listOf("tr-1", "tr-2")
+        }
+
+        // reorder: move track one down -> [tr-2, tr-1]
+        composeRule.onNodeWithTag("q_dn_tr-1").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.queue.map { it.id } == listOf("tr-2", "tr-1")
+        }
+
+        // remove the playing track -> queue [tr-1], playback auto-advances to it
+        composeRule.onNodeWithTag("q_rm_tr-2").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.queue.map { it.id } == listOf("tr-1") &&
+                PlayerRepository.state.value.trackId == "tr-1"
+        }
+
+        // clear the queue -> empty state
+        composeRule.onNodeWithText("CLEAR QUEUE").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { PlayerRepository.state.value.queue.isEmpty() }
+        assertShown("QUEUE EMPTY — GO PLAY SOMETHING")
     }
 
     // --- helpers ---

@@ -27,6 +27,7 @@ import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.ui.screens.AlbumDetailScreen
 import com.pixeldrome.player.ui.screens.LibraryScreen
 import com.pixeldrome.player.ui.screens.NowPlayingScreen
+import com.pixeldrome.player.ui.screens.QueueScreen
 import com.pixeldrome.player.ui.screens.SearchScreen
 import com.pixeldrome.player.ui.screens.SetupScreen
 import com.pixeldrome.player.ui.theme.PixelAmber
@@ -40,6 +41,7 @@ object Routes {
     const val SEARCH = "search"
     const val ALBUM = "album/{albumId}"
     const val PLAYER = "player"
+    const val QUEUE = "queue"
 
     fun album(albumId: String) = "album/$albumId"
 }
@@ -101,7 +103,13 @@ fun PixelDromeNavHost() {
             )
         }
         composable(Routes.PLAYER) {
-            NowPlayingScreen(onBack = { navController.popBackStack() })
+            NowPlayingScreen(
+                onBack = { navController.popBackStack() },
+                onQueueClick = { navController.navigate(Routes.QUEUE) },
+            )
+        }
+        composable(Routes.QUEUE) {
+            QueueScreen(onBack = { navController.popBackStack() })
         }
     }
 }

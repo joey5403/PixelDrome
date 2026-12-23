@@ -91,7 +91,7 @@ Media3 后台播放；三层测试体系（单元 / 真机 e2e / demo 服务器�
 
 | 功能 | 依赖 API | 规模 | 验收标准 |
 |---|---|---|---|
-| 播放队列页（UP NEXT） | 本地 MediaController | M | 查看/拖拽排序/移除/清空；像素行样式；从 Now Playing 进入 |
+| 播放队列页（UP NEXT） | 本地 MediaController | ✅ | 已完成：跳转/上下移/移除/清空，e2e 验证重排与自动切歌 |
 | 随机 / 循环 | MediaController | ✅ | 已完成：SHUF/RPT 像素开关 + RPT1 单曲循环，e2e 验证 |
 | Scrobble 上报 | `scrobble` | ✅ | 已完成：曲目开始即上报（播放层挂钩），e2e 验证请求送达 |
 | 收藏（曲/专辑） | `star` / `unstar` | M | 曲目行/专辑页心形图标；STARRED 视图即时刷新 |

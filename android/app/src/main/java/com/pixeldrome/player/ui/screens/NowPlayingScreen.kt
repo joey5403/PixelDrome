@@ -52,7 +52,7 @@ import com.pixeldrome.player.ui.theme.PixelText
 import com.pixeldrome.player.ui.theme.PixelTextDim
 
 @Composable
-fun NowPlayingScreen(onBack: () -> Unit) {
+fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
     val context = LocalContext.current
     val state by PlayerRepository.state.collectAsState()
 
@@ -205,6 +205,12 @@ fun NowPlayingScreen(onBack: () -> Unit) {
                 selected = state.repeatMode != RepeatMode.OFF,
                 testTag = "btn_repeat",
                 onClick = PlayerRepository::cycleRepeatMode,
+            )
+            PixelTab(
+                text = "QUEUE",
+                selected = false,
+                testTag = "btn_queue",
+                onClick = onQueueClick,
             )
         }
 

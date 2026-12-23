@@ -26,6 +26,9 @@ import kotlin.coroutines.resumeWithException
 
 enum class RepeatMode { OFF, ALL, ONE }
 
+/** One entry of the playback queue. */
+data class QueueTrack(val id: String, val title: String, val artist: String)
+
 /** Immutable snapshot of playback for the UI. */
 data class PlayerUiState(
     val connected: Boolean = false,
@@ -39,6 +42,8 @@ data class PlayerUiState(
     val durationMs: Long = 0L,
     val shuffle: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
+    val queue: List<QueueTrack> = emptyList(),
+    val currentIndex: Int = -1,
 )
 
 /** One queued track with resolved stream + artwork URLs. */
@@ -163,10 +168,48 @@ object PlayerRepository {
         }
     }
 
+    // --- queue management ---
+
+    fun playAt(index: Int) {
+        controller?.apply {
+            seekToDefaultPosition(index)
+            play()
+        }
+    }
+
+    fun removeAt(index: Int) {
+        controller?.removeMediaItem(index)
+    }
+
+    fun moveUp(index: Int) {
+        if (index > 0) controller?.moveMediaItem(index, index - 1)
+    }
+
+    fun moveDown(index: Int) {
+        controller?.let {
+            if (index in 0 until it.mediaItemCount - 1) it.moveMediaItem(index, index + 1)
+        }
+    }
+
+    fun clearQueue() {
+        controller?.apply {
+            stop()
+            clearMediaItems()
+        }
+    }
+
     private fun publish(player: Player) {
         val item = player.currentMediaItem
         val metadata = item?.mediaMetadata
         val previousTrackId = _state.value.trackId
+        val queue = (0 until player.mediaItemCount).map { i ->
+            val mediaItem = player.getMediaItemAt(i)
+            QueueTrack(
+                id = mediaItem.mediaId,
+                title = mediaItem.mediaMetadata.title?.toString().orEmpty(),
+                artist = mediaItem.mediaMetadata.artist?.toString().orEmpty(),
+            )
+        }
         _state.update {
             it.copy(
                 connected = true,
@@ -184,6 +227,8 @@ object PlayerRepository {
                     Player.REPEAT_MODE_ONE -> RepeatMode.ONE
                     else -> RepeatMode.OFF
                 },
+                queue = queue,
+                currentIndex = player.currentMediaItemIndex,
             )
         }
         val currentTrackId = _state.value.trackId
