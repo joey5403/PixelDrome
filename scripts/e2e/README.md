@@ -1,5 +1,7 @@
 # PixelDrome e2e testing
 
+**English** | [简体中文](README.zh-CN.md)
+
 Three layers, from fast to thorough:
 
 | Layer | What | Tooling | Speed |

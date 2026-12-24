@@ -1,5 +1,7 @@
 # PixelDrome — Visual Identity System
 
+**English** | [简体中文](DESIGN.zh-CN.md)
+
 **Tagline:** Music, One Pixel at a Time.
 **Keywords:** 16-bit · Retro · Pixel Art · Dark UI
 **Backend:** Navidrome (Subsonic API) — server login, album library, streaming.

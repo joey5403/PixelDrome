@@ -1,5 +1,7 @@
 # Bundled fonts & licenses
 
+**English** | [简体中文](README.zh-CN.md)
+
 PixelDrome bundles three pixel typefaces in `android/app/src/main/res/font/`.
 All of them are licensed under the **SIL Open Font License 1.1** (text in
 `OFL-1.1.txt` in this directory), which permits bundling/embedding in apps
