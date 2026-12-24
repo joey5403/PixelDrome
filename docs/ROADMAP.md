@@ -55,7 +55,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ⛔ won't do
 | | Album detail + track list | ✅ | M0 |
 | | Artists (index + artist pages) | ✅ | M2 |
 | | Genres / years browsing | ✅ | M2 |
-| | Folder browsing (`getIndexes`) | 📋 | M2* — power-user nicety, unscheduled (fold into v1.2 if requested) |
+| | Folder browsing (`getIndexes`) | 💤 | unplanned — see §7 |
 | | ♥ track likes — pixel heart, tap to fill red | ✅ | v1.1 |
 | | Album favorites (star `*`) | ✅ | M1 |
 | **Search** | Live search (debounced, 3 groups) | ✅ | M0 |
@@ -81,7 +81,9 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ⛔ won't do
 | **Platform** | Home-screen widget | ✅ | M7 |
 | | EN / 简中 i18n with switcher | ✅ | M7 |
 | | Adaptive grids + wide-screen centering | ◐ | M7 (two-pane pending) |
-| | Android Auto | ⏸ | **deferred to v1.2+** (explicitly out of v1.1) |
+| **Local** | Device music playback (MediaStore) | 💤 | unplanned — see §7 |
+| | Dynamic color from system theme (optional mode) | 📋 | v1.2 |
+| | Android Auto | 💤 | unplanned — see §7 |
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
@@ -126,8 +128,8 @@ with all streams failing) · offline track markers · OFFLINE screen.
 Home-screen widget ✅ · EN/简中 i18n with switcher ✅ · adaptive grids ✅ ·
 wide-screen centering ✅ · two-pane detail (pending) · Android Auto (deferred).
 
-**Remaining** (all scheduled in v1.2): Android Auto (needs a car/DHU to verify),
-two-pane tablet detail, playlist drag reorder, search history.
+**Remaining** (scheduled in v1.2): two-pane tablet detail, playlist drag reorder,
+search history, dynamic color. Unplanned items live in their own section below.
 
 ---
 
@@ -173,7 +175,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.0.0** | widget · i18n · offline · settings | ✅ released 2026-12-24 |
 | **v1.0.1** | playlist `entry` parsing fix | ✅ released 2026-12-24 |
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
-| **v1.2** | playlist drag reorder · tablet two-pane · search history · **Android Auto** | planned |
+| **v1.2** | playlist drag reorder · tablet two-pane · search history · **dynamic color (Material You)** | planned |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -185,3 +187,16 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | Error visibility (`apiRun` logs swallowed failures) | ✅ |
 | Heart on widget / media notification | ✅ |
 | ~~Playlist drag reorder · tablet two-pane · search history~~ | → moved to **v1.2** |
+
+---
+
+## 7. Unplanned (未规划)
+
+Held deliberately — revisit with fresh eyes, don't schedule until there's a
+clear reason. Nothing here blocks a release.
+
+| Item | Size | Why it's parked | Revisit trigger |
+|---|---|---|---|
+| **Android Auto** | M | needs a car/DHU to verify; niche for a pixel-art client | users ask / a test car appears |
+| **Local music playback** (device files via MediaStore) | L | big feature; fits the retro lineage (Winamp bloodline) but dilutes the "self-hosted library" focus. Right shape if done: **mixed library** — map local tracks into the `Child` model as `local:` ids so likes/queue/lyrics/widget all reuse; `READ_MEDIA_AUDIO`; offline pipeline already speaks `file://` | strong user demand / v1.3 planning |
+| **Folder browsing** (`getIndexes`) | S | power-user nicety, covered by search + artists | power users ask |
