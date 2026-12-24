@@ -45,6 +45,15 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(appearance.sounds) {
                         com.pixeldrome.player.playback.UiSounds.enabled = appearance.sounds
                     }
+                    LaunchedEffect(appearance.dynamicColor) {
+                        com.pixeldrome.player.ui.theme.PixelPalette.colors =
+                            if (appearance.dynamicColor) {
+                                com.pixeldrome.player.ui.theme.monetPixelColors(this@MainActivity)
+                                    ?: com.pixeldrome.player.ui.theme.PixelColors()
+                            } else {
+                                com.pixeldrome.player.ui.theme.PixelColors()
+                            }
+                    }
                     if (appearance.scanlines) ScanlineOverlay()
                 }
                 }

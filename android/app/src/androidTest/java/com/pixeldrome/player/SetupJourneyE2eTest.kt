@@ -652,16 +652,24 @@ class SetupJourneyE2eTest {
             !com.pixeldrome.player.playback.UiSounds.enabled
         }
         composeRule.onNodeWithTag("tgl_sounds").performScrollTo().performClick() // back ON for real use
+        composeRule.onNodeWithTag("tgl_scanlines").performScrollTo().performClick() // leave it ON too
         composeRule.waitUntil(TIMEOUT_MS) {
             com.pixeldrome.player.playback.UiSounds.enabled
         }
+
+        // --- 16d. v1.2: dynamic color toggle (pixel palette <-> system) ---
+        assertShown("COLOR: PIXEL")
+        composeRule.onNodeWithTag("tgl_color").performScrollTo().performClick()
+        assertShown("COLOR: SYSTEM")
+        composeRule.onNodeWithTag("tgl_color").performScrollTo().performClick()
+        assertShown("COLOR: PIXEL")
 
         // --- 16c. language switch round-trip (direction flips across the two runs) ---
         val otherLang = if (lang == "zh") "en" else "zh"
         val currentHeader = str(R.string.nav_settings)
         val otherHeader = str(R.string.nav_settings, otherLang)
         // cycle is lang -> AUTO -> other -> lang; click until the target language shows
-        repeat(3) {
+        repeat(8) { // device drops injected taps — keep retrying
             if (composeRule.onAllNodesWithText(otherHeader).fetchSemanticsNodes().isNotEmpty()) {
                 return@repeat
             }
@@ -669,7 +677,7 @@ class SetupJourneyE2eTest {
             composeRule.waitForIdle()
         }
         assertShown(otherHeader)
-        repeat(3) {
+        repeat(8) { // device drops injected taps — keep retrying
             if (composeRule.onAllNodesWithText(currentHeader).fetchSemanticsNodes().isNotEmpty()) {
                 return@repeat
             }

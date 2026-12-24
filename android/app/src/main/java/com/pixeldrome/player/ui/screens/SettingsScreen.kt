@@ -115,6 +115,12 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsRepository.updateAppearance(language = next) }
     }
 
+    fun toggleDynamicColor() {
+        val next = !appearance.dynamicColor
+        appearance = appearance.copy(dynamicColor = next) // optimistic
+        viewModelScope.launch { settingsRepository.updateAppearance(dynamicColor = next) }
+    }
+
     fun toggleSounds() {
         val next = !appearance.sounds
         appearance = appearance.copy(sounds = next) // optimistic
@@ -291,7 +297,10 @@ fun SettingsScreen(
 
                     Spacer(Modifier.height(16.dp))
                     PixelSectionHeader(stringResource(R.string.appearance_hdr))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    ) {
                         PixelTab(
                             text = stringResource(R.string.scanlines, if (viewModel.appearance.scanlines) stringResource(R.string.on) else stringResource(R.string.off)),
                             selected = viewModel.appearance.scanlines,
@@ -303,6 +312,12 @@ fun SettingsScreen(
                             selected = viewModel.appearance.sounds,
                             testTag = "tgl_sounds",
                             onClick = viewModel::toggleSounds,
+                        )
+                        PixelTab(
+                            text = if (viewModel.appearance.dynamicColor) "COLOR: SYSTEM" else "COLOR: PIXEL",
+                            selected = viewModel.appearance.dynamicColor,
+                            testTag = "tgl_color",
+                            onClick = viewModel::toggleDynamicColor,
                         )
                         // language labels stay in their own script on purpose
                         PixelTab(
