@@ -162,7 +162,7 @@ Media3 后台播放；三层测试体系（单元 / 真机 e2e / demo 服务器�
 **测试策略**（已建成三层，按此执行）：
 1. **单元测试**（JVM，秒级）：token 协议、JSON 解析、URL 构造 —— 每个新 API 模型必须带
 2. **真机 e2e**（`connectedDebugAndroidTest`，分钟级）：假 Navidrome（MockWebServer，
-   真 token 校验 + 真 WAV 流）跑完整用户旅程（当前 **23 段**）—— 每个里程碑扩一段旅程
+   真 token 校验 + 真 WAV 流）跑完整用户旅程（当前 **23 段，中英双语各跑一遍**）—— 每个里程碑扩一段旅程
 3. **demo 服务器手测**（`scripts/e2e/tap.sh` + 截图）：发布前对 `demo.navidrome.org` 全流程过一遍
 
 **功能完成定义（DoD）**：

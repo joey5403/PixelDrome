@@ -136,7 +136,7 @@ two-pane tablet detail, playlist drag reorder, search history.
 **Test pyramid** (built and in use):
 1. **Unit (JVM, seconds)**: token auth, JSON parsing, URL building, layout math
 2. **Device e2e (`connectedDebugAndroidTest`, minutes)**: fake Navidrome with
-   real token validation + real WAV streaming — full user journey (23 sections)
+   real token validation + real WAV streaming — full user journey (23 sections — run in both EN and 简中)
 3. **Demo-server manual pass** (`scripts/e2e/` + screenshots): before releases
 
 **Definition of Done**:
