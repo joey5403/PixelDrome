@@ -2,6 +2,7 @@
 
 > **Music, One Pixel at a Time.**
 
+[![Release](https://img.shields.io/github/v/release/joey5403/PixelDrome?color=ffcb6b&label=v1.0.0)](https://github.com/joey5403/PixelDrome/releases)
 [![License: MIT](https://img.shields.io/badge/code%20license-MIT-blue.svg)](LICENSE)
 [![Fonts: SIL OFL](https://img.shields.io/badge/fonts-SIL%20OFL%201.1-green.svg)](docs/fonts/README.md)
 
@@ -65,6 +66,10 @@ PixelDrome/
             ├── components/           # PixelButton, PixelProgress, ScanlineOverlay…
             └── screens/              # Setup / Library / Album / NowPlaying
 ```
+
+## Install
+
+Grab `app-release.apk` from [Releases](https://github.com/joey5403/PixelDrome/releases) and sideload it.
 
 ## Building
 
