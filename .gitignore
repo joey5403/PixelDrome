@@ -16,3 +16,8 @@ local.properties
 
 # NOTE: the Gradle wrapper (gradlew, gradle/wrapper/*) is committed on purpose —
 # Gradle recommends versioning it so every checkout builds with the pinned version.
+
+# Release signing material (never commit)
+android/keystore.properties
+*.jks
+*.keystore
