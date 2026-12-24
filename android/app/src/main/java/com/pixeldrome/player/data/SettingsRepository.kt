@@ -12,6 +12,8 @@ data class ServerSettings(
     val baseUrl: String,
     val username: String,
     val password: String,
+    /** Stream bitrate cap in kbps; 0 = auto (direct play). */
+    val maxBitRate: Int = 0,
 ) {
     /** Normalized REST endpoint, always ending in `/rest/`. */
     val restUrl: String
@@ -30,6 +32,7 @@ class SettingsRepository(private val context: Context) {
         val BASE_URL = stringPreferencesKey("base_url")
         val USERNAME = stringPreferencesKey("username")
         val PASSWORD = stringPreferencesKey("password")
+        val MAX_BIT_RATE = stringPreferencesKey("max_bit_rate")
     }
 
     val settings: Flow<ServerSettings?> = context.settingsDataStore.data.map { prefs ->
@@ -42,6 +45,7 @@ class SettingsRepository(private val context: Context) {
                 baseUrl = baseUrl,
                 username = username,
                 password = prefs[Keys.PASSWORD].orEmpty(),
+                maxBitRate = prefs[Keys.MAX_BIT_RATE]?.toIntOrNull() ?: 0,
             )
         }
     }
@@ -51,6 +55,13 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.BASE_URL] = settings.baseUrl
             prefs[Keys.USERNAME] = settings.username
             prefs[Keys.PASSWORD] = settings.password
+            prefs[Keys.MAX_BIT_RATE] = settings.maxBitRate.toString()
+        }
+    }
+
+    suspend fun updateMaxBitrate(kbps: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.MAX_BIT_RATE] = kbps.toString()
         }
     }
 

@@ -1,0 +1,46 @@
+package com.pixeldrome.player.data.subsonic
+
+import com.pixeldrome.player.data.ServerSettings
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SubsonicRepositoryTest {
+
+    private fun repo(maxBitRate: Int = 0) = SubsonicRepository(
+        ServerSettings(
+            baseUrl = "https://music.example.com/", // trailing slash on purpose
+            username = "demo",
+            password = "demo",
+            maxBitRate = maxBitRate,
+        )
+    )
+
+    @Test
+    fun streamUrlCarriesConfiguredBitrateAndAuth() {
+        val url = repo(maxBitRate = 128).streamUrl("tr-1")
+        assertTrue(url.startsWith("https://music.example.com/rest/stream?id=tr-1&maxBitRate=128"))
+        assertTrue(url.contains("u=demo"))
+        assertTrue(url.contains("t="))
+        assertTrue(url.contains("s="))
+    }
+
+    @Test
+    fun autoBitrateStreamsUnlimited() {
+        val url = repo().streamUrl("tr-1")
+        assertTrue(url.contains("maxBitRate=0"))
+    }
+
+    @Test
+    fun coverArtUrlsAreStableAcrossCalls() {
+        // Regression: URLs used to mint a fresh salt per call, which broke
+        // Coil caching and starved the main thread during playback.
+        val r = repo()
+        assertEquals(r.coverArtUrl("al-1"), r.coverArtUrl("al-1"))
+    }
+
+    @Test
+    fun restUrlIsNormalized() {
+        assertEquals("https://music.example.com/rest/", repo().settings.restUrl)
+    }
+}

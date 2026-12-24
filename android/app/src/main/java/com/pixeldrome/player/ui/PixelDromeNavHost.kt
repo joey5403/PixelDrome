@@ -35,6 +35,7 @@ import com.pixeldrome.player.ui.screens.PlaylistDetailScreen
 import com.pixeldrome.player.ui.screens.PlaylistsScreen
 import com.pixeldrome.player.ui.screens.QueueScreen
 import com.pixeldrome.player.ui.screens.SearchScreen
+import com.pixeldrome.player.ui.screens.SettingsScreen
 import com.pixeldrome.player.ui.screens.SetupScreen
 import com.pixeldrome.player.ui.screens.YearsScreen
 import com.pixeldrome.player.ui.theme.PixelAmber
@@ -54,6 +55,7 @@ object Routes {
     const val DECADE_ALBUMS = "decade/{decade}"
     const val PLAYLISTS = "playlists"
     const val PLAYLIST = "playlist/{playlistId}"
+    const val SETTINGS = "settings"
     const val ALBUM = "album/{albumId}"
     const val PLAYER = "player"
     const val QUEUE = "queue"
@@ -105,6 +107,7 @@ fun PixelDromeNavHost() {
                 onGenresClick = { navController.navigate(Routes.GENRES) },
                 onYearsClick = { navController.navigate(Routes.YEARS) },
                 onPlaylistsClick = { navController.navigate(Routes.PLAYLISTS) },
+                onSettingsClick = { navController.navigate(Routes.SETTINGS) },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
             )
         }
@@ -197,6 +200,17 @@ fun PixelDromeNavHost() {
             PlaylistDetailScreen(
                 playlistId = entry.arguments?.getString("playlistId").orEmpty(),
                 onBack = { navController.popBackStack() },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onLogout = {
+                    navController.navigate(Routes.SETUP) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
             )
         }

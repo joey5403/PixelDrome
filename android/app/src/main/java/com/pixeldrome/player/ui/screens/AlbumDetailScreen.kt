@@ -148,13 +148,15 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playFrom(context: Context, index: Int) {
         val album = (uiState as? AlbumUiState.Content)?.album ?: return
-        val repo = repository ?: return
-        val queue = repo.queueItems(
-            songs = album.song,
-            fallbackArtist = album.artist,
-            fallbackAlbum = album.name,
-        )
         viewModelScope.launch {
+            // fresh settings on every play so bitrate changes apply immediately
+            val settings = settingsRepository.settings.first() ?: return@launch
+            val repo = SubsonicRepository(settings).also { repository = it }
+            val queue = repo.queueItems(
+                songs = album.song,
+                fallbackArtist = album.artist,
+                fallbackAlbum = album.name,
+            )
             PlayerRepository.play(context.applicationContext, queue, index)
         }
     }

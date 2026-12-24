@@ -20,6 +20,11 @@ class Scrobbler(private val settingsRepository: SettingsRepository) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var repository: SubsonicRepository? = null
 
+    /** Drops the cached repository (used on logout / server switch). */
+    fun reset() {
+        repository = null
+    }
+
     fun scrobble(trackId: String) {
         scope.launch {
             val repo = repository ?: settingsRepository.settings.first()

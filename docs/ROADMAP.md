@@ -63,7 +63,7 @@
 | | 歌词（getLyricsBySongId / getLyrics） | ✅ | M4 |
 | | 8-bit UI 音效 + CRT 开机动画 | 📋 | M4 |
 | **设置** | 设置页（服务器信息/音质/开关） | 📋 | M5 |
-| | 码率/转码（maxBitRate、format） | 📋 | M5 |
+| | 码率/转码（maxBitRate、format） | ✅ | M5 |
 | | 扫描线/音效开关 | 📋 | M5 |
 | **离线** | 专辑/播放列表下载与缓存 | 📋 | M6 |
 | | 离线标记与过滤 | 📋 | M6 |
@@ -131,9 +131,9 @@ Media3 后台播放；三层测试体系（单元 / 真机 e2e / demo 服务器�
 ### 📋 M5 — 设置与账号（可控感）
 | 功能 | 依赖 API | 规模 | 验收标准 |
 |---|---|---|---|
-| 设置页 | — | M | 服务器信息（版本/ping 延迟）、播放、外观、关于 |
-| 码率/转码 | `stream?maxBitRate&format` | S | 低/中/高/无损档位；影响实际请求参数 |
-| 凭证加密存储 + 登出 | Keystore / EncryptedSharedPreferences | M | 替换现 DataStore 明文；登出回登录页 |
+| 设置页 | — | ✅ | 已完成：服务器信息 + TEST PING 延迟 + 码率 + 登出，e2e 验证（外观开关待补） |
+| 码率/转码 | `stream?maxBitRate&format` | ✅ | 已完成：AUTO/96/128/192/320 档位 → stream 参数，单元+e2e 验证 |
+| 凭证加密存储 + 登出 | Keystore / EncryptedSharedPreferences | ◐ | 登出已完成（e2e 验证）；加密存储待办 |
 | 多服务器配置 | — | M | 保存多套服务器一键切换 |
 
 ### 📋 M6 — 离线

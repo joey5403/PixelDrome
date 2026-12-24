@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.platform.testTag
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -473,6 +474,33 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithTag("btn_delete_playlist").performClick()
         composeRule.waitUntil(TIMEOUT_MS) { fakePlaylists.none { it.id == e2eId } }
         waitTag("hdr_playlists") // delete navigates back to the list
+
+        // --- 16. M5: settings — ping + bitrate cap ---
+        composeRule.onNodeWithText("← BACK").performClick() // playlists -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_settings").performClick()
+        waitTag("hdr_settings")
+        assertShown("localhost", substring = true) // server URL on screen
+        composeRule.onNodeWithTag("btn_ping").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("PING:", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("br_128").assertIsNotSelected().performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithTag("br_128").fetchSemanticsNodes().any {
+                it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Selected) == true
+            }
+        }
+        composeRule.onNodeWithTag("br_128").assertIsSelected()
+
+        // --- 17. logout lands on the setup screen ---
+        composeRule.onNodeWithTag("btn_logout").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("PRESS START").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     // --- helpers ---

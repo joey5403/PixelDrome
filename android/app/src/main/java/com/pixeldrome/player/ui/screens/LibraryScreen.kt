@@ -120,6 +120,7 @@ fun LibraryScreen(
     onGenresClick: () -> Unit,
     onYearsClick: () -> Unit,
     onPlaylistsClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     onNowPlayingClick: () -> Unit,
     viewModel: LibraryViewModel = viewModel(),
 ) {
@@ -172,10 +173,11 @@ fun LibraryScreen(
                 }
             }
 
-            // --- Browse: artists / genres / years ---
+            // --- Browse: artists / genres / years / lists / settings ---
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -202,6 +204,12 @@ fun LibraryScreen(
                     selected = false,
                     testTag = "nav_playlists",
                     onClick = onPlaylistsClick,
+                )
+                PixelTab(
+                    text = "SETTINGS",
+                    selected = false,
+                    testTag = "nav_settings",
+                    onClick = onSettingsClick,
                 )
             }
 

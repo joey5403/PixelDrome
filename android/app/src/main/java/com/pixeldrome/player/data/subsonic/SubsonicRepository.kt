@@ -151,7 +151,7 @@ class SubsonicRepository(val settings: ServerSettings) {
     fun coverArtUrl(coverArtId: String?, size: Int = 480): String =
         "${settings.restUrl}getCoverArt?id=${coverArtId.orEmpty()}&size=$size&$authQuery"
 
-    fun streamUrl(id: String, maxBitRate: Int = 0): String =
+    fun streamUrl(id: String, maxBitRate: Int = settings.maxBitRate): String =
         "${settings.restUrl}stream?id=$id&maxBitRate=$maxBitRate&$authQuery"
 
     /** Throws [SubsonicException] if the response carries an error. */

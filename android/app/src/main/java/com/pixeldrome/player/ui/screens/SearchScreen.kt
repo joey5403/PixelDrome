@@ -115,7 +115,9 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playSong(context: Context, songs: List<Child>, index: Int) {
         viewModelScope.launch {
-            val repo = ensureRepository() ?: return@launch
+            // fresh settings on every play so bitrate changes apply immediately
+            val settings = settingsRepository.settings.first() ?: return@launch
+            val repo = SubsonicRepository(settings).also { repository = it }
             PlayerRepository.play(context.applicationContext, repo.queueItems(songs), index)
         }
     }

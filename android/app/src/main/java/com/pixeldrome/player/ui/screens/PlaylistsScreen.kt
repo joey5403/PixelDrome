@@ -291,9 +291,11 @@ class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playFrom(context: Context, index: Int) {
         val playlist = (uiState as? PlaylistUiState.Content)?.playlist ?: return
-        val repo = repository ?: return
-        val queue = repo.queueItems(playlist.song)
         viewModelScope.launch {
+            // fresh settings on every play so bitrate changes apply immediately
+            val settings = settingsRepository.settings.first() ?: return@launch
+            val repo = SubsonicRepository(settings).also { repository = it }
+            val queue = repo.queueItems(playlist.song)
             PlayerRepository.play(context.applicationContext, queue, index)
         }
     }
