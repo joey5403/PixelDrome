@@ -56,10 +56,12 @@ object TrackAnalyzer {
             }
         }
         return runCatching {
-            val audioFile = File(cacheDir, "$key.audio")
-            if (!audioFile.exists() || audioFile.length() == 0L) {
-                download(streamUrl, audioFile)
-            }
+            // prefer the offline copy when present — no extra download
+            val audioFile = com.pixeldrome.player.data.offline.OfflineStore.audioFile(trackId)
+                .takeIf { it.exists() }
+                ?: File(cacheDir, "$key.audio").also { cache ->
+                    if (!cache.exists() || cache.length() == 0L) download(streamUrl, cache)
+                }
             val map = analyzeFile(audioFile)
             saveBars(barsFile, map)
             memoryCache[trackId] = map

@@ -82,6 +82,7 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
     var albumStarred: Boolean by mutableStateOf(false)
         private set
     var showAddDialog: Boolean by mutableStateOf(false)
+    var offlineState: String by mutableStateOf("") // "", "saving", "saved"
     var pickerPlaylists: List<com.pixeldrome.player.data.subsonic.Playlist> by mutableStateOf(emptyList())
         private set
 
@@ -121,6 +122,37 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val repo = repository ?: return@launch
             if (next) repo.starAlbum(album.id) else repo.unstarAlbum(album.id)
+        }
+    }
+
+    /** Downloads every track of the album for offline playback. */
+    fun saveAlbumOffline() {
+        val album = (uiState as? AlbumUiState.Content)?.album ?: return
+        val repo = repository ?: return
+        if (offlineState == "saving") return
+        offlineState = "saving"
+        viewModelScope.launch {
+            album.song.forEach { song ->
+                com.pixeldrome.player.data.offline.OfflineStore.download(
+                    com.pixeldrome.player.data.offline.OfflineTrack(
+                        id = song.id,
+                        title = song.title ?: "UNTITLED",
+                        artist = song.artist ?: album.artist ?: "UNKNOWN",
+                        album = album.name ?: "",
+                        albumId = album.id,
+                        coverArt = song.coverArt ?: album.coverArt,
+                        duration = song.duration,
+                    ),
+                    streamUrl = repo.streamUrl(song.id),
+                )
+            }
+            offlineState = if (album.song.all { com.pixeldrome.player.data.offline.OfflineStore.isDownloaded(it.id) }) {
+                com.pixeldrome.player.playback.UiSounds.play("coin")
+                "saved"
+            } else {
+                com.pixeldrome.player.playback.UiSounds.play("error")
+                ""
+            }
         }
     }
 
@@ -215,6 +247,8 @@ fun AlbumDetailScreen(
                 onToggleStar = viewModel::toggleTrackStar,
                 onToggleAlbumStar = viewModel::toggleAlbumStar,
                 onAddToPlaylist = viewModel::openAddDialog,
+                onSaveOffline = viewModel::saveAlbumOffline,
+                offlineState = viewModel.offlineState,
             )
         }
 
@@ -249,6 +283,8 @@ private fun AlbumDetailContent(
     onToggleStar: (Child) -> Unit,
     onToggleAlbumStar: () -> Unit,
     onAddToPlaylist: () -> Unit,
+    onSaveOffline: () -> Unit,
+    offlineState: String,
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -321,6 +357,16 @@ private fun AlbumDetailContent(
                         selected = false,
                         testTag = "btn_add_list",
                         onClick = onAddToPlaylist,
+                    )
+                    PixelTab(
+                        text = when {
+                            offlineState == "saving" -> "SAVING..."
+                            offlineState == "saved" -> "SAVED ✓"
+                            else -> "↓ SAVE"
+                        },
+                        selected = offlineState == "saved",
+                        testTag = "btn_save_offline",
+                        onClick = onSaveOffline,
                     )
                 }
                 Spacer(Modifier.height(8.dp))

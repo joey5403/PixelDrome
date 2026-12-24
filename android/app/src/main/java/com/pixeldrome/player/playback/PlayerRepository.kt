@@ -187,12 +187,15 @@ object PlayerRepository {
         if (items.isEmpty()) return
         connect(context)
         val mediaItems = items.map { item ->
+            // offline files win over streaming
+            val uri = com.pixeldrome.player.data.offline.OfflineStore.localUri(item.id)
+                ?: item.streamUrl
             MediaItem.Builder()
                 .setMediaId(item.id)
-                .setUri(item.streamUrl)
+                .setUri(uri)
                 .setRequestMetadata(
                     MediaItem.RequestMetadata.Builder()
-                        .setMediaUri(Uri.parse(item.streamUrl))
+                        .setMediaUri(Uri.parse(uri))
                         .build()
                 )
                 .setMediaMetadata(

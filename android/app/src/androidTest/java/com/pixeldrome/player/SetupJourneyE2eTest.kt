@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.platform.testTag
@@ -65,6 +66,9 @@ class SetupJourneyE2eTest {
     private val unstarRequests = java.util.concurrent.atomic.AtomicInteger(0)
     private val lastStarTarget = java.util.concurrent.atomic.AtomicReference("")
 
+    /** Flipped to make streaming fail — proves offline playback works. */
+    private val blockStreams = java.util.concurrent.atomic.AtomicBoolean(false)
+
     /** Tiny stateful playlist store so CRUD round-trips are verifiable. */
     private class FakeList(val id: String, var name: String, val songs: MutableList<String>)
 
@@ -88,6 +92,7 @@ class SetupJourneyE2eTest {
         fakePlaylists.clear()
         fakePlaylists.add(FakeList("pl-1", "PIXEL MIX", mutableListOf("tr-1", "tr-2")))
         fakeNextId.set(2)
+        blockStreams.set(false)
         server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
@@ -169,9 +174,13 @@ class SetupJourneyE2eTest {
                     "getAlbumList2" in path -> json(ALBUM_LIST)
                     "getAlbum" in path -> json(ALBUM_DETAIL)
                     "search3" in path -> json(SEARCH_RESULT)
-                    "stream" in path -> MockResponse()
-                        .setHeader("Content-Type", "audio/wav")
-                        .setBody(Buffer().write(tinyWav()))
+                    "stream" in path -> if (blockStreams.get()) {
+                        MockResponse().setResponseCode(500) // no streaming anymore!
+                    } else {
+                        MockResponse()
+                            .setHeader("Content-Type", "audio/wav")
+                            .setBody(Buffer().write(tinyWav()))
+                    }
                     else -> json(PING_OK) // ping & friends
                 }
             }
@@ -434,7 +443,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("nav_artists").performClick()
+        composeRule.onNodeWithTag("nav_artists").performScrollTo().performClick()
         waitTag("hdr_artists")
         assertShown("Chip Masters")
         composeRule.onNodeWithText("Chip Masters").performClick()
@@ -451,7 +460,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("nav_genres").performClick()
+        composeRule.onNodeWithTag("nav_genres").performScrollTo().performClick()
         waitTag("hdr_genres")
         assertShown("Chiptune")
         composeRule.onNodeWithText("Chiptune").performClick()
@@ -466,7 +475,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("nav_years").performClick()
+        composeRule.onNodeWithTag("nav_years").performScrollTo().performClick()
         waitTag("hdr_years")
         assertShown("1990s")
         composeRule.onNodeWithText("1990s").performClick()
@@ -481,7 +490,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("nav_playlists").performClick()
+        composeRule.onNodeWithTag("nav_playlists").performScrollTo().performClick()
         waitTag("hdr_playlists")
         assertShown("PIXEL MIX")
         composeRule.onNodeWithTag("btn_new_playlist").performClick()
@@ -509,7 +518,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("nav_playlists").performClick()
+        composeRule.onNodeWithTag("nav_playlists").performScrollTo().performClick()
         waitTag("hdr_playlists")
         composeRule.onNodeWithText("E2E MIX").performClick()
         waitTag("hdr_playlist")
@@ -534,7 +543,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("nav_settings").performClick()
+        composeRule.onNodeWithTag("nav_settings").performScrollTo().performClick()
         waitTag("hdr_settings")
         assertShown("localhost", substring = true) // server URL on screen
         composeRule.onNodeWithTag("btn_ping").performClick()
@@ -579,7 +588,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("nav_settings").performClick()
+        composeRule.onNodeWithTag("nav_settings").performScrollTo().performClick()
         waitTag("hdr_settings")
         assertShown("demo2@localhost", substring = true) // active profile saved
         assertShown("demo@localhost", substring = true)  // first profile remembered
@@ -591,13 +600,49 @@ class SetupJourneyE2eTest {
         }
 
         // delete the second profile from the settings list
-        composeRule.onNodeWithTag("nav_settings").performClick()
+        composeRule.onNodeWithTag("nav_settings").performScrollTo().performClick()
         waitTag("hdr_settings")
         composeRule.onNodeWithText("demo").assertExists() // active user is the first one
         composeRule.onNodeWithTag("del_demo2").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("demo2@localhost", substring = true)
                 .fetchSemanticsNodes().isEmpty()
+        }
+
+        // --- 19. M6: offline — save an album, then play with streams blocked ---
+        composeRule.onNodeWithText("← BACK").performClick() // settings -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Pixel Album One").performClick()
+        assertShown("PLAY ALL", substring = true)
+        composeRule.onNodeWithTag("btn_save_offline").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            com.pixeldrome.player.data.offline.OfflineStore.isDownloaded("tr-1") &&
+                com.pixeldrome.player.data.offline.OfflineStore.isDownloaded("tr-2")
+        }
+        assertShown("SAVED ✓")
+
+        // streaming is now impossible — playback must come from local files
+        blockStreams.set(true)
+        composeRule.onNodeWithText("▶ PLAY ALL").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            val s = PlayerRepository.state.value
+            s.trackId == "tr-1" && s.isPlaying
+        }
+
+        // offline library lists the downloaded tracks
+        composeRule.onNodeWithText("← BACK").performClick() // album -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_offline").performScrollTo().performClick()
+        waitTag("hdr_offline")
+        // both downloaded tracks are listed (subtitle 'artist · album' — the mini
+        // bar shares track titles, so assert on the offline rows' subtitles)
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Chip Masters · Pixel Album One")
+                .fetchSemanticsNodes().size == 2
         }
     }
 

@@ -1,0 +1,159 @@
+package com.pixeldrome.player.ui.screens
+
+import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pixeldrome.player.data.offline.OfflineStore
+import com.pixeldrome.player.data.offline.OfflineTrack
+import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.playback.QueueItem
+import com.pixeldrome.player.ui.components.NowPlayingBar
+import com.pixeldrome.player.ui.components.PixelButton
+import com.pixeldrome.player.ui.components.PixelEmptyState
+import com.pixeldrome.player.ui.theme.PixelAmber
+import com.pixeldrome.player.ui.theme.PixelBg
+import com.pixeldrome.player.ui.theme.PixelLime
+import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
+import com.pixeldrome.player.ui.theme.PixelText
+import com.pixeldrome.player.ui.theme.PixelTextDim
+import kotlinx.coroutines.launch
+
+class OfflineViewModel(app: Application) : AndroidViewModel(app) {
+
+    val tracks = OfflineStore.tracks
+
+    fun play(index: Int) {
+        val list = tracks.value
+        if (list.isEmpty()) return
+        val items = list.map { it.toQueueItem() }
+        viewModelScope.launch {
+            PlayerRepository.play(getApplication(), items, index.coerceIn(items.indices))
+        }
+    }
+
+    private fun OfflineTrack.toQueueItem() = QueueItem(
+        id = id,
+        title = title,
+        artist = artist,
+        album = album,
+        artUrl = "",
+        streamUrl = OfflineStore.localUri(id).orEmpty(),
+    )
+}
+
+/** Everything stored on-device — plays with or without the server. */
+@Composable
+fun OfflineScreen(
+    onBack: () -> Unit,
+    onNowPlayingClick: () -> Unit,
+    viewModel: OfflineViewModel = viewModel(),
+) {
+    val tracks by viewModel.tracks.collectAsState()
+    val playerState by PlayerRepository.state.collectAsState()
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PixelBg)
+            .statusBarsPadding()
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            BrowseHeader(title = "OFFLINE", onBack = onBack, testTag = "hdr_offline")
+
+            Row(Modifier.padding(horizontal = 16.dp)) {
+                PixelButton(
+                    text = "▶ PLAY ALL",
+                    onClick = { viewModel.play(0) },
+                    modifier = Modifier.testTag("btn_play_all_offline"),
+                )
+            }
+
+            if (tracks.isEmpty()) {
+                PixelEmptyState("NOTHING OFFLINE — SAVE AN ALBUM")
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+                ) {
+                    itemsIndexed(tracks) { index, track ->
+                        OfflineRow(
+                            track = track,
+                            playing = track.id == playerState.trackId,
+                            onClick = { viewModel.play(index) },
+                        )
+                    }
+                }
+            }
+        }
+
+        NowPlayingBar(
+            onOpen = onNowPlayingClick,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(8.dp),
+        )
+    }
+}
+
+@Composable
+private fun OfflineRow(track: OfflineTrack, playing: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (playing) PixelSurfaceAlt else PixelBg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "↓",
+            style = MaterialTheme.typography.titleMedium,
+            color = PixelAmber,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = track.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (playing) PixelLime else PixelText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${track.artist} · ${track.album}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = PixelTextDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
