@@ -39,3 +39,18 @@ fresh image URLs → Coil refetched all covers every 500ms during playback →
 main-thread starvation (input lag of minutes) and blank covers. Fixed by pinning
 the salt/token pair per repository session (token auth doesn't need per-request
 salts for URL building; the Retrofit interceptor still uses fresh ones for API calls).
+
+## Visualizer testing
+
+The FFT visualizer uses `android.media.audiofx.Visualizer` on the playback
+audio session. Two gotchas found the hard way:
+
+1. It needs the `RECORD_AUDIO` runtime permission (tests grant it via
+   `GrantPermissionRule`); the app requests it on first player-screen entry.
+2. It captures the **post-volume** mix — if the device media volume is 0 the
+   FFT is all zeros. Raise it before e2e:
+   `adb shell cmd media_session volume --stream 3 --set 12`
+
+Also note Media3's `AudioProcessingPipeline` skips queueInput for passthrough
+processors (tried `BaseAudioProcessor` first — it gets configured but never
+fed), which is why the Visualizer approach is used instead.

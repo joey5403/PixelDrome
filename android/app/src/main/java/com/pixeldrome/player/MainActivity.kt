@@ -7,8 +7,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.pixeldrome.player.ui.PixelDromeNavHost
+import com.pixeldrome.player.ui.components.CrtBootAnimation
 import com.pixeldrome.player.ui.components.ScanlineOverlay
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelDromeTheme
@@ -26,6 +31,8 @@ class MainActivity : ComponentActivity() {
                         .background(PixelBg)
                 ) {
                     PixelDromeNavHost()
+                    var crtBoot by remember { mutableStateOf(true) }
+                    if (crtBoot) CrtBootAnimation(onDone = { crtBoot = false })
                     ScanlineOverlay()
                 }
             }

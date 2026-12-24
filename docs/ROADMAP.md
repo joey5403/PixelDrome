@@ -58,7 +58,7 @@
 | **聆听体验** | 像素字体（Press Start 2P / VT323） | ✅ | M0 |
 | | 多语言曲目信息（CJK 像素渲染，合并字体） | ✅ | 增补 |
 | | 扫描线 / 精灵投影 / 像素控件 | ✅ | M0 |
-| | 真实 FFT 像素可视化 | 📋 | M4 |
+| | 真实 FFT 像素可视化 | ✅ | M4 |
 | | 封面 Bayer 抖动（像素化照片） | 📋 | M4 |
 | | 歌词（getLyricsBySongId / getLyrics） | ✅ | M4 |
 | | 8-bit UI 音效 + CRT 开机动画 | 📋 | M4 |
@@ -121,11 +121,11 @@ Media3 后台播放；三层测试体系（单元 / 真机 e2e / demo 服务器�
 
 | 功能 | 依赖 API / 技术 | 规模 | 验收标准 |
 |---|---|---|---|
-| 真实 FFT 可视化 | ExoPlayer AudioProcessor | M | 16 级离散跳变（保留卡顿感）；替换现伪随机 |
+| 真实 FFT 可视化 | android.media.audiofx.Visualizer | ✅ | 已完成：音频会话 FFT → 16 级像素条，e2e 验证（需 RECORD_AUDIO + 媒体音量>0） |
 | 封面 Bayer 4×4 抖动 | 图像处理（Coil transformation） | M | 照片类封面像素化；纯色/像素封面不受损 |
 | 歌词 | `getLyricsBySongId`（OpenSubsonic）/ `getLyrics` | ✅ | 已完成：播放页 LYRICS 弹窗（getLyrics），e2e 验证（OpenSubsonic 结构化歌词待升级） |
 | 8-bit UI 音效 | SoundPool + OGG 素材 | S | 切页/收藏/报错音效；设置可关；默认开 |
-| CRT 开机动画 | Compose 动画 | S | 白线展开 ~400ms；设置可关 |
+| CRT 开机动画 | Compose 动画 | ✅ | 已完成：白线展开 ~400ms（设置开关待 M5） |
 | 睡眠定时器 | 本地 | ✅ | 已完成：Zz 循环 OFF→15→30→60，到点暂停，e2e 验证 |
 
 ### 📋 M5 — 设置与账号（可控感）

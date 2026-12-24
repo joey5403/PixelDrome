@@ -57,6 +57,10 @@ class SetupJourneyE2eTest {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
+    @get:Rule
+    val permissionRule: androidx.test.rule.GrantPermissionRule =
+        androidx.test.rule.GrantPermissionRule.grant(android.Manifest.permission.RECORD_AUDIO)
+
     private lateinit var server: MockWebServer
     private val scrobbleRequests = java.util.concurrent.atomic.AtomicInteger(0)
     private val starRequests = java.util.concurrent.atomic.AtomicInteger(0)
@@ -245,6 +249,11 @@ class SetupJourneyE2eTest {
         val state = PlayerRepository.state.value
         assertEquals("Pixel Track One", state.title)
         assertEquals("Chip Masters", state.artist)
+
+        // --- 4b. the visualizer gets real FFT data from the audio tap ---
+        composeRule.waitUntil(TIMEOUT_MS) {
+            com.pixeldrome.player.playback.Spectrum.bands.value.any { it > 0 }
+        }
 
         // --- 5. tap the mini now-playing bar -> now-playing screen ---
         composeRule.onNodeWithTag("now_playing_bar").performClick()
@@ -498,17 +507,22 @@ class SetupJourneyE2eTest {
         MessageDigest.getInstance("MD5").digest(input.toByteArray())
             .joinToString("") { "%02x".format(it) }
 
-    /** 2s of 8-bit PCM silence — a valid WAV ExoPlayer can actually play. */
+    /** 2s of 16-bit PCM tone (440Hz + 1500Hz) — real spectral content for the visualizer. */
     private fun tinyWav(): ByteArray {
         val sampleRate = 8000
-        val dataSize = sampleRate * 2
-        val buf = ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN)
-        buf.put("RIFF".toByteArray()); buf.putInt(36 + dataSize); buf.put("WAVE".toByteArray())
+        val samples = sampleRate * 2
+        val buf = ByteBuffer.allocate(44 + samples * 2).order(ByteOrder.LITTLE_ENDIAN)
+        buf.put("RIFF".toByteArray()); buf.putInt(36 + samples * 2); buf.put("WAVE".toByteArray())
         buf.put("fmt ".toByteArray()); buf.putInt(16)
-        buf.putShort(1); buf.putShort(1); buf.putInt(sampleRate); buf.putInt(sampleRate)
-        buf.putShort(1); buf.putShort(8)
-        buf.put("data".toByteArray()); buf.putInt(dataSize)
-        repeat(dataSize) { buf.put(0x80.toByte()) }
+        buf.putShort(1); buf.putShort(1); buf.putInt(sampleRate); buf.putInt(sampleRate * 2)
+        buf.putShort(2); buf.putShort(16)
+        buf.put("data".toByteArray()); buf.putInt(samples * 2)
+        for (i in 0 until samples) {
+            val t = i.toDouble() / sampleRate
+            val s = 0.5 * Math.sin(2.0 * Math.PI * 440.0 * t) +
+                0.3 * Math.sin(2.0 * Math.PI * 1500.0 * t)
+            buf.putShort((s * 20000).toInt().coerceIn(-32768, 32767).toShort())
+        }
         return buf.array()
     }
 

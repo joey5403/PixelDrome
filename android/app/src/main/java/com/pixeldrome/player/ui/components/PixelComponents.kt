@@ -351,8 +351,9 @@ fun NowPlayingBar(
 /* ------------------------------------------------------------------ */
 
 /**
- * Sprite-bar visualizer on a coarse 12fps cadence (stutter on purpose).
- * TODO: feed real FFT data from the player instead of pseudo-random bars.
+ * Sprite-bar visualizer driven by the real audio spectrum
+ * ([com.pixeldrome.player.playback.Spectrum]), updated at a coarse ~12fps
+ * cadence (stutter on purpose). Levels are quantized to 16 steps.
  */
 @Composable
 fun PixelVisualizer(
@@ -361,25 +362,29 @@ fun PixelVisualizer(
     barColor: Color = PixelCyan,
     peakColor: Color = PixelAmber,
 ) {
-    var bars by remember { mutableStateOf(List(16) { 2 }) }
-    LaunchedEffect(active) {
-        while (active) {
-            bars = bars.map { Random.nextInt(1, 16) }
-            kotlinx.coroutines.delay(120L)
-        }
-    }
+    val bands by com.pixeldrome.player.playback.Spectrum.bands.collectAsState()
 
     Canvas(modifier) {
-        val columns = bars.size
+        val columns = bands.size
+        if (columns == 0) return@Canvas
         val cellWidth = size.width / columns
         val blockHeight = size.height / 16f
-        bars.forEachIndexed { index, height ->
-            repeat(height) { level ->
+        bands.forEachIndexed { index, height ->
+            if (height <= 0 || !active) {
+                // idle: a single dim block at the floor
                 drawRect(
-                    color = if (level == height - 1) peakColor else barColor,
-                    topLeft = Offset(index * cellWidth, size.height - (level + 1) * blockHeight),
+                    color = barColor.copy(alpha = 0.35f),
+                    topLeft = Offset(index * cellWidth, size.height - blockHeight),
                     size = Size(cellWidth * 0.8f, blockHeight * 0.8f),
                 )
+            } else {
+                repeat(height) { level ->
+                    drawRect(
+                        color = if (level == height - 1) peakColor else barColor,
+                        topLeft = Offset(index * cellWidth, size.height - (level + 1) * blockHeight),
+                        size = Size(cellWidth * 0.8f, blockHeight * 0.8f),
+                    )
+                }
             }
         }
     }
