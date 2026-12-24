@@ -55,8 +55,9 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ⛔ won't do
 | | Album detail + track list | ✅ | M0 |
 | | Artists (index + artist pages) | ✅ | M2 |
 | | Genres / years browsing | ✅ | M2 |
-| | Folder browsing (`getIndexes`) | 📋 | M2* |
-| | Star/unstar (tracks, albums) | ✅ | M1 |
+| | Folder browsing (`getIndexes`) | 📋 | M2* — power-user nicety, unscheduled (fold into v1.2 if requested) |
+| | ♥ track likes — pixel heart, tap to fill red | ✅ | v1.1 |
+| | Album favorites (star `*`) | ✅ | M1 |
 | **Search** | Live search (debounced, 3 groups) | ✅ | M0 |
 | | Play from results | ✅ | M0 |
 | | Artist results open artist pages | ✅ | M2 |
@@ -69,7 +70,9 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ⛔ won't do
 | | Scanlines / sprite shadows / pixel widgets | ✅ | M0 |
 | | Real FFT pixel visualizer (file-based) | ✅ | M4 |
 | | Bayer-dithered cover art | ✅ | M4 |
-| | Lyrics (`getLyrics`) | ✅ | M4 |
+| | Lyrics: synced scrolling in the cover area (tap cover to switch) | ✅ | v1.1 |
+| | ♥ LIKED songs screen (`getStarred2`, newest first, play all) | ✅ | v1.1 |
+| | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
 | **Settings** | Settings screen (server/ping/appearance) | ✅ | M5 |
 | | Bitrate cap (`stream?maxBitRate`) | ✅ | M5 |
@@ -107,7 +110,7 @@ remove tracks (drag reorder polish pending).
 
 ### ✅ M4 — Deep listening
 Real FFT pixel visualizer (precomputed from the audio file — zero permissions) ·
-Bayer 4×4 dithering · lyrics dialog · sleep timer · CRT boot animation ·
+Bayer 4×4 dithering · lyrics (later upgraded to cover-area sync) · sleep timer · CRT boot ·
 synthesized 8-bit UI sounds.
 
 ### ✅ M5 — Settings & account
@@ -123,8 +126,8 @@ with all streams failing) · offline track markers · OFFLINE screen.
 Home-screen widget ✅ · EN/简中 i18n with switcher ✅ · adaptive grids ✅ ·
 wide-screen centering ✅ · two-pane detail (pending) · Android Auto (deferred).
 
-**Remaining**: Android Auto (needs a car/DHU to verify), two-pane tablet detail,
-playlist drag reorder.
+**Remaining** (all scheduled in v1.2): Android Auto (needs a car/DHU to verify),
+two-pane tablet detail, playlist drag reorder, search history, CI.
 
 ---
 
@@ -133,7 +136,7 @@ playlist drag reorder.
 **Test pyramid** (built and in use):
 1. **Unit (JVM, seconds)**: token auth, JSON parsing, URL building, layout math
 2. **Device e2e (`connectedDebugAndroidTest`, minutes)**: fake Navidrome with
-   real token validation + real WAV streaming — full user journey (21 sections)
+   real token validation + real WAV streaming — full user journey (23 sections)
 3. **Demo-server manual pass** (`scripts/e2e/` + screenshots): before releases
 
 **Definition of Done**:
@@ -151,7 +154,7 @@ protocol before writing mocks, or tests validate your own wrong assumptions.
 
 | Item | Trigger | Note |
 |---|---|---|
-| Silent `runCatching` swallowing errors | v1.1 | add `Log.w` at least — the empty-playlist bug hid in silence |
+| ~~Silent `runCatching` swallowing errors~~ | ✅ done (v1.1 `apiRun`) | empty-playlist bug post-mortem |
 | Playlist drag reorder | polish | move up/down works today |
 | Two-pane tablet detail | polish | width ≥ 840dp |
 | CJK display fonts for headers | i18n polish | body font merged; headers fall back for CJK |
@@ -169,9 +172,10 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v0.1–v0.3** | M1–M4 milestones | ✅ landed |
 | **v1.0.0** | widget · i18n · offline · settings | ✅ released 2026-12-24 |
 | **v1.0.1** | playlist `entry` parsing fix | ✅ released 2026-12-24 |
-| **v1.1** | ♥ liked songs · synced lyrics in cover · heart ecosystem | **in progress** (core ✅) |
+| **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover | **ready to release** — scope below all ✅ |
+| **v1.2** | playlist drag reorder · tablet two-pane · search history · **Android Auto** · CI | planned |
 
-### v1.1 scope (decided)
+### v1.1 scope ("The Like Release") — all landed
 
 | Item | Status |
 |---|---|
@@ -180,4 +184,4 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | Synced scrolling lyrics **inside the cover area** (tap cover to switch, position-driven) | ✅ |
 | Error visibility (`apiRun` logs swallowed failures) | ✅ |
 | Heart on widget / media notification | ✅ |
-| Playlist drag reorder · tablet two-pane · search history | 📋 |
+| ~~Playlist drag reorder · tablet two-pane · search history~~ | → moved to **v1.2** |
