@@ -344,6 +344,22 @@ class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Drag-reorder result: keep the new order locally, rewrite it server-side. */
+    fun moveTrack(playlistId: String, order: List<com.pixeldrome.player.data.subsonic.Child>) {
+        val playlist = (uiState as? PlaylistUiState.Content)?.playlist ?: return
+        uiState = PlaylistUiState.Content(playlist.copy(entry = order)) // optimistic
+        viewModelScope.launch {
+            val repo = repository ?: return@launch
+            val ids = order.map { it.id }
+            // Subsonic reorders by rewrite: drop every index, then re-add in order
+            repo.removeFromPlaylist(playlistId, (ids.indices).reversed().toList())
+                .onSuccess {
+                    repo.addToPlaylist(playlistId, ids)
+                        .onSuccess { refresh(playlistId, silent = true) }
+                }
+        }
+    }
+
     fun rename(playlistId: String, name: String) {
         showRenameDialog = false
         if (name.isBlank()) return
@@ -435,21 +451,27 @@ fun PlaylistDetailScreen(
                     if (playlist.tracks.isEmpty()) {
                         PixelEmptyState(stringResource(R.string.empty_playlist))
                     } else {
-                        LazyColumn(
-                            Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 96.dp),
-                        ) {
-                            itemsIndexed(playlist.tracks) { index, song ->
-                                PlaylistTrackRow(
-                                    index = index + 1,
-                                    trackId = song.id,
-                                    title = song.title ?: "UNTITLED",
-                                    artist = song.artist ?: "UNKNOWN",
-                                    playing = song.id == playerState.trackId,
-                                    onPlay = { viewModel.playFrom(context, index) },
-                                    onRemove = { viewModel.removeTrack(playlistId, index) },
-                                )
-                            }
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        com.pixeldrome.player.ui.components.ReorderList(
+                            items = playlist.tracks,
+                            key = { it.id },
+                            rowHeightPx = with(density) { 84.dp.toPx() },
+                            modifier = Modifier.fillMaxSize(),
+                            onCommit = { reordered ->
+                                com.pixeldrome.player.playback.UiSounds.play("click")
+                                viewModel.moveTrack(playlistId, reordered)
+                            },
+                        ) { song, index, dragging ->
+                            PlaylistTrackRow(
+                                index = index + 1,
+                                trackId = song.id,
+                                title = song.title ?: "UNTITLED",
+                                artist = song.artist ?: "UNKNOWN",
+                                playing = song.id == playerState.trackId,
+                                dragging = dragging,
+                                onPlay = { viewModel.playFrom(context, index) },
+                                onRemove = { viewModel.removeTrack(playlistId, index) },
+                            )
                         }
                     }
                 }
@@ -485,17 +507,26 @@ private fun PlaylistTrackRow(
     title: String,
     artist: String,
     playing: Boolean,
+    dragging: Boolean = false,
     onPlay: () -> Unit,
     onRemove: () -> Unit,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (playing) PixelSurfaceAlt else PixelBg)
+            .height(84.dp) // fixed row height = the reorder math unit
+            .background(if (dragging) PixelSurfaceAlt else if (playing) PixelSurfaceAlt else PixelBg)
+            .testTag("plrow_$index")
             .clickable(onClick = onPlay)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Text(
+            text = "≡",
+            style = MaterialTheme.typography.titleMedium,
+            color = if (dragging) PixelAmber else PixelOutline,
+            modifier = Modifier.padding(end = 8.dp),
+        )
         Text(
             text = if (playing) stringResource(R.string.play) else "%02d".format(index),
             style = MaterialTheme.typography.titleMedium,

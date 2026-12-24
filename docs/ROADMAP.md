@@ -147,6 +147,14 @@ search history, dynamic color. Unplanned items live in their own section below.
 - [ ] verified against `demo.navidrome.org` on a real device
 - [ ] docs updated, commit explains the *why*
 
+**Layout adaptation matrix** (device-side, via developer options "Smallest width"):
+- **sw384dp** (default phone) and **sw480dp** (large phone / small tablet) — every
+  UI change must be visually verified at BOTH widths. Set with
+  `adb shell wm density <D>` (density 450 → sw384, 320 → sw480 on the reference
+  device; restore with `wm density 450`). The e2e journeys run at sw384.
+- **Tablet polish (v1.2)**: verify at sw480dp **in landscape** as well — the
+  two-pane detail layout is the main consumer of this cell.
+
 **Key lesson (v1.0.1)**: fixtures must mirror *real* server JSON — curl the live
 protocol before writing mocks, or tests validate your own wrong assumptions.
 

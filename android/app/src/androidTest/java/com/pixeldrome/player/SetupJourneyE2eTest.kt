@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.platform.testTag
 import androidx.test.core.app.ActivityScenario
@@ -297,9 +298,9 @@ class SetupJourneyE2eTest {
         }
 
         ActivityScenario.launch(MainActivity::class.java)
-        composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText(str(R.string.press_start)).fetchSemanticsNodes().isNotEmpty()
-        }
+        // cold start race: the first semantics query throws (not polls!) while the
+        // composition is still being created — poll with tolerance instead
+        awaitUi(str(R.string.press_start))
 
         // --- 1. wrong password: the server rejects the token, arcade error shows ---
         composeRule.onNodeWithTag("field_url").performTextInput(baseUrl())
@@ -620,6 +621,30 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) { fakePlaylists.none { it.id == e2eId } }
         waitTag("hdr_playlists") // delete navigates back to the list
 
+        // --- 15c. v1.2: drag-reorder a playlist ---
+        composeRule.onNodeWithText("PIXEL MIX").performClick()
+        waitTag("hdr_playlist")
+        composeRule.waitUntil(TIMEOUT_MS) {
+            fakePlaylists.firstOrNull { it.id == "pl-1" }?.songs == listOf("tr-1", "tr-2")
+        }
+        assertVisible("Pixel Track One") // rows are on screen before we drag
+        // long-press row 1 and drag it past row 2 (fixed row height = 84dp)
+        try {
+            composeRule.onNodeWithTag("plrow_0").performTouchInput {
+                down(center)
+                advanceEventTime(700) // exceed the long-press threshold
+                moveBy(androidx.compose.ui.geometry.Offset(0f, 320f), delayMillis = 400)
+                up()
+            }
+        } catch (e: Throwable) {
+            failShot("drag plrow_0")
+            throw e
+        }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            fakePlaylists.firstOrNull { it.id == "pl-1" }?.songs == listOf("tr-2", "tr-1")
+        }
+        composeRule.onNodeWithText(str(R.string.back)).performClick() // playlist -> list
+
         // --- 16. M5: settings — ping + bitrate cap ---
         composeRule.onNodeWithText(str(R.string.back)).performClick() // playlists -> library
         composeRule.waitUntil(TIMEOUT_MS) {
@@ -872,12 +897,36 @@ class SetupJourneyE2eTest {
     private fun assertVisible(text: String) {
         try {
             composeRule.waitUntil(TIMEOUT_MS) {
-                composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+                // substring: rows may carry markers like the offline "  ↓" suffix
+                composeRule.onAllNodesWithText(text, substring = true)
+                    .fetchSemanticsNodes().isNotEmpty()
             }
         } catch (e: Throwable) {
             failShot("assertVisible('$text')")
             throw e
         }
+    }
+
+    /** Tolerant wait: composes queries throw while the hierarchy is still coming up. */
+    private fun awaitUi(text: String) {
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            val result = runCatching {
+                composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+            if (result.getOrDefault(false)) {
+                composeRule.waitForIdle()
+                return
+            }
+            // diagnostic: what IS on screen while we wait?
+            val visible = runCatching {
+                composeRule.onAllNodesWithTag("__probe__").fetchSemanticsNodes().size
+            }.getOrDefault(-1)
+            android.util.Log.w("PixelDrome", "awaitUi('$text') pending (probe=$visible, err=${result.exceptionOrNull()?.javaClass?.simpleName})")
+            Thread.sleep(500)
+        }
+        failShot("awaitUi('$text')")
+        error("UI never came up")
     }
 
     /** Waits until a screen is identified by its header tag. */
