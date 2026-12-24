@@ -169,12 +169,19 @@ Media3 后台播放；三层测试体系（单元 / 真机 e2e / demo 服务器�
 
 **功能完成定义（DoD）**：
 - [ ] 代码 + 像素设计规范检查（对照 `docs/DESIGN.md`）
-- [ ] 对应层测试补全且全绿（`./gradlew test connectedDebugAndroidTest`）
+- [ ] 对应层测试补全且全绿（`./scripts/ci.sh --device`）
 - [ ] demo 服务器真机验证 + 截图
+- [ ] **布局验证：sw384dp 与 sw480dp 双宽度目视通过**（见下）
 - [ ] README/ROADMAP 状态更新、提交信息写明动机
 
-**CI（待建）**：GitHub Actions —— push 时跑 `test` + `lint` + `assembleDebug`；
-connected 测试保持本地真机（不强求设备农场）。
+**布局适配矩阵**（真机侧，开发者选项"最小宽度"）：
+- **sw384dp**（默认手机）与 **sw480dp**（大屏手机/小平板）—— 每个 UI 变更需在**两种宽度**都目视验证。
+  切换命令 `adb shell wm density <D>`（参考机 450 → sw384，320 → sw480；`wm density 450` 恢复）。
+  e2e 旅程默认跑 sw384。
+- **平板优化（v1.2）**：额外在 sw480dp **横屏**下验证 —— 双栏详情布局是这个格子的主要消费者。
+
+**CI（本地）**：`scripts/ci.sh` —— 单测 + lint + 双构建，`--device` 加跑真机双语 e2e；
+**明确不上 GitHub Actions（本地执行）**。
 
 ---
 

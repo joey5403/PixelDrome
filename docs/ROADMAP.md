@@ -145,6 +145,7 @@ search history, dynamic color. Unplanned items live in their own section below.
 - [ ] code + pixel design review (`docs/DESIGN.md`)
 - [ ] tests green (`./gradlew testDebugUnitTest connectedDebugAndroidTest`)
 - [ ] verified against `demo.navidrome.org` on a real device
+- [ ] **layout verified at both sw384dp and sw480dp** (see below)
 - [ ] docs updated, commit explains the *why*
 
 **Layout adaptation matrix** (device-side, via developer options "Smallest width"):
