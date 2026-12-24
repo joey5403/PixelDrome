@@ -269,6 +269,7 @@ class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
     var uiState: PlaylistUiState by mutableStateOf(PlaylistUiState.Loading)
         private set
     var showRenameDialog: Boolean by mutableStateOf(false)
+    var offlineState: String by mutableStateOf("") // "", "saving", "saved"
 
     fun load(playlistId: String) {
         if (uiState is PlaylistUiState.Content) return
@@ -307,6 +308,36 @@ class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val repo = repository ?: return@launch
             repo.removeFromPlaylist(playlistId, listOf(index)).onSuccess { refresh(playlistId, silent = true) }
+        }
+    }
+
+    /** Downloads every track of the playlist for offline playback. */
+    fun savePlaylistOffline() {
+        val playlist = (uiState as? PlaylistUiState.Content)?.playlist ?: return
+        val repo = repository ?: return
+        if (offlineState == "saving") return
+        offlineState = "saving"
+        viewModelScope.launch {
+            playlist.song.forEach { song ->
+                com.pixeldrome.player.data.offline.OfflineStore.download(
+                    com.pixeldrome.player.data.offline.OfflineTrack(
+                        id = song.id,
+                        title = song.title ?: "UNTITLED",
+                        artist = song.artist ?: "UNKNOWN",
+                        album = song.album ?: playlist.name ?: "",
+                        coverArt = song.coverArt,
+                        duration = song.duration,
+                    ),
+                    streamUrl = repo.streamUrl(song.id),
+                )
+            }
+            offlineState = if (playlist.song.all { com.pixeldrome.player.data.offline.OfflineStore.isDownloaded(it.id) }) {
+                com.pixeldrome.player.playback.UiSounds.play("coin")
+                "saved"
+            } else {
+                com.pixeldrome.player.playback.UiSounds.play("error")
+                ""
+            }
         }
     }
 
@@ -387,6 +418,15 @@ fun PlaylistDetailScreen(
                             onClick = { viewModel.delete(playlistId) { onBack() } },
                             modifier = Modifier.testTag("btn_delete_playlist"),
                         )
+                        PixelButton(
+                            text = when {
+                                viewModel.offlineState == "saving" -> "SAVING..."
+                                viewModel.offlineState == "saved" -> "SAVED ✓"
+                                else -> "↓ SAVE"
+                            },
+                            onClick = viewModel::savePlaylistOffline,
+                            modifier = Modifier.testTag("btn_save_offline_pl"),
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
                     if (playlist.song.isEmpty()) {
@@ -399,6 +439,7 @@ fun PlaylistDetailScreen(
                             itemsIndexed(playlist.song) { index, song ->
                                 PlaylistTrackRow(
                                     index = index + 1,
+                                    trackId = song.id,
                                     title = song.title ?: "UNTITLED",
                                     artist = song.artist ?: "UNKNOWN",
                                     playing = song.id == playerState.trackId,
@@ -437,6 +478,7 @@ fun PlaylistDetailScreen(
 @Composable
 private fun PlaylistTrackRow(
     index: Int,
+    trackId: String,
     title: String,
     artist: String,
     playing: Boolean,
@@ -461,7 +503,8 @@ private fun PlaylistTrackRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = title,
+                text = title +
+                    if (com.pixeldrome.player.data.offline.OfflineStore.isDownloaded(trackId)) "  ↓" else "",
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (playing) PixelLime else PixelText,
                 maxLines = 1,

@@ -298,7 +298,7 @@ class SetupJourneyE2eTest {
             unstarRequests.get() >= 1 && lastStarTarget.get() == "id=tr-1"
         }
         composeRule.onNodeWithTag("star_tr-1").assertIsNotSelected()
-        composeRule.onNodeWithTag("star_album").assertIsNotSelected().performClick()
+        composeRule.onNodeWithTag("star_album").assertIsNotSelected().performScrollTo().performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             starRequests.get() >= 2 && lastStarTarget.get() == "albumId=al-1"
         }
@@ -507,7 +507,7 @@ class SetupJourneyE2eTest {
         }
         composeRule.onNodeWithText("Pixel Album One").performClick()
         assertShown("PLAY ALL", substring = true)
-        composeRule.onNodeWithTag("btn_add_list").performClick()
+        composeRule.onNodeWithTag("btn_add_list").performScrollTo().performClick()
         composeRule.onNodeWithTag("picker_$e2eId").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             fakePlaylists.firstOrNull { it.id == e2eId }?.songs == listOf("tr-1", "tr-2")
@@ -523,6 +523,15 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithText("E2E MIX").performClick()
         waitTag("hdr_playlist")
         assertShown("Pixel Track Two")
+
+        // --- 15b. M6: download the whole playlist for offline play ---
+        composeRule.onNodeWithTag("btn_save_offline_pl").performScrollTo().performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            com.pixeldrome.player.data.offline.OfflineStore.isDownloaded("tr-1") &&
+                com.pixeldrome.player.data.offline.OfflineStore.isDownloaded("tr-2")
+        }
+        assertShown("SAVED ✓")
+
         composeRule.onNodeWithTag("pl_rm_2").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             fakePlaylists.firstOrNull { it.id == e2eId }?.songs == listOf("tr-1")
@@ -551,7 +560,7 @@ class SetupJourneyE2eTest {
             composeRule.onAllNodesWithText("PING:", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("br_128").assertIsNotSelected().performClick()
+        composeRule.onNodeWithTag("br_128").assertIsNotSelected().performScrollTo().performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithTag("br_128").fetchSemanticsNodes().any {
                 it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Selected) == true
@@ -561,15 +570,15 @@ class SetupJourneyE2eTest {
 
         // --- 16b. appearance toggles ---
         assertShown("SCANLINES: ON")
-        composeRule.onNodeWithTag("tgl_scanlines").performClick()
+        composeRule.onNodeWithTag("tgl_scanlines").performScrollTo().performClick()
         assertShown("SCANLINES: OFF")
         assertShown("SOUNDS: ON")
-        composeRule.onNodeWithTag("tgl_sounds").performClick()
+        composeRule.onNodeWithTag("tgl_sounds").performScrollTo().performClick()
         assertShown("SOUNDS: OFF")
         composeRule.waitUntil(TIMEOUT_MS) {
             !com.pixeldrome.player.playback.UiSounds.enabled
         }
-        composeRule.onNodeWithTag("tgl_sounds").performClick() // back ON for real use
+        composeRule.onNodeWithTag("tgl_sounds").performScrollTo().performClick() // back ON for real use
         composeRule.waitUntil(TIMEOUT_MS) {
             com.pixeldrome.player.playback.UiSounds.enabled
         }
@@ -616,7 +625,7 @@ class SetupJourneyE2eTest {
         }
         composeRule.onNodeWithText("Pixel Album One").performClick()
         assertShown("PLAY ALL", substring = true)
-        composeRule.onNodeWithTag("btn_save_offline").performClick()
+        composeRule.onNodeWithTag("btn_save_offline").performScrollTo().performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             com.pixeldrome.player.data.offline.OfflineStore.isDownloaded("tr-1") &&
                 com.pixeldrome.player.data.offline.OfflineStore.isDownloaded("tr-2")
