@@ -152,7 +152,7 @@ fun LikedScreen(
                 PixelButton(
                     text = stringResource(R.string.play_all_liked),
                     onClick = { viewModel.play(0) },
-                    modifier = Modifier.testTag("btn_play_all_liked"),
+                    btnTag = "btn_play_all_liked",
                 )
                 PixelHeart(liked = true, size = 28.dp)
             }

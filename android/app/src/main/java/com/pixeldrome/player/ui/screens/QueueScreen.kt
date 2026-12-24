@@ -126,7 +126,7 @@ fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
                                             .format(java.util.Date()),
                                 )
                             },
-                            modifier = Modifier.testTag("btn_save_queue"),
+                            btnTag = "btn_save_queue",
                         )
                         PixelButton(
                             text = stringResource(R.string.clear_queue),

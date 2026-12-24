@@ -175,7 +175,7 @@ fun PlaylistsScreen(
                 PixelButton(
                     text = stringResource(R.string.new_playlist),
                     onClick = { viewModel.showCreateDialog = true },
-                    modifier = Modifier.testTag("btn_new_playlist"),
+                    btnTag = "btn_new_playlist",
                 )
             }
 
@@ -427,7 +427,7 @@ fun PlaylistDetailScreen(
                         PixelButton(
                             text = stringResource(R.string.rename),
                             onClick = { viewModel.showRenameDialog = true },
-                            modifier = Modifier.testTag("btn_rename"),
+                            btnTag = "btn_rename",
                         )
                         PixelButton(
                             text = stringResource(R.string.delete),
@@ -435,7 +435,7 @@ fun PlaylistDetailScreen(
                             shadowColor = PixelOutline,
                             textColor = PixelBg,
                             onClick = { viewModel.delete(playlistId) { onBack() } },
-                            modifier = Modifier.testTag("btn_delete_playlist"),
+                            btnTag = "btn_delete_playlist",
                         )
                         PixelButton(
                             text = when {
@@ -444,7 +444,7 @@ fun PlaylistDetailScreen(
                                 else -> stringResource(R.string.save)
                             },
                             onClick = viewModel::savePlaylistOffline,
-                            modifier = Modifier.testTag("btn_save_offline_pl"),
+                            btnTag = "btn_save_offline_pl",
                         )
                     }
                     Spacer(Modifier.height(8.dp))
@@ -590,7 +590,7 @@ fun AddToPlaylistDialog(
             PixelButton(
                 text = stringResource(R.string.new_playlist),
                 onClick = { onPick(null) },
-                modifier = Modifier.testTag("picker_new"),
+                btnTag = "picker_new",
             )
             LazyColumn(Modifier.height(320.dp)) {
                 items(playlists, key = { it.id }) { playlist ->

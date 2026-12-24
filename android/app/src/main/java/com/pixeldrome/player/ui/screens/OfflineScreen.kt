@@ -93,7 +93,7 @@ fun OfflineScreen(
                 PixelButton(
                     text = stringResource(R.string.play_all),
                     onClick = { viewModel.play(0) },
-                    modifier = Modifier.testTag("btn_play_all_offline"),
+                    btnTag = "btn_play_all_offline",
                 )
             }
 

@@ -201,9 +201,11 @@ fun SettingsScreen(
         Column(Modifier.fillMaxSize()) {
             BrowseHeader(title = stringResource(R.string.nav_settings), onBack = onBack, testTag = "hdr_settings")
 
-            when (state) {
+            val ui = state
+            val pingText: String = (ui as? SettingsUiState.Content)?.pingText ?: "—"
+            when (ui) {
                 is SettingsUiState.Loading -> PixelEmptyState(stringResource(R.string.loading_rom))
-                is SettingsUiState.Error -> PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(state.message)))
+                is SettingsUiState.Error -> PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(ui.message)))
                 is SettingsUiState.Content -> Column(
                     Modifier
                         .fillMaxSize()
@@ -211,8 +213,8 @@ fun SettingsScreen(
                         .padding(horizontal = 16.dp),
                 ) {
                     PixelSectionHeader(stringResource(R.string.server_hdr))
-                    SettingsRow(stringResource(R.string.url_label), state.settings.baseUrl)
-                    SettingsRow(stringResource(R.string.user_label), state.settings.username)
+                    SettingsRow(stringResource(R.string.url_label), ui.settings.baseUrl)
+                    SettingsRow(stringResource(R.string.user_label), ui.settings.username)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -220,12 +222,13 @@ fun SettingsScreen(
                         PixelButton(
                             text = stringResource(R.string.test_ping),
                             onClick = viewModel::testPing,
-                            modifier = Modifier.testTag("btn_ping"),
+                            btnTag = "btn_ping",
                         )
+                        val pingLocalized = arcadeMessage(pingText)
                         Text(
-                            text = state.pingText?.let { arcadeMessage(it) } ?: "—",
+                            text = pingLocalized,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (state.pingText == null) PixelTextDim else PixelLime,
+                            color = if (pingText == "—") PixelTextDim else PixelLime,
                             modifier = Modifier.testTag("ping_result"),
                         )
                     }
@@ -248,9 +251,9 @@ fun SettingsScreen(
                                 Text(
                                     text = profile.name,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = if (profile.name == "${state.settings.username}@" +
-                                        (runCatching { java.net.URI(state.settings.baseUrl).host }.getOrNull()
-                                            ?: state.settings.baseUrl)
+                                    color = if (profile.name == "${ui.settings.username}@" +
+                                        (runCatching { java.net.URI(ui.settings.baseUrl).host }.getOrNull()
+                                            ?: ui.settings.baseUrl)
                                     ) PixelLime else PixelText,
                                     modifier = Modifier.weight(1f),
                                     maxLines = 1,
@@ -288,7 +291,7 @@ fun SettingsScreen(
                         bitrateOptions.forEach { (kbps, labelRes) ->
                             PixelTab(
                                 text = stringResource(labelRes),
-                                selected = state.settings.maxBitRate == kbps,
+                                selected = ui.settings.maxBitRate == kbps,
                                 testTag = "br_$kbps",
                                 onClick = { viewModel.setBitrate(kbps) },
                             )
@@ -340,7 +343,7 @@ fun SettingsScreen(
                         shadowColor = PixelOutline,
                         textColor = PixelBg,
                         onClick = { viewModel.logout(onLogout) },
-                        modifier = Modifier.testTag("btn_logout"),
+                        btnTag = "btn_logout",
                     )
                     Spacer(Modifier.height(24.dp))
                 }

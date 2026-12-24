@@ -41,6 +41,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -48,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -83,12 +86,13 @@ fun PixelButton(
     color: Color = PixelAmber,
     shadowColor: Color = PixelAmberDark,
     textColor: Color = PixelAmberInk,
+    btnTag: String? = null,
     onClick: () -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
     val offset = if (pressed) 4.dp else 0.dp
 
-    Box(modifier = modifier.padding(end = 4.dp, bottom = 4.dp)) {
+    Box(Modifier.padding(end = 4.dp, bottom = 4.dp)) {
         Box(
             Modifier
                 .matchParentSize()
@@ -100,18 +104,8 @@ fun PixelButton(
                 .offset(x = offset, y = offset)
                 .background(if (enabled) color else PixelSurfaceAlt)
                 .border(2.dp, PixelOutline)
-                .pointerInput(enabled) {
-                    detectTapGestures(
-                        onPress = {
-                            if (enabled) {
-                                pressed = true
-                                tryAwaitRelease()
-                                pressed = false
-                            }
-                        },
-                        onTap = { if (enabled) onClick() },
-                    )
-                }
+                .then(if (btnTag != null) Modifier.testTag(btnTag) else Modifier)
+                .clickable(enabled = enabled, onClick = onClick)
                 .padding(horizontal = 24.dp, vertical = 14.dp)
         ) {
             Text(

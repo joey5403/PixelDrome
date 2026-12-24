@@ -4,6 +4,13 @@ import com.pixeldrome.player.data.ServerSettings
 
 class SubsonicException(message: String) : Exception(message)
 
+/** Throws [SubsonicException] unless the response reports status=ok. */
+private fun ensureOk(response: SubsonicResponse) {
+    if (response.status != "ok") {
+        throw SubsonicException(response.error?.message ?: "SERVER ERROR")
+    }
+}
+
 /**
  * High-level Subsonic API access. One instance per server session;
  * created from [ServerSettings] after login. Errors surface as
@@ -36,7 +43,7 @@ class SubsonicRepository(val settings: ServerSettings) {
 
     /** Login / connection test. */
     suspend fun ping(): Result<Unit> = apiRun {
-        check(service.ping().response)
+        ensureOk(service.ping().response)
     }
 
     /** Library views. [type] is a Subsonic AlbumListType: recent, newest, frequent… */
@@ -48,28 +55,28 @@ class SubsonicRepository(val settings: ServerSettings) {
         to: Int? = null,
     ): Result<List<Album>> = apiRun {
         val response = service.getAlbumList2(type, size, offset = 0, genre = genre, from = from, to = to).response
-        check(response)
+        ensureOk(response)
         response.albumList2?.album.orEmpty()
     }
 
     /** Artist index (grouped by letter) — `getArtists`. */
     suspend fun artists(): Result<List<ArtistIndex>> = apiRun {
         val response = service.getArtists().response
-        check(response)
+        ensureOk(response)
         response.artists?.index.orEmpty()
     }
 
     /** One artist with their albums — `getArtist`. */
     suspend fun artist(id: String): Result<Artist> = apiRun {
         val response = service.getArtist(id).response
-        check(response)
+        ensureOk(response)
         response.artist ?: throw SubsonicException("ARTIST NOT FOUND")
     }
 
     /** All genres — `getGenres`. */
     suspend fun genres(): Result<List<Genre>> = apiRun {
         val response = service.getGenres().response
-        check(response)
+        ensureOk(response)
         response.genres?.genre.orEmpty()
     }
 
@@ -77,44 +84,44 @@ class SubsonicRepository(val settings: ServerSettings) {
 
     suspend fun playlists(): Result<List<Playlist>> = apiRun {
         val response = service.getPlaylists().response
-        check(response)
+        ensureOk(response)
         response.playlists?.playlist.orEmpty()
     }
 
     suspend fun playlist(id: String): Result<Playlist> = apiRun {
         val response = service.getPlaylist(id).response
-        check(response)
+        ensureOk(response)
         response.playlist ?: throw SubsonicException("PLAYLIST NOT FOUND")
     }
 
     /** Creates a playlist and returns its id (resolved via getPlaylists). */
     suspend fun createPlaylist(name: String, songIds: List<String>): Result<String> = apiRun {
-        check(service.createPlaylist(name, songIds).response)
+        ensureOk(service.createPlaylist(name, songIds).response)
         service.getPlaylists().response.playlists?.playlist
             ?.firstOrNull { it.name == name }
             ?.id ?: throw SubsonicException("PLAYLIST NOT FOUND AFTER CREATE")
     }
 
     suspend fun renamePlaylist(playlistId: String, name: String): Result<Unit> = apiRun {
-        check(service.updatePlaylist(playlistId, name = name).response)
+        ensureOk(service.updatePlaylist(playlistId, name = name).response)
     }
 
     suspend fun addToPlaylist(playlistId: String, songIds: List<String>): Result<Unit> = apiRun {
-        check(service.updatePlaylist(playlistId, songIdToAdd = songIds).response)
+        ensureOk(service.updatePlaylist(playlistId, songIdToAdd = songIds).response)
     }
 
     suspend fun removeFromPlaylist(playlistId: String, indices: List<Int>): Result<Unit> = apiRun {
-        check(service.updatePlaylist(playlistId, songIndexToRemove = indices).response)
+        ensureOk(service.updatePlaylist(playlistId, songIndexToRemove = indices).response)
     }
 
     suspend fun deletePlaylist(id: String): Result<Unit> = apiRun {
-        check(service.deletePlaylist(id).response)
+        ensureOk(service.deletePlaylist(id).response)
     }
 
     /** Everything the user has liked ("starred" in Subsonic terms). */
     suspend fun likedSongs(): Result<List<Child>> = apiRun {
         val response = service.getStarred2().response
-        check(response)
+        ensureOk(response)
         response.starred2?.song.orEmpty()
     }
 
@@ -143,7 +150,7 @@ class SubsonicRepository(val settings: ServerSettings) {
 
     suspend fun lyrics(artist: String?, title: String?): Result<String> = apiRun {
         val response = service.getLyrics(artist, title).response
-        check(response)
+        ensureOk(response)
         response.lyrics?.value?.takeIf { it.isNotBlank() }
             ?: throw SubsonicException("NO LYRICS FOUND")
     }
@@ -151,13 +158,13 @@ class SubsonicRepository(val settings: ServerSettings) {
     /** Album detail incl. track list. */
     suspend fun album(id: String): Result<Album> = apiRun {
         val response = service.getAlbum(id).response
-        check(response)
+        ensureOk(response)
         response.album ?: throw SubsonicException("ALBUM NOT FOUND")
     }
 
     suspend fun search(query: String): Result<SearchResult3> = apiRun {
         val response = service.search3(query).response
-        check(response)
+        ensureOk(response)
         response.searchResult3 ?: SearchResult3()
     }
 
@@ -168,19 +175,19 @@ class SubsonicRepository(val settings: ServerSettings) {
     // --- favorites ---
 
     suspend fun starTrack(id: String): Result<Unit> = apiRun {
-        check(service.star(id = id).response)
+        ensureOk(service.star(id = id).response)
     }
 
     suspend fun unstarTrack(id: String): Result<Unit> = apiRun {
-        check(service.unstar(id = id).response)
+        ensureOk(service.unstar(id = id).response)
     }
 
     suspend fun starAlbum(id: String): Result<Unit> = apiRun {
-        check(service.star(albumId = id).response)
+        ensureOk(service.star(albumId = id).response)
     }
 
     suspend fun unstarAlbum(id: String): Result<Unit> = apiRun {
-        check(service.unstar(albumId = id).response)
+        ensureOk(service.unstar(albumId = id).response)
     }
 
     // --- URL building for Coil / Media3 (auth params included) ---
@@ -191,10 +198,5 @@ class SubsonicRepository(val settings: ServerSettings) {
     fun streamUrl(id: String, maxBitRate: Int = settings.maxBitRate): String =
         "${settings.restUrl}stream?id=$id&maxBitRate=$maxBitRate&$authQuery"
 
-    /** Throws [SubsonicException] if the response carries an error. */
-    private fun check(response: SubsonicResponse) {
-        if (response.status != "ok") {
-            throw SubsonicException(response.error?.message?.uppercase() ?: "SERVER ERROR")
-        }
     }
-}
+
