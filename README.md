@@ -2,6 +2,9 @@
 
 > **Music, One Pixel at a Time.**
 
+[![License: MIT](https://img.shields.io/badge/code%20license-MIT-blue.svg)](LICENSE)
+[![Fonts: SIL OFL](https://img.shields.io/badge/fonts-SIL%20OFL%201.1-green.svg)](docs/fonts/README.md)
+
 PixelDrome is a **Navidrome / Subsonic 客户端** for Android — a 16-bit retro pixel-art
 music player that turns your self-hosted music server into a tiny arcade cabinet.
 
@@ -107,6 +110,18 @@ with salted-MD5 token auth (`t = md5(password + salt)`).
 里程碑概览：M1 播放完整 → M2 曲库补全（艺术家/流派/年份）→ M3 播放列表
 → M4 深度聆听（FFT 可视化/歌词/音效）→ M5 设置与多服务器 → M6 离线
 → M7 平台扩展（widget/Auto/平板/多语言）
+
+---
+
+## License
+
+- **Source code**: [MIT](LICENSE) © 2026 joey5403
+- **Bundled fonts** (Press Start 2P, VT323, Fusion Pixel):
+  [SIL Open Font License 1.1](docs/fonts/OFL-1.1.txt) — attributions and the
+  merged-font note in [docs/fonts/README.md](docs/fonts/README.md)
+
+The fonts are embedded unmodified (except the documented VT323+Fusion merge)
+and never redistributed standalone.
 
 ---
 
