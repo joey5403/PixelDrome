@@ -42,6 +42,11 @@ class Favourites(private val settingsRepository: SettingsRepository) {
         _overrides.update { it + (trackId to State(liked)) }
     }
 
+    /** Test/lifecycle reset — optimistic state must not leak between sessions. */
+    fun clear() {
+        _overrides.value = emptyMap()
+    }
+
     private suspend fun repository(): SubsonicRepository? =
         settingsRepository.settings.first()?.let { SubsonicRepository(it) }
 }

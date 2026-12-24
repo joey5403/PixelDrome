@@ -232,26 +232,79 @@ class SetupJourneyE2eTest {
         com.pixeldrome.player.playback.UiSounds.enabled = originalSoundsEnabled
     }
 
+    /** UI copy asserted in the language under test — resolved from real resources. */
+    private var lang = "en"
+
+    private fun str(id: Int, localeTag: String = lang): String {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>()
+        val locale = java.util.Locale.forLanguageTag(if (localeTag == "zh") "zh-CN" else "en")
+        val config = android.content.res.Configuration(context.resources.configuration)
+        config.setLocale(locale)
+        return context.createConfigurationContext(config).getString(id)
+    }
+
+    private fun strf(id: Int, arg: Any, localeTag: String = lang): String {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>()
+        val locale = java.util.Locale.forLanguageTag(if (localeTag == "zh") "zh-CN" else "en")
+        val config = android.content.res.Configuration(context.resources.configuration)
+        config.setLocale(locale)
+        return context.createConfigurationContext(config).getString(id, arg)
+    }
+
     @Test
-    fun loginBrowseAndPlay() {
+    fun journeyEnglish() {
+        lang = "en"
+        journey()
+    }
+
+    @Test
+    fun journeyChinese() {
+        lang = "zh"
+        journey()
+    }
+
+    private fun journey() {
+        // PlayerRepository is a process-wide singleton and the session-restore
+        // prefs survive test-to-test: reset both so journeys are independent.
+        kotlinx.coroutines.runBlocking { com.pixeldrome.player.playback.PlayerRepository.disconnect() }
+        // the service's player holds shuffle/repeat state — stop it too
+        androidx.test.core.app.ApplicationProvider
+            .getApplicationContext<Context>()
+            .stopService(
+                Intent(
+                    androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>(),
+                    com.pixeldrome.player.playback.PlaybackService::class.java,
+                )
+            )
+        com.pixeldrome.player.playback.SleepTimer.cancel()
+        (androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>()
+            .applicationContext as com.pixeldrome.player.PixelDromeApp)
+            .container.favourites.clear()
+        (androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>()
+            .applicationContext as com.pixeldrome.player.PixelDromeApp)
+            .container.scrobbler.reset()
+        androidx.test.core.app.ApplicationProvider
+            .getApplicationContext<Context>()
+            .getSharedPreferences("pixeldrome_player_state", Context.MODE_PRIVATE)
+            .edit().clear().commit()
         // Clean slate: wipe DataStore so the app boots to the setup screen.
         val context = ApplicationProvider.getApplicationContext<Context>()
         File(context.filesDir, "datastore").deleteRecursively()
         // the suite asserts the English arcade copy — pin it regardless of device locale
         kotlinx.coroutines.runBlocking {
-            com.pixeldrome.player.data.SettingsRepository(context).updateAppearance(language = "en")
+            com.pixeldrome.player.data.SettingsRepository(context).updateAppearance(language = lang)
         }
 
         ActivityScenario.launch(MainActivity::class.java)
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("PRESS START").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.press_start)).fetchSemanticsNodes().isNotEmpty()
         }
 
         // --- 1. wrong password: the server rejects the token, arcade error shows ---
         composeRule.onNodeWithTag("field_url").performTextInput(baseUrl())
         composeRule.onNodeWithTag("field_username").performTextInput(DEMO_USER)
         composeRule.onNodeWithTag("field_password").performTextInput("wrong-password")
-        composeRule.onNodeWithText("PRESS START").performClick()
+        composeRule.onNodeWithText(str(R.string.press_start)).performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("WRONG USERNAME OR PASSWORD.", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
@@ -260,9 +313,9 @@ class SetupJourneyE2eTest {
         // --- 2. fix password: login succeeds, library loads albums ---
         composeRule.onNodeWithTag("field_password").performTextClearance()
         composeRule.onNodeWithTag("field_password").performTextInput(DEMO_PASSWORD)
-        composeRule.onNodeWithText("PRESS START").performClick()
+        composeRule.onNodeWithText(str(R.string.press_start)).performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         assertShown("Pixel Album One")
 
@@ -298,7 +351,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("PIXEL ALBUM ONE").fetchSemanticsNodes().isNotEmpty()
         }
-        assertShown("Pixel Track One")
+        assertVisible("Pixel Track One")
 
         // --- 3b. favorites: star / unstar track + star album ---
         composeRule.onNodeWithTag("like_tr-1").assertIsNotSelected().performClick()
@@ -319,7 +372,7 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithTag("like_tr-2").performClick() // stays liked -> LIKED screen later
 
         // --- 4. play all: playback starts on the album screen, mini bar appears ---
-        composeRule.onNodeWithText("▶ PLAY ALL").performClick()
+        composeRule.onNodeWithText(str(R.string.play_all)).performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             PlayerRepository.state.value.trackId == "tr-1"
         }
@@ -336,10 +389,10 @@ class SetupJourneyE2eTest {
         // --- 5. tap the mini now-playing bar -> now-playing screen ---
         composeRule.onNodeWithTag("now_playing_bar").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("ONE PIXEL AT A TIME", substring = true)
+            composeRule.onAllNodesWithText(str(R.string.footer), substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        assertShown("Pixel Track One")
+        assertVisible("Pixel Track One")
 
         // --- 5b. shuffle & repeat toggles ---
         composeRule.onNodeWithTag("btn_shuffle").assertIsNotSelected().performClick()
@@ -350,7 +403,7 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             PlayerRepository.state.value.repeatMode == com.pixeldrome.player.playback.RepeatMode.ONE
         }
-        assertShown("RPT1")
+        assertShown(str(R.string.rpt1))
 
         // --- 5c. track start was scrobbled to the server ---
         composeRule.waitUntil(TIMEOUT_MS) { scrobbleRequests.get() >= 1 }
@@ -360,13 +413,13 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             com.pixeldrome.player.playback.SleepTimer.minutes.value == 15
         }
-        assertShown("Zz 15")
+        assertShown(strf(R.string.sleep_min, 15))
         composeRule.onNodeWithTag("btn_sleep").performClick() // 15 -> 30
         composeRule.onNodeWithTag("btn_sleep").performClick() // 30 -> 60
         composeRule.waitUntil(TIMEOUT_MS) {
             com.pixeldrome.player.playback.SleepTimer.minutes.value == 60
         }
-        assertShown("Zz 60")
+        assertShown(strf(R.string.sleep_min, 60))
         composeRule.onNodeWithTag("btn_sleep").performClick() // 60 -> OFF
         composeRule.waitUntil(TIMEOUT_MS) {
             com.pixeldrome.player.playback.SleepTimer.minutes.value == null
@@ -383,19 +436,19 @@ class SetupJourneyE2eTest {
         }
 
         // --- 6. back to library, search the archive ---
-        composeRule.onNodeWithText("← BACK").performClick() // player -> album
+        composeRule.onNodeWithText(str(R.string.back)).performClick() // player -> album
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("PLAY ALL", substring = true)
+            composeRule.onAllNodesWithText(str(R.string.play_all))
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("← BACK").performClick() // album -> library
+        composeRule.onNodeWithText(str(R.string.back)).performClick() // album -> library
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("SEARCH").performClick()
+        composeRule.onNodeWithText(str(R.string.search)).performClick()
         composeRule.onNodeWithTag("field_search").performTextInput("Pixel")
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("ALBUMS").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.albums_hdr)).fetchSemanticsNodes().isNotEmpty()
         }
         assertShown("Pixel Album One")
 
@@ -408,11 +461,11 @@ class SetupJourneyE2eTest {
         // --- 8. queue (UP NEXT): reorder, remove, auto-advance, clear ---
         composeRule.onNodeWithTag("now_playing_bar").performClick() // search -> player
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("ONE PIXEL AT A TIME", substring = true)
+            composeRule.onAllNodesWithText(str(R.string.footer), substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("btn_queue").performClick()
-        assertShown("UP NEXT")
+        assertShown(str(R.string.up_next))
         composeRule.waitUntil(TIMEOUT_MS) {
             PlayerRepository.state.value.queue.map { it.id } == listOf("tr-1", "tr-2")
         }
@@ -440,27 +493,27 @@ class SetupJourneyE2eTest {
             PlayerRepository.state.value.trackId == "tr-1" &&
                 !PlayerRepository.state.value.isPlaying
         }
-        assertShown("Pixel Track One") // restored into the queue, paused
+        assertVisible("Pixel Track One") // restored into the queue, paused
 
         // --- 8b. save the queue as a playlist ---
         composeRule.onNodeWithTag("btn_save_queue").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
-            fakePlaylists.any { it.name.startsWith("QUEUE") }
+            fakePlaylists.any { it.name.startsWith(str(R.string.queue)) }
         }
-        assertShown("SAVED TO PLAYLISTS!")
+        assertShown(str(R.string.saved_playlists))
 
         // clear the queue -> empty state
-        composeRule.onNodeWithText("CLEAR QUEUE").performClick()
+        composeRule.onNodeWithText(str(R.string.clear_queue)).performClick()
         composeRule.waitUntil(TIMEOUT_MS) { PlayerRepository.state.value.queue.isEmpty() }
-        assertShown("QUEUE EMPTY — GO PLAY SOMETHING")
+        assertShown(str(R.string.queue_empty))
 
         // --- 10. M2: artists index -> artist page -> album ---
         repeat(3) {
-            composeRule.onNodeWithText("← BACK").performClick() // queue->player->search->library
+            composeRule.onNodeWithText(str(R.string.back)).performClick() // queue->player->search->library
             composeRule.waitForIdle()
         }
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_artists").performScrollTo().performClick()
         waitTag("hdr_artists")
@@ -469,15 +522,15 @@ class SetupJourneyE2eTest {
         waitTag("hdr_artist")
         assertShown("Pixel Album One")
         composeRule.onNodeWithText("Pixel Album One").performClick()
-        assertShown("PLAY ALL", substring = true)
+        assertShown(str(R.string.play_all))
 
         // --- 11. M2: genres -> genre albums ---
         repeat(3) {
-            composeRule.onNodeWithText("← BACK").performClick() // album->artist->artists->library
+            composeRule.onNodeWithText(str(R.string.back)).performClick() // album->artist->artists->library
             composeRule.waitForIdle()
         }
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_genres").performScrollTo().performClick()
         waitTag("hdr_genres")
@@ -488,11 +541,11 @@ class SetupJourneyE2eTest {
 
         // --- 12. M2: years -> decade albums ---
         repeat(2) {
-            composeRule.onNodeWithText("← BACK").performClick() // grid->genres->library
+            composeRule.onNodeWithText(str(R.string.back)).performClick() // grid->genres->library
             composeRule.waitForIdle()
         }
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_years").performScrollTo().performClick()
         waitTag("hdr_years")
@@ -503,29 +556,29 @@ class SetupJourneyE2eTest {
 
         // --- 13. M3: playlists — create a playlist ---
         repeat(2) {
-            composeRule.onNodeWithText("← BACK").performClick() // grid->years->library
+            composeRule.onNodeWithText(str(R.string.back)).performClick() // grid->years->library
             composeRule.waitForIdle()
         }
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_playlists").performScrollTo().performClick()
         waitTag("hdr_playlists")
         assertShown("PIXEL MIX")
         composeRule.onNodeWithTag("btn_new_playlist").performClick()
         composeRule.onNodeWithTag("dialog_create").performTextInput("E2E MIX")
-        composeRule.onNodeWithText("CREATE").performClick()
+        composeRule.onNodeWithText(str(R.string.create)).performClick()
         composeRule.waitUntil(TIMEOUT_MS) { fakePlaylists.any { it.name == "E2E MIX" } }
         assertShown("E2E MIX")
 
         // --- 14. M3: add album tracks via the picker ---
         val e2eId = fakePlaylists.first { it.name == "E2E MIX" }.id
-        composeRule.onNodeWithText("← BACK").performClick() // playlists -> library
+        composeRule.onNodeWithText(str(R.string.back)).performClick() // playlists -> library
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Pixel Album One").performClick()
-        assertShown("PLAY ALL", substring = true)
+        assertShown(str(R.string.play_all))
         composeRule.onNodeWithTag("btn_add_list").performScrollTo().performClick()
         composeRule.onNodeWithTag("picker_$e2eId").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
@@ -533,15 +586,15 @@ class SetupJourneyE2eTest {
         }
 
         // --- 15. M3: playlist detail — remove, rename, delete ---
-        composeRule.onNodeWithText("← BACK").performClick() // album -> library
+        composeRule.onNodeWithText(str(R.string.back)).performClick() // album -> library
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_playlists").performScrollTo().performClick()
         waitTag("hdr_playlists")
         composeRule.onNodeWithText("E2E MIX").performClick()
         waitTag("hdr_playlist")
-        assertShown("Pixel Track Two")
+        assertVisible("Pixel Track Two")
 
         // --- 15b. M6: download the whole playlist for offline play ---
         composeRule.onNodeWithTag("btn_save_offline_pl").performScrollTo().performClick()
@@ -549,7 +602,7 @@ class SetupJourneyE2eTest {
             com.pixeldrome.player.data.offline.OfflineStore.isDownloaded("tr-1") &&
                 com.pixeldrome.player.data.offline.OfflineStore.isDownloaded("tr-2")
         }
-        assertShown("SAVED ✓")
+        assertShown(str(R.string.saved))
 
         composeRule.onNodeWithTag("pl_rm_2").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
@@ -558,7 +611,7 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithTag("btn_rename").performClick()
         composeRule.onNodeWithTag("dialog_rename").performTextClearance()
         composeRule.onNodeWithTag("dialog_rename").performTextInput("E2E MIX 2")
-        composeRule.onNodeWithText("SAVE").performClick()
+        composeRule.onNodeWithText(str(R.string.save_btn)).performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             fakePlaylists.firstOrNull { it.id == e2eId }?.name == "E2E MIX 2"
         }
@@ -567,16 +620,16 @@ class SetupJourneyE2eTest {
         waitTag("hdr_playlists") // delete navigates back to the list
 
         // --- 16. M5: settings — ping + bitrate cap ---
-        composeRule.onNodeWithText("← BACK").performClick() // playlists -> library
+        composeRule.onNodeWithText(str(R.string.back)).performClick() // playlists -> library
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_settings").performScrollTo().performClick()
         waitTag("hdr_settings")
         assertShown("localhost", substring = true) // server URL on screen
         composeRule.onNodeWithTag("btn_ping").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("PING:", substring = true)
+            composeRule.onAllNodesWithText(strf(R.string.ping_ms, "@").substringBefore("@"), substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("br_128").assertIsNotSelected().performScrollTo().performClick()
@@ -588,12 +641,12 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithTag("br_128").assertIsSelected()
 
         // --- 16b. appearance toggles ---
-        assertShown("SCANLINES: ON")
+        assertShown(strf(R.string.scanlines, str(R.string.on)))
         composeRule.onNodeWithTag("tgl_scanlines").performScrollTo().performClick()
-        assertShown("SCANLINES: OFF")
-        assertShown("SOUNDS: ON")
+        assertShown(strf(R.string.scanlines, str(R.string.off)))
+        assertShown(strf(R.string.sounds, str(R.string.on)))
         composeRule.onNodeWithTag("tgl_sounds").performScrollTo().performClick()
-        assertShown("SOUNDS: OFF")
+        assertShown(strf(R.string.sounds, str(R.string.off)))
         composeRule.waitUntil(TIMEOUT_MS) {
             !com.pixeldrome.player.playback.UiSounds.enabled
         }
@@ -602,26 +655,29 @@ class SetupJourneyE2eTest {
             com.pixeldrome.player.playback.UiSounds.enabled
         }
 
-        // --- 16c. M7: language switch round-trip (EN <-> 中文) ---
-        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick() // en -> zh
-        assertShown("设置") // settings header in Chinese
-        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick() // zh -> auto
-        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick() // auto -> en
-        assertShown("SETTINGS")
+        // --- 16c. language switch round-trip (direction flips across the two runs) ---
+        val otherLang = if (lang == "zh") "en" else "zh"
+        val currentHeader = str(R.string.nav_settings)
+        val otherHeader = str(R.string.nav_settings, otherLang)
+        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick()
+        assertShown(otherHeader)
+        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick() // -> auto
+        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick() // -> back to lang
+        assertShown(currentHeader)
 
         // --- 17. logout lands on the setup screen ---
         composeRule.onNodeWithTag("btn_logout").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("PRESS START").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.press_start)).fetchSemanticsNodes().isNotEmpty()
         }
 
         // --- 18. M5: multi-server — second profile, switch, delete ---
         composeRule.onNodeWithTag("field_url").performTextInput(baseUrl())
         composeRule.onNodeWithTag("field_username").performTextInput(USER2)
         composeRule.onNodeWithTag("field_password").performTextInput(USER2_PASSWORD)
-        composeRule.onNodeWithText("PRESS START").performClick()
+        composeRule.onNodeWithText(str(R.string.press_start)).performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_settings").performScrollTo().performClick()
         waitTag("hdr_settings")
@@ -631,7 +687,7 @@ class SetupJourneyE2eTest {
         // switch back to the first server -> lands on a fresh library
         composeRule.onNodeWithTag("use_demo").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
 
         // delete the second profile from the settings list
@@ -645,22 +701,22 @@ class SetupJourneyE2eTest {
         }
 
         // --- 19. M6: offline — save an album, then play with streams blocked ---
-        composeRule.onNodeWithText("← BACK").performClick() // settings -> library
+        composeRule.onNodeWithText(str(R.string.back)).performClick() // settings -> library
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Pixel Album One").performClick()
-        assertShown("PLAY ALL", substring = true)
+        assertShown(str(R.string.play_all))
         composeRule.onNodeWithTag("btn_save_offline").performScrollTo().performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             com.pixeldrome.player.data.offline.OfflineStore.isDownloaded("tr-1") &&
                 com.pixeldrome.player.data.offline.OfflineStore.isDownloaded("tr-2")
         }
-        assertShown("SAVED ✓")
+        assertShown(str(R.string.saved))
 
         // streaming is now impossible — playback must come from local files
         blockStreams.set(true)
-        composeRule.onNodeWithText("▶ PLAY ALL").performClick()
+        composeRule.onNodeWithText(str(R.string.play_all)).performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             val s = PlayerRepository.state.value
             s.trackId == "tr-1" && s.isPlaying
@@ -684,9 +740,9 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) { PlayerRepository.state.value.isPlaying }
 
         // offline library lists the downloaded tracks
-        composeRule.onNodeWithText("← BACK").performClick() // album -> library
+        composeRule.onNodeWithText(str(R.string.back)).performClick() // album -> library
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_offline").performScrollTo().performClick()
         waitTag("hdr_offline")
@@ -698,13 +754,13 @@ class SetupJourneyE2eTest {
         }
 
         // --- 22. v1.1: LIKED songs — heart a track, list it, play all, unlike ---
-        composeRule.onNodeWithText("← BACK").performClick() // offline -> library
+        composeRule.onNodeWithText(str(R.string.back)).performClick() // offline -> library
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_liked").performScrollTo().performClick()
         waitTag("hdr_liked")
-        assertShown("Pixel Track Two") // liked in step 3b
+        assertVisible("Pixel Track Two") // liked in step 3b
         // playing from LIKED works even with streams blocked (offline files win)
         composeRule.onNodeWithTag("btn_play_all_liked").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
@@ -717,7 +773,7 @@ class SetupJourneyE2eTest {
             composeRule.onAllNodesWithText("Chip Masters · Pixel Album One")
                 .fetchSemanticsNodes().isEmpty()
         }
-        assertShown("NO LIKES YET — TAP SOME HEARTS")
+        assertShown(str(R.string.no_likes))
     }
 
     // --- helpers ---
@@ -733,6 +789,16 @@ class SetupJourneyE2eTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText(text, substring = substring).assertIsDisplayed()
+    }
+
+    /**
+     * Waits for text to exist anywhere — for track titles, which the mini
+     * now-playing bar legitimately duplicates on some screens.
+     */
+    private fun assertVisible(text: String) {
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     /** Waits until a screen is identified by its header tag. */

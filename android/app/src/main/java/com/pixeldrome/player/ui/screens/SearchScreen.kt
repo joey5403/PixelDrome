@@ -261,7 +261,7 @@ private fun SearchResults(
         }
 
         if (albums.isNotEmpty()) {
-            item { PixelSectionHeader("ALBUMS", Modifier.padding(horizontal = 16.dp)) }
+            item { PixelSectionHeader(stringResource(R.string.albums_hdr), Modifier.padding(horizontal = 16.dp)) }
             items(albums, key = { "album-${it.id}" }) { album ->
                 ResultRow(
                     title = album.name ?: "UNTITLED",

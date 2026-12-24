@@ -85,7 +85,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ⛔ won't do
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
-| | CI (GitHub Actions) | 📋 | quality track |
+| | Local CI script (`scripts/ci.sh`) | ✅ | quality track — GitHub Actions explicitly out (local-only per decision) |
 
 ---
 
@@ -127,7 +127,7 @@ Home-screen widget ✅ · EN/简中 i18n with switcher ✅ · adaptive grids ✅
 wide-screen centering ✅ · two-pane detail (pending) · Android Auto (deferred).
 
 **Remaining** (all scheduled in v1.2): Android Auto (needs a car/DHU to verify),
-two-pane tablet detail, playlist drag reorder, search history, CI.
+two-pane tablet detail, playlist drag reorder, search history.
 
 ---
 
@@ -173,7 +173,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.0.0** | widget · i18n · offline · settings | ✅ released 2026-12-24 |
 | **v1.0.1** | playlist `entry` parsing fix | ✅ released 2026-12-24 |
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover | **ready to release** — scope below all ✅ |
-| **v1.2** | playlist drag reorder · tablet two-pane · search history · **Android Auto** · CI | planned |
+| **v1.2** | playlist drag reorder · tablet two-pane · search history · **Android Auto** | planned |
 
 ### v1.1 scope ("The Like Release") — all landed
 

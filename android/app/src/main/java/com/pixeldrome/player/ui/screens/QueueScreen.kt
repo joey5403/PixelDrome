@@ -239,8 +239,8 @@ class QueueViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val settings = settingsRepository.settings.first() ?: return@launch
             val repo = SubsonicRepository(settings)
-            val name = "QUEUE " + java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
-                .format(java.util.Date())
+            val name = getApplication<PixelDromeApp>().getString(R.string.queue) + " " +
+                java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US).format(java.util.Date())
             repo.createPlaylist(name, ids)
                 .onSuccess { savedMessage = "SAVED TO PLAYLISTS!" }
                 .onFailure { savedMessage = "SAVE FAILED" }
