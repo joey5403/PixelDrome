@@ -100,7 +100,9 @@ and the pixel visualizer.
 
 ### PixelVisualizer
 FFT bars drawn as stacked 4×4 px blocks, `PixelCyan` body with `PixelAmber` peak block.
-Levels snap to discrete steps (16 steps max) — the stutter is the point.
+Levels snap to discrete steps (16 steps max) — the stutter is the point. The
+spectrum is the playing FILE's own (precomputed per track, classic style): it
+animates regardless of volume and needs no audio-capture permission.
 
 ### Tabs
 Bottom bar with 4 destinations (Library / Albums / Playlists / Settings). Icons are pixel

@@ -40,17 +40,23 @@ main-thread starvation (input lag of minutes) and blank covers. Fixed by pinning
 the salt/token pair per repository session (token auth doesn't need per-request
 salts for URL building; the Retrofit interceptor still uses fresh ones for API calls).
 
+## Silent by policy
+
+Tests pin the media volume to 0 for the whole run (`@Before`) and restore the
+original afterwards. Nothing in the suite may make noise — the visualizer is
+**file-based** (it precomputes the bar map by decoding the audio file), so it
+never needs audible output.
+
 ## Visualizer testing
 
-The FFT visualizer uses `android.media.audiofx.Visualizer` on the playback
-audio session. Two gotchas found the hard way:
+The pixel visualizer shows the playing file's own spectrum, computed once per
+track by `TrackAnalyzer` (MediaExtractor/MediaCodec decode → FFT → 16-band bar
+frames at 10fps, cached to disk). This is the classic Winamp-style approach:
 
-1. It needs the `RECORD_AUDIO` runtime permission (tests grant it via
-   `GrantPermissionRule`); the app requests it on first player-screen entry.
-2. It captures the **post-volume** mix — if the device media volume is 0 the
-   FFT is all zeros. Raise it before e2e:
-   `adb shell cmd media_session volume --stream 3 --set 12`
+- zero permissions (the old `android.media.audiofx.Visualizer` route needed
+  `RECORD_AUDIO` and went flat at volume 0)
+- bars follow playback position, so seeks/loops stay in sync for free
+- first play of a track downloads it once more for analysis (acceptable on LAN;
+  a shared playback cache will remove this when offline support lands)
 
-Also note Media3's `AudioProcessingPipeline` skips queueInput for passthrough
-processors (tried `BaseAudioProcessor` first — it gets configured but never
-fed), which is why the Visualizer approach is used instead.
+e2e asserts `Spectrum.bands` becomes non-zero after playback starts.

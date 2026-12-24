@@ -54,18 +54,13 @@ import com.pixeldrome.player.ui.theme.PixelSurface
 import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
 import com.pixeldrome.player.ui.theme.PixelText
 import com.pixeldrome.player.ui.theme.PixelTextDim
-import android.Manifest
 import android.app.Application
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.window.Dialog
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -78,18 +73,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
     val state by PlayerRepository.state.collectAsState()
     val sleepMinutes by SleepTimer.minutes.collectAsState()
     val lyricsViewModel: LyricsViewModel = viewModel()
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted -> if (granted) com.pixeldrome.player.playback.Spectrum.onPermissionGranted() }
 
     LaunchedEffect(Unit) {
         PlayerRepository.connect(context.applicationContext)
-        // The visualizer needs RECORD_AUDIO for on-device FFT; ask politely.
-        val granted = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.RECORD_AUDIO,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     Column(

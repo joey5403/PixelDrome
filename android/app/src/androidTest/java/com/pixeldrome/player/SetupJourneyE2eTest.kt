@@ -58,9 +58,6 @@ class SetupJourneyE2eTest {
     @get:Rule
     val composeRule = createEmptyComposeRule()
 
-    @get:Rule
-    val permissionRule: androidx.test.rule.GrantPermissionRule =
-        androidx.test.rule.GrantPermissionRule.grant(android.Manifest.permission.RECORD_AUDIO)
 
     private lateinit var server: MockWebServer
     private val scrobbleRequests = java.util.concurrent.atomic.AtomicInteger(0)
@@ -81,13 +78,11 @@ class SetupJourneyE2eTest {
 
     @Before
     fun startFakeNavidrome() {
-        // The FFT visualizer captures the post-volume mix — make the test
-        // self-sufficient by ensuring audible playback.
-        val audio = androidx.test.core.app.ApplicationProvider
-            .getApplicationContext<Context>()
-            .getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-        val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
-        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, (max * 3) / 4, 0)
+        // ABSOLUTE SILENCE during tests: playback is exercised, but the device
+        // media stream is pinned to 0 for the whole run (the visualizer is
+        // file-based and never needs audible output). Original volume restored
+        // afterwards.
+        muteMediaForSilentTesting()
 
         fakePlaylists.clear()
         fakePlaylists.add(FakeList("pl-1", "PIXEL MIX", mutableListOf("tr-1", "tr-2")))
@@ -181,6 +176,23 @@ class SetupJourneyE2eTest {
     @After
     fun stopFakeNavidrome() {
         server.shutdown()
+        restoreMediaVolume()
+    }
+
+    private var originalMediaVolume = -1
+
+    private fun muteMediaForSilentTesting() {
+        val audio = ApplicationProvider.getApplicationContext<Context>()
+            .getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        originalMediaVolume = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 0, 0)
+    }
+
+    private fun restoreMediaVolume() {
+        if (originalMediaVolume < 0) return
+        val audio = ApplicationProvider.getApplicationContext<Context>()
+            .getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, originalMediaVolume, 0)
     }
 
     @Test
@@ -272,7 +284,8 @@ class SetupJourneyE2eTest {
         assertEquals("Pixel Track One", state.title)
         assertEquals("Chip Masters", state.artist)
 
-        // --- 4b. the visualizer gets real FFT data from the audio tap ---
+        // --- 4b. the visualizer shows the track's own precomputed spectrum
+        // (file-based analysis — works silently, no audio permission) ---
         composeRule.waitUntil(TIMEOUT_MS) {
             com.pixeldrome.player.playback.Spectrum.bands.value.any { it > 0 }
         }

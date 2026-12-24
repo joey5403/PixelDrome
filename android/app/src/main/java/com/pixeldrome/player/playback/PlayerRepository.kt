@@ -133,6 +133,7 @@ object PlayerRepository {
             controller?.release()
             controller = null
             _state.update { PlayerUiState() }
+            Spectrum.reset()
         }
     }
 
@@ -321,9 +322,14 @@ object PlayerRepository {
             persistState(force = true)
             // Only report actual playback (a restored paused session is not a play)
             if (player.playWhenReady) onTrackStarted?.invoke(currentTrackId)
+            // Precompute the visualizer bars from the audio file (classic style)
+            item?.localConfiguration?.uri?.toString()?.let { streamUrl ->
+                Spectrum.loadFor(currentTrackId, streamUrl)
+            }
         } else {
             persistState()
         }
+        Spectrum.update(_state.value.positionMs)
     }
 
     /** Position ticks on a coarse cadence — pixel UIs snap anyway. */

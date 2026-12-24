@@ -121,7 +121,7 @@ Media3 后台播放；三层测试体系（单元 / 真机 e2e / demo 服务器�
 
 | 功能 | 依赖 API / 技术 | 规模 | 验收标准 |
 |---|---|---|---|
-| 真实 FFT 可视化 | android.media.audiofx.Visualizer | ✅ | 已完成：音频会话 FFT → 16 级像素条，e2e 验证（需 RECORD_AUDIO + 媒体音量>0） |
+| 真实 FFT 可视化 | 文件分析（解码→FFT→条形图缓存） | ✅ | 已完成：分析播放文件本身（零权限、静音可跳），e2e 验证 |
 | 封面 Bayer 4×4 抖动 | 图像处理（Coil transformation） | M | 照片类封面像素化；纯色/像素封面不受损 |
 | 歌词 | `getLyricsBySongId`（OpenSubsonic）/ `getLyrics` | ✅ | 已完成：播放页 LYRICS 弹窗（getLyrics），e2e 验证（OpenSubsonic 结构化歌词待升级） |
 | 8-bit UI 音效 | SoundPool + OGG 素材 | S | 切页/收藏/报错音效；设置可关；默认开 |
