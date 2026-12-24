@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -81,9 +82,11 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
         PlayerRepository.connect(context.applicationContext)
     }
 
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
         Modifier
-            .fillMaxSize()
+            .widthIn(max = com.pixeldrome.player.ui.MAX_CONTENT_WIDTH_DP.dp)
+            .fillMaxWidth()
             .background(PixelBg)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -266,6 +269,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             color = PixelOutline,
             textAlign = TextAlign.Center,
         )
+    }
     }
 }
 

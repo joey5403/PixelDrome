@@ -40,7 +40,11 @@ fun AlbumGrid(
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Fixed(
+            com.pixeldrome.player.ui.albumGridColumns(
+                androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp,
+            )
+        ),
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
