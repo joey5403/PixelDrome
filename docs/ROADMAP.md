@@ -37,7 +37,7 @@ offline control and privacy.
 
 ## 2. Feature map
 
-Status: ✅ done · 🔨 in progress · 📋 planned · ⛔ won't do
+Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 parked (unplanned) · ⛔ won't do
 
 | Domain | Feature | Status | Milestone |
 |---|---|---|---|
@@ -61,9 +61,10 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ⛔ won't do
 | **Search** | Live search (debounced, 3 groups) | ✅ | M0 |
 | | Play from results | ✅ | M0 |
 | | Artist results open artist pages | ✅ | M2 |
+| | Search history (remember, re-run, clear) | ✅ | v1.2 |
 | **Playlists** | List / detail / playback | ✅ | M3 |
 | | Create / rename / delete | ✅ | M3 |
-| | Add/remove tracks, drag reorder | ✅ | M3 (drag polish pending) |
+| | Add/remove tracks, drag reorder | ✅ | M3 (drag landed in v1.2) |
 | | "Add to playlist" entry points | ✅ | M3 |
 | **Listening** | Pixel fonts incl. CJK (merged typeface) | ✅ | M0 |
 | | Multilingual track info | ✅ | bonus |
@@ -80,10 +81,11 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ⛔ won't do
 | **Offline** | Album & playlist download + offline list | ✅ | M6 |
 | **Platform** | Home-screen widget | ✅ | M7 |
 | | EN / 简中 i18n with switcher | ✅ | M7 |
-| | Adaptive grids + wide-screen centering | ◐ | M7 (two-pane pending) |
-| **Local** | Device music playback (MediaStore) | 💤 | unplanned — see §7 |
-| | Dynamic color from system theme (optional mode) | 📋 | v1.2 |
+| | Adaptive grids + wide-screen centering | ✅ | M7 |
+| | Tablet two-pane album detail | ✅ | v1.2 |
+| | Dynamic color from system theme (optional mode) | ✅ | v1.2 |
 | | Android Auto | 💤 | unplanned — see §7 |
+| **Local** | Device music playback (MediaStore) | 💤 | unplanned — see §7 |
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
@@ -108,7 +110,7 @@ Artists index + artist pages · genres · years · search results navigate to ar
 
 ### ✅ M3 — Playlists
 Full CRUD with pixel dialogs · add-to-playlist picker · queue "SAVE" ·
-remove tracks (drag reorder polish pending).
+remove tracks · drag reorder (v1.2).
 
 ### ✅ M4 — Deep listening
 Real FFT pixel visualizer (precomputed from the audio file — zero permissions) ·
@@ -124,12 +126,13 @@ credentials** (e2e asserts no plaintext at rest).
 One-tap album/playlist download · offline-first playback (e2e proves playback
 with all streams failing) · offline track markers · OFFLINE screen.
 
-### ◐ M7 — Platform expansion
+### ✅ M7 — Platform expansion
 Home-screen widget ✅ · EN/简中 i18n with switcher ✅ · adaptive grids ✅ ·
-wide-screen centering ✅ · two-pane detail (pending) · Android Auto (deferred).
+wide-screen centering ✅ · two-pane detail (v1.2) ✅ · Android Auto (unplanned).
 
-**Remaining** (scheduled in v1.2): two-pane tablet detail, playlist drag reorder,
-search history, dynamic color. Unplanned items live in their own section below.
+**Remaining**: nothing — v1.2 shipped the last M7 items (two-pane, drag reorder,
+search history, dynamic color) and is released. Next planning round: v1.3.
+Unplanned items live in their own section below.
 
 ---
 
@@ -138,12 +141,12 @@ search history, dynamic color. Unplanned items live in their own section below.
 **Test pyramid** (built and in use):
 1. **Unit (JVM, seconds)**: token auth, JSON parsing, URL building, layout math
 2. **Device e2e (`connectedDebugAndroidTest`, minutes)**: fake Navidrome with
-   real token validation + real WAV streaming — full user journey (23 sections — run in both EN and 简中)
+   real token validation + real WAV streaming — full user journey (36 steps — run in both EN and 简中)
 3. **Demo-server manual pass** (`scripts/e2e/` + screenshots): before releases
 
 **Definition of Done**:
 - [ ] code + pixel design review (`docs/DESIGN.md`)
-- [ ] tests green (`./gradlew testDebugUnitTest connectedDebugAndroidTest`)
+- [ ] tests green (`./scripts/ci.sh --device` — unit + lint + bilingual device e2e)
 - [ ] verified against `demo.navidrome.org` on a real device
 - [ ] **layout verified at both sw384dp and sw480dp** (see below)
 - [ ] docs updated, commit explains the *why*
@@ -166,10 +169,25 @@ protocol before writing mocks, or tests validate your own wrong assumptions.
 | Item | Trigger | Note |
 |---|---|---|
 | ~~Silent `runCatching` swallowing errors~~ | ✅ done (v1.1 `apiRun`) | empty-playlist bug post-mortem |
-| Playlist drag reorder | polish | move up/down works today |
-| Two-pane tablet detail | polish | width ≥ 840dp |
+| ~~Playlist drag reorder~~ | ✅ done (v1.2) | ▲▼ before, drag since v1.2 |
+| ~~Two-pane tablet detail~~ | ✅ done (v1.2) | two panes at ≥ 600dp (840dp is the content-width cap) |
+| Hand-rolled DI (AppContainer) | parked | enough for now; consider Hilt if config complexity grows |
 | CJK display fonts for headers | i18n polish | body font merged; headers fall back for CJK |
 | Playback cache shared with analyzer | M6+ | removes the analyzer's extra download |
+
+**Known bugs**:
+- ~~🔧 **Mini-bar play/pause icon inverted** (v1.2.0)~~ — ✅ fixed: the mini bar showed
+  ▶ while playing and ❚❚ while paused (condition swapped in `PixelComponents.kt`);
+  the widget (`PlayerWidget.kt`) was always correct. Regression asserted in e2e step 4.
+
+**Known external risks**:
+- demo server `search3` latency ~14s (large library) — timeout & loading states handled,
+  no product impact
+- Subsonic ecosystem fragmentation: **Navidrome + OpenSubsonic** first, legacy Subsonic
+  tolerated (lenient JSON parsing in place); adopt OpenSubsonic extension fields lazily
+- Device quirks with synthetic-touch testing (documented in `scripts/e2e/README.md`);
+  e2e needs portrait — disable auto-rotate first, a landscape device flips into the
+  two-pane layout and breaks the journeys' assertions
 
 ---
 
@@ -180,7 +198,8 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 
 | Version | Content | Status |
 |---|---|---|
-| **v0.1–v0.3** | M1–M4 milestones | ✅ landed |
+| **v0.1–v0.3** | M1–M4 milestones | ✅ landed (pre-1.0 iterations) |
+| **v0.5 β** | M6 + CI + performance (baseline profile) | → superseded by v1.0.0 |
 | **v1.0.0** | widget · i18n · offline · settings | ✅ released 2026-12-24 |
 | **v1.0.1** | playlist `entry` parsing fix | ✅ released 2026-12-24 |
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |

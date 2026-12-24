@@ -58,7 +58,7 @@ gradle wrapper --gradle-version 8.10.2   # 首次：生成 wrapper
 
 ```bash
 ./gradlew :app:testDebugUnitTest          # JVM 单元测试
-./gradlew connectedDebugAndroidTest       # 真机 e2e（21 段旅程）
+./gradlew connectedDebugAndroidTest       # 真机 e2e（36 步旅程）
 ```
 
 e2e 套件跑在进程内的假 Navidrome 上（真实 token 校验、真实 WAV 流），
