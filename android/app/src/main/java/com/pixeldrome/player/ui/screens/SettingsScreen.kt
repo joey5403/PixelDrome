@@ -33,6 +33,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.data.Appearance
+import com.pixeldrome.player.data.ServerProfile
 import com.pixeldrome.player.data.ServerSettings
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.playback.PlayerRepository
@@ -70,12 +71,29 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var appearance: Appearance by mutableStateOf(Appearance())
         private set
+    var profiles: List<ServerProfile> by mutableStateOf(emptyList())
+        private set
 
     init {
         load()
         viewModelScope.launch {
             settingsRepository.appearance.collect { appearance = it }
         }
+        viewModelScope.launch {
+            settingsRepository.profiles.collect { profiles = it }
+        }
+    }
+
+    fun useProfile(id: String, onSwitched: () -> Unit) {
+        viewModelScope.launch {
+            settingsRepository.activateProfile(id)
+            load()
+            onSwitched()
+        }
+    }
+
+    fun deleteProfile(id: String) {
+        viewModelScope.launch { settingsRepository.deleteProfile(id) }
     }
 
     fun toggleScanlines() {
@@ -149,6 +167,7 @@ private val bitrateOptions = listOf(
 fun SettingsScreen(
     onBack: () -> Unit,
     onLogout: () -> Unit,
+    onSwitch: () -> Unit,
     onNowPlayingClick: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
@@ -190,6 +209,49 @@ fun SettingsScreen(
                             color = if (state.pingText == null) PixelTextDim else PixelLime,
                             modifier = Modifier.testTag("ping_result"),
                         )
+                    }
+
+                    if (viewModel.profiles.size > 1) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = "SAVED SERVERS",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PixelTextDim,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        viewModel.profiles.forEach { profile ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = profile.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (profile.name == "${state.settings.username}@" +
+                                        (runCatching { java.net.URI(state.settings.baseUrl).host }.getOrNull()
+                                            ?: state.settings.baseUrl)
+                                    ) PixelLime else PixelText,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                PixelTab(
+                                    text = "USE",
+                                    selected = false,
+                                    testTag = "use_${profile.username}",
+                                    onClick = { viewModel.useProfile(profile.id, onSwitch) },
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                PixelTab(
+                                    text = "✕",
+                                    selected = false,
+                                    testTag = "del_${profile.username}",
+                                    onClick = { viewModel.deleteProfile(profile.id) },
+                                )
+                            }
+                        }
                     }
 
                     Spacer(Modifier.height(16.dp))

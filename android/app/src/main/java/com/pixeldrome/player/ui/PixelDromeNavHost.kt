@@ -211,6 +211,11 @@ fun PixelDromeNavHost() {
                         popUpTo(0) { inclusive = true }
                     }
                 },
+                onSwitch = {
+                    navController.navigate(Routes.LIBRARY) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
             )
         }

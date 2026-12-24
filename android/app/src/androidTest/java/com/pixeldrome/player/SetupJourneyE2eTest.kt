@@ -92,9 +92,14 @@ class SetupJourneyE2eTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val url = request.requestUrl!!
-                val authed = url.queryParameter("u") == DEMO_USER &&
+                val expectedPassword = when (url.queryParameter("u")) {
+                    DEMO_USER -> DEMO_PASSWORD
+                    USER2 -> USER2_PASSWORD
+                    else -> null
+                }
+                val authed = expectedPassword != null &&
                     url.queryParameter("s")?.let { salt ->
-                        url.queryParameter("t") == md5(DEMO_PASSWORD + salt)
+                        url.queryParameter("t") == md5(expectedPassword + salt)
                     } == true
 
                 val path = request.path.orEmpty()
@@ -565,6 +570,35 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("PRESS START").fetchSemanticsNodes().isNotEmpty()
         }
+
+        // --- 18. M5: multi-server — second profile, switch, delete ---
+        composeRule.onNodeWithTag("field_url").performTextInput(baseUrl())
+        composeRule.onNodeWithTag("field_username").performTextInput(USER2)
+        composeRule.onNodeWithTag("field_password").performTextInput(USER2_PASSWORD)
+        composeRule.onNodeWithText("PRESS START").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_settings").performClick()
+        waitTag("hdr_settings")
+        assertShown("demo2@localhost", substring = true) // active profile saved
+        assertShown("demo@localhost", substring = true)  // first profile remembered
+
+        // switch back to the first server -> lands on a fresh library
+        composeRule.onNodeWithTag("use_demo").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // delete the second profile from the settings list
+        composeRule.onNodeWithTag("nav_settings").performClick()
+        waitTag("hdr_settings")
+        composeRule.onNodeWithText("demo").assertExists() // active user is the first one
+        composeRule.onNodeWithTag("del_demo2").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("demo2@localhost", substring = true)
+                .fetchSemanticsNodes().isEmpty()
+        }
     }
 
     // --- helpers ---
@@ -622,6 +656,8 @@ class SetupJourneyE2eTest {
         const val TIMEOUT_MS = 15_000L
         const val DEMO_USER = "demo"
         const val DEMO_PASSWORD = "demo-secret"
+        const val USER2 = "demo2"
+        const val USER2_PASSWORD = "demo2-pass"
 
         const val PING_OK =
             """{"subsonic-response":{"status":"ok","version":"1.16.1"}}"""

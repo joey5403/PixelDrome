@@ -91,6 +91,7 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
             SubsonicRepository(settings).ping()
                 .onSuccess {
                     settingsRepository.save(settings)
+                    settingsRepository.upsertProfile(settings) // remember for quick switch
                     uiState = uiState.copy(testing = false, done = true)
                 }
                 .onFailure {

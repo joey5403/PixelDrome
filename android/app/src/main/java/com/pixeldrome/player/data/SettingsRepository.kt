@@ -4,8 +4,21 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.pixeldrome.player.data.subsonic.md5
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+
+/** A remembered server login (password stored encrypted). */
+@kotlinx.serialization.Serializable
+data class ServerProfile(
+    val id: String,
+    val name: String,
+    val baseUrl: String,
+    val username: String,
+    val encryptedPassword: String,
+    val maxBitRate: Int = 0,
+)
 
 /** Appearance toggles (scanline overlay, UI sounds). */
 data class Appearance(
@@ -41,7 +54,61 @@ class SettingsRepository(private val context: Context) {
         val MAX_BIT_RATE = stringPreferencesKey("max_bit_rate")
         val SCANLINES = stringPreferencesKey("scanlines")
         val SOUNDS = stringPreferencesKey("sounds")
+        val PROFILES = stringPreferencesKey("profiles")
     }
+
+    private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
+    /** All remembered server logins. */
+    val profiles: Flow<List<ServerProfile>> = context.settingsDataStore.data.map { prefs ->
+        runCatching {
+            json.decodeFromString(ListSerializer, prefs[Keys.PROFILES] ?: "[]")
+        }.getOrDefault(emptyList())
+    }
+
+    /** Remembers (or updates) a login as a switchable profile. */
+    suspend fun upsertProfile(settings: ServerSettings) {
+        val id = "${settings.baseUrl}|${settings.username}".md5()
+        val host = runCatching { java.net.URI(settings.baseUrl).host }.getOrNull() ?: settings.baseUrl
+        val profile = ServerProfile(
+            id = id,
+            name = "${settings.username}@$host",
+            baseUrl = settings.baseUrl,
+            username = settings.username,
+            encryptedPassword = Crypto.encrypt(settings.password),
+            maxBitRate = settings.maxBitRate,
+        )
+        context.settingsDataStore.edit { prefs ->
+            val current = decodeProfiles(prefs[Keys.PROFILES])
+            prefs[Keys.PROFILES] = json.encodeToString(
+                ListSerializer,
+                current.filterNot { it.id == id } + profile,
+            )
+        }
+    }
+
+    /** Makes a remembered profile the active connection. */
+    suspend fun activateProfile(id: String) {
+        val profile = profiles.first().firstOrNull { it.id == id } ?: return
+        save(
+            ServerSettings(
+                baseUrl = profile.baseUrl,
+                username = profile.username,
+                password = Crypto.decrypt(profile.encryptedPassword),
+                maxBitRate = profile.maxBitRate,
+            )
+        )
+    }
+
+    suspend fun deleteProfile(id: String) {
+        context.settingsDataStore.edit { prefs ->
+            val current = decodeProfiles(prefs[Keys.PROFILES])
+            prefs[Keys.PROFILES] = json.encodeToString(ListSerializer, current.filterNot { it.id == id })
+        }
+    }
+
+    private fun decodeProfiles(raw: String?): List<ServerProfile> =
+        runCatching { json.decodeFromString(ListSerializer, raw ?: "[]") }.getOrDefault(emptyList())
 
     val appearance: Flow<Appearance> = context.settingsDataStore.data.map { prefs ->
         Appearance(
@@ -87,7 +154,15 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    /** Clears the ACTIVE connection only — remembered profiles survive logout. */
     suspend fun clear() {
-        context.settingsDataStore.edit { it.clear() }
+        context.settingsDataStore.edit { prefs ->
+            prefs.remove(Keys.BASE_URL)
+            prefs.remove(Keys.USERNAME)
+            prefs.remove(Keys.PASSWORD)
+            prefs.remove(Keys.MAX_BIT_RATE)
+        }
     }
+
+    private val ListSerializer = kotlinx.serialization.builtins.ListSerializer(ServerProfile.serializer())
 }
