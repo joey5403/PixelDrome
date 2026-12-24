@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.playback.RepeatMode
 import com.pixeldrome.player.playback.SleepTimer
@@ -42,6 +41,7 @@ import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelProgress
+import com.pixeldrome.player.ui.components.PixelImage
 import com.pixeldrome.player.ui.components.PixelTab
 import com.pixeldrome.player.ui.components.PixelVisualizer
 import com.pixeldrome.player.ui.theme.PixelAmber
@@ -138,10 +138,9 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                     .background(PixelSurfaceAlt)
                     .border(2.dp, PixelOutline)
             ) {
-                AsyncImage(
+                PixelImage(
                     model = state.artUrl,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

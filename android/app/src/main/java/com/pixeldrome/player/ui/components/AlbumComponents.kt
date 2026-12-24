@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.pixeldrome.player.data.subsonic.Album
 import com.pixeldrome.player.ui.theme.PixelAmberDark
 import com.pixeldrome.player.ui.theme.PixelOutline
@@ -75,10 +74,9 @@ private fun AlbumCard(album: Album, coverUrl: String, onClick: () -> Unit) {
                     .background(PixelSurfaceAlt)
                     .border(2.dp, PixelOutline)
             ) {
-                AsyncImage(
+                PixelImage(
                     model = coverUrl,
                     contentDescription = album.name,
-                    contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

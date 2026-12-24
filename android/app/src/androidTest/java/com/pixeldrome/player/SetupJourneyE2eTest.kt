@@ -81,6 +81,14 @@ class SetupJourneyE2eTest {
 
     @Before
     fun startFakeNavidrome() {
+        // The FFT visualizer captures the post-volume mix — make the test
+        // self-sufficient by ensuring audible playback.
+        val audio = androidx.test.core.app.ApplicationProvider
+            .getApplicationContext<Context>()
+            .getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, (max * 3) / 4, 0)
+
         fakePlaylists.clear()
         fakePlaylists.add(FakeList("pl-1", "PIXEL MIX", mutableListOf("tr-1", "tr-2")))
         fakeNextId.set(2)

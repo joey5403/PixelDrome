@@ -37,6 +37,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelAmberDark
@@ -283,6 +286,37 @@ fun ScanlineOverlay(modifier: Modifier = Modifier) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Images                                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Cover art with the signature pixel-dither treatment applied to every load.
+ * (Coil 2 has no global transformation hook — always use this instead of a
+ * raw AsyncImage so artwork stays on-palette.)
+ */
+@Composable
+fun PixelImage(
+    model: String?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
+    val context = LocalContext.current
+    val request = remember(model) {
+        ImageRequest.Builder(context)
+            .data(model)
+            .transformations(PixelDitherTransformation())
+            .build()
+    }
+    AsyncImage(
+        model = request,
+        contentDescription = contentDescription,
+        contentScale = contentScale,
+        modifier = modifier,
+    )
+}
+
+/* ------------------------------------------------------------------ */
 /* Now-playing mini bar                                                */
 /* ------------------------------------------------------------------ */
 
@@ -313,7 +347,7 @@ fun NowPlayingBar(
                 .background(PixelSurfaceAlt)
                 .border(2.dp, PixelOutline)
         ) {
-            AsyncImage(
+            PixelImage(
                 model = state.artUrl,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),

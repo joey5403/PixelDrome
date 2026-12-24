@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.data.subsonic.Album
 import com.pixeldrome.player.data.subsonic.Artist
@@ -48,6 +47,7 @@ import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.playback.queueItems
 import com.pixeldrome.player.ui.components.NowPlayingBar
 import com.pixeldrome.player.ui.components.PixelEmptyState
+import com.pixeldrome.player.ui.components.PixelImage
 import com.pixeldrome.player.ui.components.PixelSectionHeader
 import com.pixeldrome.player.ui.components.PixelTextField
 import com.pixeldrome.player.ui.theme.PixelAmber
@@ -315,10 +315,9 @@ private fun ResultRow(
                 .background(PixelSurfaceAlt)
                 .border(2.dp, PixelOutline)
         ) {
-            AsyncImage(
+            PixelImage(
                 model = coverUrl,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
         }
