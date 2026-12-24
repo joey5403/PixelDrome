@@ -179,5 +179,5 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | ♥ LIKED screen (`getStarred2`, newest like first, play all, unlike) | ✅ |
 | Synced scrolling lyrics **inside the cover area** (tap cover to switch, position-driven) | ✅ |
 | Error visibility (`apiRun` logs swallowed failures) | ✅ |
-| Heart on widget / media notification | 🔨 |
+| Heart on widget / media notification | ✅ |
 | Playlist drag reorder · tablet two-pane · search history | 📋 |
