@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+      Media3 marks most of its API surface @UnstableApi (WARNING-level opt-in;
+      the Kotlin compiler accepts usage without markers). This is an app, not a
+      library — propagating @UnstableApi through every call site adds noise
+      without protecting anyone, so lint's error-level UnsafeOptInUsageError is
+      disabled here. If we ever ship a reusable library module, re-enable it
+      for that module.
+    -->
+    <issue id="UnsafeOptInUsageError" severity="ignore" />
+</lint>
