@@ -27,6 +27,8 @@ data class SubsonicResponse(
     val playlists: Playlists? = null,
     val playlist: Playlist? = null,
     val lyrics: Lyrics? = null,
+    val lyricsList: LyricsList? = null,
+    @SerialName("starred2") val starred2: Starred2? = null,
     val searchResult3: SearchResult3? = null,
 )
 
@@ -118,6 +120,33 @@ data class Genre(
     val value: String? = null,
     val songCount: Int? = null,
     val albumCount: Int? = null,
+)
+
+/** getStarred2 response — everything the user has liked. */
+@Serializable
+data class Starred2(
+    val song: List<Child> = emptyList(),
+    val album: List<Album> = emptyList(),
+    val artist: List<Artist> = emptyList(),
+)
+
+/** getLyricsBySongId response (OpenSubsonic structured lyrics). */
+@Serializable
+data class LyricsList(
+    @SerialName("structuredLyrics") val structured: List<StructuredLyrics> = emptyList(),
+)
+
+@Serializable
+data class StructuredLyrics(
+    val lang: String? = null,
+    val synced: Boolean = false,
+    val line: List<LyricLine> = emptyList(),
+)
+
+@Serializable
+data class LyricLine(
+    val start: Long? = null,
+    val value: String = "",
 )
 
 /** getLyrics response (legacy Subsonic shape). */

@@ -114,4 +114,7 @@
     <string name="br_128">128K</string>
     <string name="br_192">192K</string>
     <string name="br_320">320K</string>
+    <string name="liked_hdr">喜欢</string>
+    <string name="no_likes">还没有喜欢 —— 快去点红心</string>
+    <string name="play_all_liked">▶ 全部播放</string>
 </resources>

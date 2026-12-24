@@ -33,7 +33,8 @@
 |---|---|---|
 | `PixelAmber` | `#FFB454` | 主强调 —— 进度、当前 tab、"投币"光晕 |
 | `PixelCyan` | `#5CE1E6` | 次强调 —— 链接、频谱峰值、选中态 |
-| `PixelMagenta` | `#FF5C8A` | 警告、收藏、破坏性操作 |
+| `PixelMagenta` | `#FF5C8A` | 警告、破坏性操作 |
+| `PixelRed` | `#E5484D` | **喜欢 ♥** —— "love" 状态专用 |
 | `PixelLime` | `#B4F461` | 成功、正在播放指示 |
 | `PixelAmberDark` | `#7A4E12` | 琥珀阴影块（精灵式偏移投影） |
 
@@ -89,9 +90,14 @@ Press Start 2P 字形很宽 —— 标题字号要小，否则换行。正文字
 16px 高凹槽（`PixelSurfaceAlt`），内部以 8px 段填充 `PixelAmber` 块，2px 外框。
 播放头是 4px `PixelCyan` 竖条 —— 在段之间**硬跳**，绝不平滑滑动。
 
+### LikeButton / PixelHeart（红心）
+8×6 手绘像素心形精灵（绝不用字体字形）。空心 = 未喜欢（`PixelTextDim`），
+实心 = 喜欢（`PixelRed`）。点按即时切换（乐观更新）。专辑收藏保持 `*` 星标不变。
+
 ### NowPlayingCard（正在播放卡）
 256×256 大封面（照片类封面做 Bayer 4×4 有序抖动 —— 标志性效果）。
 下方：曲名/艺术家、计时器、传输按钮行、像素可视化。
+**点击封面**即可把封面区切换为滚动歌词（同步行随播放头高亮滚动），再点切回封面。
 
 ### PixelVisualizer（像素可视化）
 频谱条由 4×4 px 方块堆叠，`PixelCyan` 主体 + `PixelAmber` 峰顶块。

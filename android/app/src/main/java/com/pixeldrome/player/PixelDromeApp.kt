@@ -2,6 +2,7 @@ package com.pixeldrome.player
 
 import android.app.Application
 import android.content.Context
+import com.pixeldrome.player.data.Favourites
 import com.pixeldrome.player.data.Scrobbler
 import com.pixeldrome.player.data.SettingsRepository
 import com.pixeldrome.player.playback.PlayerRepository
@@ -13,6 +14,7 @@ import com.pixeldrome.player.playback.UiSounds
 class AppContainer(context: Context) {
     val settingsRepository: SettingsRepository = SettingsRepository(context)
     val scrobbler: Scrobbler = Scrobbler(settingsRepository)
+    val favourites: Favourites = Favourites(settingsRepository)
 }
 
 class PixelDromeApp : Application() {

@@ -33,7 +33,8 @@ Dark-first. Colors are flat fills only — **no gradients, no blur shadows, no t
 |---|---|---|
 | `PixelAmber` | `#FFB454` | primary accent — progress, active tab, "coin" glow |
 | `PixelCyan` | `#5CE1E6` | secondary — links, visualizer peak, selected state |
-| `PixelMagenta` | `#FF5C8A` | alerts, favorite/heart, destructive |
+| `PixelMagenta` | `#FF5C8A` | alerts, destructive actions |
+| `PixelRed` | `#E5484D` | **liked ♥** — the "love" state |
 | `PixelLime` | `#B4F461` | success, playing indicator |
 | `PixelAmberDark` | `#7A4E12` | amber shadow block (offset sprite shadow) |
 
@@ -94,6 +95,11 @@ menu. Playing row: `PixelSurfaceAlt` fill + `PixelLime` ▶ glyph + amber left e
 16px tall well (`PixelSurfaceAlt`) filled with `PixelAmber` blocks in 8px segments,
 2px outline. The playhead is a 4px `PixelCyan` column — it "snaps" between segments
 with a hard jump, never a smooth slide.
+
+### LikeButton / PixelHeart
+A hand-plotted 8×6 pixel heart sprite (never a font glyph). Outline = not liked
+(`PixelTextDim`), filled = liked (`PixelRed`). Tap toggles instantly (optimistic).
+Albums keep their `*` star.
 
 ### NowPlayingCard
 Big 256×256 album art with pixel dithering (ordered Bayer 4×4) when artwork is smooth

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -59,8 +60,12 @@ import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
 import com.pixeldrome.player.ui.theme.PixelText
 import com.pixeldrome.player.ui.theme.PixelTextDim
 import android.app.Application
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
@@ -77,9 +82,13 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
     val state by PlayerRepository.state.collectAsState()
     val sleepMinutes by SleepTimer.minutes.collectAsState()
     val lyricsViewModel: LyricsViewModel = viewModel()
+    var showLyrics by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         PlayerRepository.connect(context.applicationContext)
+    }
+    LaunchedEffect(state.trackId) {
+        lyricsViewModel.load(state.trackId.orEmpty(), state.artist, state.title)
     }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -110,11 +119,25 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 color = if (state.isPlaying) PixelLime else PixelTextDim,
             )
+            Spacer(Modifier.width(8.dp))
+            val favourites = (context.applicationContext as com.pixeldrome.player.PixelDromeApp)
+                .container.favourites
+            val likedMap by favourites.overrides.collectAsState()
+            com.pixeldrome.player.ui.components.LikeButton(
+                trackId = state.trackId ?: "none",
+                liked = likedMap[state.trackId]?.liked == true,
+                onToggle = {
+                    if (state.trackId != null) {
+                        com.pixeldrome.player.playback.UiSounds.play("coin")
+                        favourites.toggle(state.trackId!!, likedMap[state.trackId]?.liked == true)
+                    }
+                },
+            )
         }
 
         Spacer(Modifier.height(16.dp))
 
-        // --- Cover art (hard border + offset shadow, capped so the controls fit) ---
+        // --- Cover art / scrolling lyrics: tap the cover to switch ---
         Box(Modifier.padding(end = 8.dp, bottom = 8.dp)) {
             Box(
                 Modifier
@@ -129,12 +152,23 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                     .aspectRatio(1f, matchHeightConstraintsFirst = true)
                     .background(PixelSurfaceAlt)
                     .border(2.dp, PixelOutline)
+                    .testTag("cover_area")
+                    .clickable { showLyrics = !showLyrics }
             ) {
-                PixelImage(
-                    model = state.artUrl,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                if (showLyrics) {
+                    LyricsPanel(
+                        lines = lyricsViewModel.lines,
+                        synced = lyricsViewModel.synced,
+                        loading = lyricsViewModel.loading,
+                        positionMs = state.positionMs,
+                    )
+                } else {
+                    PixelImage(
+                        model = state.artUrl,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
 
@@ -240,12 +274,6 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                 onClick = SleepTimer::cycle,
             )
             PixelTab(
-                text = stringResource(R.string.lyrics),
-                selected = false,
-                testTag = "btn_lyrics",
-                onClick = { lyricsViewModel.open(state.artist, state.title) },
-            )
-            PixelTab(
                 text = stringResource(R.string.queue),
                 selected = false,
                 testTag = "btn_queue",
@@ -253,14 +281,6 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             )
         }
 
-        if (lyricsViewModel.showDialog) {
-            LyricsDialog(
-                title = state.title,
-                text = lyricsViewModel.lyricsText,
-                loading = lyricsViewModel.loading,
-                onDismiss = { lyricsViewModel.showDialog = false },
-            )
-        }
 
         Spacer(Modifier.height(24.dp))
         Text(
@@ -280,75 +300,90 @@ private fun formatMillis(ms: Long): String {
 
 /* --------------------------------- lyrics --------------------------------- */
 
+/** Holds lyrics for the current track (synced when the server gives timestamps). */
 class LyricsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
 
-    var showDialog: Boolean by mutableStateOf(false)
-    var lyricsText: String? by mutableStateOf(null)
+    var lines: List<Pair<Long?, String>> by mutableStateOf(emptyList())
+        private set
+    var synced: Boolean by mutableStateOf(false)
         private set
     var loading: Boolean by mutableStateOf(false)
         private set
 
-    fun open(artist: String, title: String) {
-        showDialog = true
-        lyricsText = null
+    fun load(trackId: String, artist: String, title: String) {
+        if (trackId.isEmpty()) return
         loading = true
         viewModelScope.launch {
             val settings = settingsRepository.settings.first() ?: run {
-                lyricsText = "NOT CONNECTED"
                 loading = false
                 return@launch
             }
-            SubsonicRepository(settings).lyrics(artist, title)
-                .onSuccess { lyricsText = it }
-                .onFailure { lyricsText = "NO LYRICS FOUND" }
+            SubsonicRepository(settings).lyrics(trackId, artist, title)
+                .onSuccess {
+                    lines = it.lines
+                    synced = it.synced
+                }
+                .onFailure {
+                    lines = emptyList()
+                    synced = false
+                }
             loading = false
         }
     }
 }
 
+/**
+ * Scrolling lyrics living INSIDE the cover area (tap the cover to switch).
+ * Synced lines follow the playback position and auto-scroll to center.
+ */
 @Composable
-private fun LyricsDialog(
-    title: String,
-    text: String?,
+private fun LyricsPanel(
+    lines: List<Pair<Long?, String>>,
+    synced: Boolean,
     loading: Boolean,
-    onDismiss: () -> Unit,
+    positionMs: Long,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .height(420.dp)
-                .background(PixelSurface)
-                .border(2.dp, PixelOutline)
-                .padding(24.dp),
-        ) {
+    when {
+        loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.loading), color = PixelTextDim)
+        }
+        lines.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                text = stringResource(R.string.lyrics_title, title.ifEmpty { "???" }.uppercase()),
-                style = MaterialTheme.typography.titleMedium,
-                color = PixelAmber,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                text = stringResource(R.string.no_lyrics),
+                color = PixelTextDim,
+                textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(16.dp))
-            when {
-                loading -> Text(
-                    text = stringResource(R.string.loading),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = PixelTextDim,
-                )
-                else -> Text(
-                    text = text?.let { arcadeMessage(it) } ?: stringResource(R.string.no_lyrics),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = PixelText,
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                )
+        }
+        else -> {
+            val activeIndex = if (synced) {
+                lines.indexOfLast { (it.first ?: 0L) <= positionMs }
+            } else -1
+            val listState = rememberLazyListState()
+            LaunchedEffect(activeIndex) {
+                if (activeIndex >= 0) {
+                    listState.animateScrollToItem((activeIndex - 1).coerceAtLeast(0))
+                }
             }
-            Spacer(Modifier.height(16.dp))
-            PixelButton(text = stringResource(R.string.close), onClick = onDismiss, modifier = Modifier.testTag("btn_close_lyrics"))
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(vertical = 96.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                itemsIndexed(lines) { index, (_, text) ->
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (index == activeIndex) PixelAmber else PixelTextDim,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
         }
     }
 }

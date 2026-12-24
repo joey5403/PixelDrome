@@ -73,6 +73,7 @@ class SetupJourneyE2eTest {
     private class FakeList(val id: String, var name: String, val songs: MutableList<String>)
 
     private val fakePlaylists = mutableListOf<FakeList>()
+    private val fakeLiked = java.util.Collections.synchronizedList(mutableListOf<String>())
     private val fakeNextId = java.util.concurrent.atomic.AtomicInteger(2)
 
     private val trackJson = mapOf(
@@ -91,6 +92,7 @@ class SetupJourneyE2eTest {
 
         fakePlaylists.clear()
         fakePlaylists.add(FakeList("pl-1", "PIXEL MIX", mutableListOf("tr-1", "tr-2")))
+        fakeLiked.clear()
         fakeNextId.set(2)
         blockStreams.set(false)
         server = MockWebServer()
@@ -156,13 +158,20 @@ class SetupJourneyE2eTest {
                     "unstar" in path -> {
                         unstarRequests.incrementAndGet()
                         lastStarTarget.set(starTarget())
+                        url.queryParameter("id")?.let { fakeLiked.remove(it) }
                         json(PING_OK)
                     }
                     "star" in path -> {
                         starRequests.incrementAndGet()
                         lastStarTarget.set(starTarget())
+                        url.queryParameter("id")?.let { id -> if (!fakeLiked.contains(id)) fakeLiked.add(id) }
                         json(PING_OK)
                     }
+                    "getStarred2" in path -> {
+                        val songs = fakeLiked.joinToString(",") { trackJson[it] ?: "{}" }
+                        json("""{"subsonic-response":{"status":"ok","version":"1.16.1","starred2":{"song":[$songs]}}}""")
+                    }
+                    "getLyricsBySongId" in path -> json(SYNCED_LYRICS)
                     "scrobble" in path -> {
                         scrobbleRequests.incrementAndGet()
                         json(PING_OK)
@@ -292,21 +301,22 @@ class SetupJourneyE2eTest {
         assertShown("Pixel Track One")
 
         // --- 3b. favorites: star / unstar track + star album ---
-        composeRule.onNodeWithTag("star_tr-1").assertIsNotSelected().performClick()
+        composeRule.onNodeWithTag("like_tr-1").assertIsNotSelected().performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             starRequests.get() >= 1 && lastStarTarget.get() == "id=tr-1"
         }
-        composeRule.onNodeWithTag("star_tr-1").assertIsSelected()
-        composeRule.onNodeWithTag("star_tr-1").performClick() // unstar
+        composeRule.onNodeWithTag("like_tr-1").assertIsSelected()
+        composeRule.onNodeWithTag("like_tr-1").performClick() // unstar
         composeRule.waitUntil(TIMEOUT_MS) {
             unstarRequests.get() >= 1 && lastStarTarget.get() == "id=tr-1"
         }
-        composeRule.onNodeWithTag("star_tr-1").assertIsNotSelected()
+        composeRule.onNodeWithTag("like_tr-1").assertIsNotSelected()
         composeRule.onNodeWithTag("star_album").assertIsNotSelected().performScrollTo().performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
             starRequests.get() >= 2 && lastStarTarget.get() == "albumId=al-1"
         }
         composeRule.onNodeWithTag("star_album").assertIsSelected()
+        composeRule.onNodeWithTag("like_tr-2").performClick() // stays liked -> LIKED screen later
 
         // --- 4. play all: playback starts on the album screen, mini bar appears ---
         composeRule.onNodeWithText("▶ PLAY ALL").performClick()
@@ -362,10 +372,15 @@ class SetupJourneyE2eTest {
             com.pixeldrome.player.playback.SleepTimer.minutes.value == null
         }
 
-        // --- 5e. lyrics dialog ---
-        composeRule.onNodeWithTag("btn_lyrics").performClick()
+        // --- 5e. tap the cover to switch to scrolling lyrics, tap again to go back ---
+        composeRule.onNodeWithTag("cover_area").performClick()
         assertShown("PIXEL LYRICS LINE ONE", substring = true)
-        composeRule.onNodeWithTag("btn_close_lyrics").performClick()
+        assertShown("THE END", substring = true)
+        composeRule.onNodeWithTag("cover_area").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("PIXEL LYRICS LINE ONE", substring = true)
+                .fetchSemanticsNodes().isEmpty()
+        }
 
         // --- 6. back to library, search the archive ---
         composeRule.onNodeWithText("← BACK").performClick() // player -> album
@@ -681,6 +696,28 @@ class SetupJourneyE2eTest {
             composeRule.onAllNodesWithText("Chip Masters · Pixel Album One")
                 .fetchSemanticsNodes().size == 2
         }
+
+        // --- 22. v1.1: LIKED songs — heart a track, list it, play all, unlike ---
+        composeRule.onNodeWithText("← BACK").performClick() // offline -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("RECENT").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_liked").performScrollTo().performClick()
+        waitTag("hdr_liked")
+        assertShown("Pixel Track Two") // liked in step 3b
+        // playing from LIKED works even with streams blocked (offline files win)
+        composeRule.onNodeWithTag("btn_play_all_liked").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.trackId == "tr-2"
+        }
+        // unlike it -> row disappears (assert on the row's unique subtitle —
+        // the mini bar keeps showing the track title of what's playing)
+        composeRule.onNodeWithTag("like_tr-2").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Chip Masters · Pixel Album One")
+                .fetchSemanticsNodes().isEmpty()
+        }
+        assertShown("NO LIKES YET — TAP SOME HEARTS")
     }
 
     // --- helpers ---
@@ -793,6 +830,15 @@ class SetupJourneyE2eTest {
         const val GENRES_JSON = """
             {"subsonic-response":{"status":"ok","version":"1.16.1","genres":{"genre":[
               {"value":"Chiptune","songCount":2,"albumCount":1}
+            ]}}}"""
+
+        const val SYNCED_LYRICS = """
+            {"subsonic-response":{"status":"ok","version":"1.16.1","lyricsList":{"structuredLyrics":[
+              {"lang":"eng","synced":true,"line":[
+                {"start":0,"value":"PIXEL LYRICS LINE ONE"},
+                {"start":1000,"value":"LINE TWO"},
+                {"start":2000,"value":"THE END"}
+              ]}
             ]}}}"""
 
         const val LYRICS_JSON = """

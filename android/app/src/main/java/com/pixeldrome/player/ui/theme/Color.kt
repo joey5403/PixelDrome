@@ -16,4 +16,5 @@ val PixelAmberDark = Color(0xFF7A4E12)   // sprite shadow block
 val PixelAmberInk = Color(0xFF1A1200)    // text on amber
 val PixelCyan = Color(0xFF5CE1E6)
 val PixelMagenta = Color(0xFFFF5C8A)
+val PixelRed = Color(0xFFE5484D)       // "liked" heart — the love state
 val PixelLime = Color(0xFFB4F461)

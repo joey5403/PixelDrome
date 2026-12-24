@@ -82,8 +82,6 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
 
     var uiState: AlbumUiState by mutableStateOf(AlbumUiState.Loading)
         private set
-    var trackStars: Map<String, Boolean> by mutableStateOf(emptyMap())
-        private set
     var albumStarred: Boolean by mutableStateOf(false)
         private set
     var showAddDialog: Boolean by mutableStateOf(false)
@@ -103,7 +101,6 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
             repo.album(albumId)
                 .onSuccess {
                     uiState = AlbumUiState.Content(it)
-                    trackStars = it.song.associate { song -> song.id to (song.starred != null) }
                     albumStarred = it.starred != null
                 }
                 .onFailure { uiState = AlbumUiState.Error(it.message ?: "LOAD FAILED") }
@@ -111,13 +108,9 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleTrackStar(song: Child) {
-        val next = !(trackStars[song.id] ?: (song.starred != null))
-        trackStars = trackStars + (song.id to next) // optimistic
+        val favourites = (getApplication() as com.pixeldrome.player.PixelDromeApp).container.favourites
         com.pixeldrome.player.playback.UiSounds.play("coin")
-        viewModelScope.launch {
-            val repo = repository ?: return@launch
-            if (next) repo.starTrack(song.id) else repo.unstarTrack(song.id)
-        }
+        favourites.toggle(song.id, favourites.isLiked(song.id, song.starred != null))
     }
 
     fun toggleAlbumStar() {
@@ -213,6 +206,9 @@ fun AlbumDetailScreen(
 ) {
     val context = LocalContext.current
     val playerState by PlayerRepository.state.collectAsState()
+    val favourites = (context.applicationContext as com.pixeldrome.player.PixelDromeApp)
+        .container.favourites
+    val likedOverride by favourites.overrides.collectAsState()
 
     LaunchedEffect(albumId) { viewModel.load(albumId) }
 
@@ -244,7 +240,7 @@ fun AlbumDetailScreen(
                 album = state.album,
                 coverUrl = viewModel.coverArtUrl(state.album),
                 playingTrackId = playerState.trackId,
-                trackStars = viewModel.trackStars,
+                likedOverride = likedOverride,
                 albumStarred = viewModel.albumStarred,
                 onBack = onBack,
                 onPlayAll = { viewModel.playFrom(context, 0) },
@@ -280,7 +276,7 @@ private fun AlbumDetailContent(
     album: Album,
     coverUrl: String,
     playingTrackId: String?,
-    trackStars: Map<String, Boolean>,
+    likedOverride: Map<String, com.pixeldrome.player.data.Favourites.State>,
     albumStarred: Boolean,
     onBack: () -> Unit,
     onPlayAll: () -> Unit,
@@ -389,7 +385,7 @@ private fun AlbumDetailContent(
                 index = index + 1,
                 song = song,
                 playing = song.id == playingTrackId,
-                starred = trackStars[song.id] ?: (song.starred != null),
+                starred = likedOverride[song.id]?.liked ?: (song.starred != null),
                 onClick = { onPlayTrack(index) },
                 onToggleStar = { onToggleStar(song) },
             )
@@ -457,18 +453,10 @@ private fun TrackRow(
             color = PixelTextDim,
         )
         Spacer(Modifier.width(8.dp))
-        Text(
-            text = "*",
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (starred) PixelAmber else PixelOutline,
-            modifier = Modifier
-                .selectable(
-                    selected = starred,
-                    role = Role.Checkbox,
-                    onClick = onToggleStar,
-                )
-                .testTag("star_${song.id}")
-                .padding(8.dp),
+        com.pixeldrome.player.ui.components.LikeButton(
+            trackId = song.id,
+            liked = starred,
+            onToggle = { onToggleStar() },
         )
     }
 }

@@ -125,6 +125,7 @@ fun LibraryScreen(
     onYearsClick: () -> Unit,
     onPlaylistsClick: () -> Unit,
     onOfflineClick: () -> Unit,
+    onLikedClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onNowPlayingClick: () -> Unit,
     viewModel: LibraryViewModel = viewModel(),
@@ -186,6 +187,12 @@ fun LibraryScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                PixelTab(
+                    text = stringResource(R.string.liked_hdr),
+                    selected = false,
+                    testTag = "nav_liked",
+                    onClick = onLikedClick,
+                )
                 PixelTab(
                     text = stringResource(R.string.nav_artists),
                     selected = false,

@@ -114,4 +114,7 @@
     <string name="br_128">128K</string>
     <string name="br_192">192K</string>
     <string name="br_320">320K</string>
+    <string name="liked_hdr">LIKED</string>
+    <string name="no_likes">NO LIKES YET — TAP SOME HEARTS</string>
+    <string name="play_all_liked">▶ PLAY ALL</string>
 </resources>

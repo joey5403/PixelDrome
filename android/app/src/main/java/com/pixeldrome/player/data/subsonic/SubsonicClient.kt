@@ -58,6 +58,12 @@ interface SubsonicService {
     @GET("deletePlaylist")
     suspend fun deletePlaylist(@Query("id") id: String): Envelope
 
+    @GET("getStarred2")
+    suspend fun getStarred2(): Envelope
+
+    @GET("getLyricsBySongId")
+    suspend fun getLyricsBySongId(@Query("id") id: String): Envelope
+
     @GET("getLyrics")
     suspend fun getLyrics(
         @Query("artist") artist: String? = null,

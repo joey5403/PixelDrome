@@ -169,4 +169,15 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v0.1–v0.3** | M1–M4 milestones | ✅ landed |
 | **v1.0.0** | widget · i18n · offline · settings | ✅ released 2026-12-24 |
 | **v1.0.1** | playlist `entry` parsing fix | ✅ released 2026-12-24 |
-| **v1.1** | Android Auto · two-pane · drag reorder · synced lyrics | planned |
+| **v1.1** | ♥ liked songs · synced lyrics in cover · heart ecosystem | **in progress** (core ✅) |
+
+### v1.1 scope (decided)
+
+| Item | Status |
+|---|---|
+| ♥ track likes: pixel heart sprite (`PixelRed`), tap to fill red — album star unchanged | ✅ |
+| ♥ LIKED screen (`getStarred2`, newest like first, play all, unlike) | ✅ |
+| Synced scrolling lyrics **inside the cover area** (tap cover to switch, position-driven) | ✅ |
+| Error visibility (`apiRun` logs swallowed failures) | ✅ |
+| Heart on widget / media notification | 📋 |
+| Playlist drag reorder · tablet two-pane · search history | 📋 |

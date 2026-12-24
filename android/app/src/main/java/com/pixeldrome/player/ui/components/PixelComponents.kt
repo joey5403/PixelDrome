@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -59,6 +60,7 @@ import com.pixeldrome.player.ui.theme.PixelBodyFont
 import com.pixeldrome.player.ui.theme.PixelCyan
 import com.pixeldrome.player.ui.theme.PixelLime
 import com.pixeldrome.player.ui.theme.PixelOutline
+import com.pixeldrome.player.ui.theme.PixelRed
 import com.pixeldrome.player.ui.theme.PixelSurface
 import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
 import com.pixeldrome.player.ui.theme.PixelText
@@ -282,6 +284,71 @@ fun ScanlineOverlay(modifier: Modifier = Modifier) {
             )
             y += step
         }
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Likes (♥)                                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Pixel heart sprite (8x6 grid, hand-plotted like every other icon).
+ * Filled = PixelRed "liked", outline = dim "not liked".
+ */
+@Composable
+fun PixelHeart(liked: Boolean, modifier: Modifier = Modifier, size: Dp = 24.dp) {
+    val cells = if (liked) HEART_FILLED else HEART_OUTLINE
+    val color = if (liked) PixelRed else PixelTextDim
+    Canvas(modifier.size(size)) {
+        val cw = this.size.width / 8f
+        val ch = this.size.height / 6f
+        cells.forEachIndexed { row, line ->
+            line.forEachIndexed { col, c ->
+                if (c == 'X') {
+                    drawRect(
+                        color = color,
+                        topLeft = Offset(col * cw, row * ch),
+                        size = Size(cw + 0.5f, ch + 0.5f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val HEART_FILLED = listOf(
+    ".XX..XX.",
+    "XXXXXXXX",
+    "XXXXXXXX",
+    ".XXXXXX.",
+    "..XXXX..",
+    "...XX...",
+).map { it.toCharArray().toList() }
+
+private val HEART_OUTLINE = listOf(
+    ".XX..XX.",
+    "XX....XX",
+    "X......X",
+    ".X....X.",
+    "..X..X..",
+    "...XX...",
+).map { it.toCharArray().toList() }
+
+/** Tappable like heart with selected semantics for e2e. */
+@Composable
+fun LikeButton(
+    trackId: String,
+    liked: Boolean,
+    modifier: Modifier = Modifier,
+    onToggle: (Boolean) -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .testTag("like_$trackId")
+            .selectable(selected = liked, role = Role.Checkbox, onClick = { onToggle(!liked) })
+            .padding(8.dp),
+    ) {
+        PixelHeart(liked = liked, size = 22.dp)
     }
 }
 
