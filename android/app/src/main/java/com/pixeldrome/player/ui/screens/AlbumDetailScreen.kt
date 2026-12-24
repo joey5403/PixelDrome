@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,6 +55,7 @@ import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.playback.queueItems
 import com.pixeldrome.player.ui.components.NowPlayingBar
+import com.pixeldrome.player.ui.components.PixelImage
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelEmptyState
 import com.pixeldrome.player.ui.components.PixelTab
@@ -287,109 +289,147 @@ private fun AlbumDetailContent(
     onSaveOffline: () -> Unit,
     offlineState: String,
 ) {
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
-    ) {
-        item {
-            Column(Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.back),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = PixelTextDim,
-                    modifier = Modifier
-                        .clickable(onClick = onBack)
-                        .padding(vertical = 8.dp),
+    val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val wide = screenWidth >= 600
+    if (wide) {
+        Row(Modifier.fillMaxSize()) {
+            // left pane: cover + meta + actions (fixed width)
+            Column(
+                Modifier
+                    .width(360.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            ) {
+                AlbumHeader(
+                    album = album, coverUrl = coverUrl, onBack = onBack,
+                    onPlayAll = onPlayAll, onToggleAlbumStar = onToggleAlbumStar,
+                    onAddToPlaylist = onAddToPlaylist, onSaveOffline = onSaveOffline,
+                    albumStarred = albumStarred, offlineState = offlineState,
                 )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Box(
-                        Modifier
-                            .size(128.dp)
-                            .background(PixelSurfaceAlt)
-                            .border(2.dp, PixelOutline)
-                    ) {
-                        AsyncImage(
-                            model = coverUrl,
-                            contentDescription = album.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = (album.name ?: "UNTITLED").uppercase(),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = PixelAmber,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = album.artist ?: "UNKNOWN ARTIST",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = PixelText,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = buildString {
-                                album.year?.let { append(it); append(" · ") }
-                                append("${album.songCount ?: album.song.size} TRACKS")
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = PixelTextDim,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                ) {
-                    PixelButton(text = stringResource(R.string.play_all), onClick = onPlayAll)
-                    PixelTab(
-                        text = stringResource(R.string.star),
-                        selected = albumStarred,
-                        testTag = "star_album",
-                        onClick = onToggleAlbumStar,
-                    )
-                    PixelTab(
-                        text = stringResource(R.string.add_list),
-                        selected = false,
-                        testTag = "btn_add_list",
-                        onClick = onAddToPlaylist,
-                    )
-                    PixelTab(
-                        text = when {
-                            offlineState == "saving" -> stringResource(R.string.saving)
-                            offlineState == "saved" -> stringResource(R.string.saved)
-                            else -> stringResource(R.string.save)
-                        },
-                        selected = offlineState == "saved",
-                        testTag = "btn_save_offline",
-                        onClick = onSaveOffline,
+            }
+            // right pane: tracks
+            LazyColumn(
+                Modifier.weight(1f),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+            ) {
+                itemsIndexed(album.song) { index, song ->
+                    TrackRow(
+                        index = index + 1, song = song, playing = song.id == playingTrackId,
+                        starred = likedOverride[song.id]?.liked ?: (song.starred != null),
+                        onClick = { onPlayTrack(index) }, onToggleStar = { onToggleStar(song) },
                     )
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.tracks),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = PixelAmber,
+            }
+        }
+    } else {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+        ) {
+            item {
+                AlbumHeader(
+                    album = album, coverUrl = coverUrl, onBack = onBack,
+                    onPlayAll = onPlayAll, onToggleAlbumStar = onToggleAlbumStar,
+                    onAddToPlaylist = onAddToPlaylist, onSaveOffline = onSaveOffline,
+                    albumStarred = albumStarred, offlineState = offlineState,
+                )
+            }
+            itemsIndexed(album.song) { index, song ->
+                TrackRow(
+                    index = index + 1, song = song, playing = song.id == playingTrackId,
+                    starred = likedOverride[song.id]?.liked ?: (song.starred != null),
+                    onClick = { onPlayTrack(index) }, onToggleStar = { onToggleStar(song) },
                 )
             }
         }
+    }
 
-        itemsIndexed(album.song) { index, song ->
-            TrackRow(
-                index = index + 1,
-                song = song,
-                playing = song.id == playingTrackId,
-                starred = likedOverride[song.id]?.liked ?: (song.starred != null),
-                onClick = { onPlayTrack(index) },
-                onToggleStar = { onToggleStar(song) },
+}
+@Composable
+private fun AlbumHeader(
+    album: Album,
+    coverUrl: String,
+    albumStarred: Boolean,
+    offlineState: String,
+    onBack: () -> Unit,
+    onPlayAll: () -> Unit,
+    onToggleAlbumStar: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    onSaveOffline: () -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.back),
+        style = MaterialTheme.typography.labelLarge,
+        color = PixelTextDim,
+        modifier = Modifier
+            .clickable(onClick = onBack)
+            .padding(vertical = 8.dp),
+    )
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(
+            Modifier
+                .size(128.dp)
+                .background(PixelSurfaceAlt)
+                .border(2.dp, PixelOutline)
+        ) {
+            PixelImage(
+                model = coverUrl,
+                contentDescription = album.name,
+                modifier = Modifier.fillMaxSize(),
             )
         }
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = (album.name ?: "UNTITLED").uppercase(),
+                style = MaterialTheme.typography.titleMedium,
+                color = PixelAmber,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = album.artist ?: stringResource(R.string.artist),
+                style = MaterialTheme.typography.bodyLarge,
+                color = PixelText,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.albums_count, album.songCount ?: album.song.size),
+                style = MaterialTheme.typography.bodyMedium,
+                color = PixelTextDim,
+            )
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+    ) {
+        PixelButton(text = stringResource(R.string.play_all), onClick = onPlayAll)
+        PixelTab(
+            text = stringResource(R.string.star),
+            selected = albumStarred,
+            testTag = "star_album",
+            onClick = onToggleAlbumStar,
+        )
+        PixelTab(
+            text = stringResource(R.string.add_list),
+            selected = false,
+            testTag = "btn_add_list",
+            onClick = onAddToPlaylist,
+        )
+        PixelTab(
+            text = when (offlineState) {
+                "saving" -> stringResource(R.string.saving)
+                "saved" -> stringResource(R.string.saved)
+                else -> stringResource(R.string.save)
+            },
+            selected = offlineState == "saved",
+            testTag = "btn_save_offline",
+            onClick = onSaveOffline,
+        )
     }
 }
 
