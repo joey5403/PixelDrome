@@ -172,7 +172,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v0.1–v0.3** | M1–M4 milestones | ✅ landed |
 | **v1.0.0** | widget · i18n · offline · settings | ✅ released 2026-12-24 |
 | **v1.0.1** | playlist `entry` parsing fix | ✅ released 2026-12-24 |
-| **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover | **ready to release** — scope below all ✅ |
+| **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
 | **v1.2** | playlist drag reorder · tablet two-pane · search history · **Android Auto** | planned |
 
 ### v1.1 scope ("The Like Release") — all landed
