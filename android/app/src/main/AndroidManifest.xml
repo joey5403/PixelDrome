@@ -29,6 +29,21 @@
             </intent-filter>
         </activity>
 
+        <receiver
+            android:name=".playback.PlayerWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.pixeldrome.player.WIDGET_PLAY_PAUSE" />
+                <action android:name="com.pixeldrome.player.WIDGET_NEXT" />
+                <action android:name="com.pixeldrome.player.WIDGET_PREV" />
+                <action android:name="com.pixeldrome.player.WIDGET_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+
         <service
             android:name=".playback.PlaybackService"
             android:exported="true"

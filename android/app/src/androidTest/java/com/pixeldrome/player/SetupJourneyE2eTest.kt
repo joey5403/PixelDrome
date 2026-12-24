@@ -640,6 +640,23 @@ class SetupJourneyE2eTest {
             s.trackId == "tr-1" && s.isPlaying
         }
 
+        // --- 20. M7: home-screen widget wiring ---
+        // the player pushes renders to the widget on state changes
+        composeRule.waitUntil(TIMEOUT_MS) {
+            com.pixeldrome.player.playback.PlayerWidget.updateRequests.get() > 0
+        }
+        // widget transport buttons drive the player via broadcast
+        context.sendBroadcast(
+            Intent(context, com.pixeldrome.player.playback.PlayerWidget::class.java)
+                .setAction(com.pixeldrome.player.playback.PlayerWidget.ACTION_PLAY_PAUSE)
+        )
+        composeRule.waitUntil(TIMEOUT_MS) { !PlayerRepository.state.value.isPlaying }
+        context.sendBroadcast(
+            Intent(context, com.pixeldrome.player.playback.PlayerWidget::class.java)
+                .setAction(com.pixeldrome.player.playback.PlayerWidget.ACTION_PLAY_PAUSE)
+        )
+        composeRule.waitUntil(TIMEOUT_MS) { PlayerRepository.state.value.isPlaying }
+
         // offline library lists the downloaded tracks
         composeRule.onNodeWithText("← BACK").performClick() // album -> library
         composeRule.waitUntil(TIMEOUT_MS) {

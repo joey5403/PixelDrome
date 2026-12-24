@@ -79,6 +79,8 @@ object PlayerRepository {
     private var controller: MediaController? = null
     private var appContext: Context? = null
     private var lastPersistAt = 0L
+    private var lastWidgetTrackId: String? = null
+    private var lastWidgetPlaying = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val _state = MutableStateFlow(PlayerUiState())
@@ -319,6 +321,14 @@ object PlayerRepository {
                 currentIndex = player.currentMediaItemIndex,
             )
         }
+        // push a widget render when the visible state changes
+        val snapshot = _state.value
+        if (snapshot.trackId != lastWidgetTrackId || snapshot.isPlaying != lastWidgetPlaying) {
+            lastWidgetTrackId = snapshot.trackId
+            lastWidgetPlaying = snapshot.isPlaying
+            appContext?.let { PlayerWidget.requestUpdate(it) }
+        }
+
         val currentTrackId = _state.value.trackId
         val trackChanged = currentTrackId != null && currentTrackId != previousTrackId
         if (trackChanged) {
