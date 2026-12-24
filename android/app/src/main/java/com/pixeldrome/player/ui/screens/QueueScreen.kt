@@ -21,6 +21,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,7 +74,7 @@ fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "← BACK",
+                text = stringResource(R.string.back),
                 style = MaterialTheme.typography.labelLarge,
                 color = PixelTextDim,
                 modifier = Modifier
@@ -80,7 +83,7 @@ fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
             )
             Spacer(Modifier.weight(1f))
             Text(
-                text = "UP NEXT",
+                text = stringResource(R.string.up_next),
                 style = MaterialTheme.typography.headlineSmall,
                 color = PixelAmber,
             )
@@ -89,7 +92,7 @@ fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
         }
 
         if (state.queue.isEmpty()) {
-            PixelEmptyState("QUEUE EMPTY — GO PLAY SOMETHING")
+            PixelEmptyState(stringResource(R.string.queue_empty))
         } else {
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -113,19 +116,19 @@ fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         PixelButton(
-                            text = "SAVE QUEUE",
+                            text = stringResource(R.string.save_queue),
                             onClick = { viewModel.saveQueue(state.queue.map { it.id }) },
                             modifier = Modifier.testTag("btn_save_queue"),
                         )
                         PixelButton(
-                            text = "CLEAR QUEUE",
+                            text = stringResource(R.string.clear_queue),
                             onClick = PlayerRepository::clearQueue,
                         )
                     }
                     viewModel.savedMessage?.let {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = it,
+                            text = arcadeMessage(it),
                             style = MaterialTheme.typography.titleMedium,
                             color = PixelLime,
                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -165,7 +168,7 @@ private fun QueueRow(
             Spacer(Modifier.width(12.dp))
         }
         Text(
-            text = if (current) "▶" else "%02d".format(index + 1),
+            text = if (current) stringResource(R.string.play) else "%02d".format(index + 1),
             style = MaterialTheme.typography.titleMedium,
             color = if (current) PixelLime else PixelTextDim,
             textAlign = TextAlign.Center,

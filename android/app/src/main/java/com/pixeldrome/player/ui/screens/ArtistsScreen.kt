@@ -21,6 +21,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -102,12 +105,12 @@ fun ArtistsScreen(
             .statusBarsPadding()
     ) {
         Column(Modifier.fillMaxSize()) {
-            BrowseHeader(title = "ARTISTS", onBack = onBack, testTag = "hdr_artists")
+            BrowseHeader(title = stringResource(R.string.nav_artists), onBack = onBack, testTag = "hdr_artists")
 
             when (state) {
-                is ArtistsUiState.Loading -> PixelEmptyState("LOADING ROM...")
+                is ArtistsUiState.Loading -> PixelEmptyState(stringResource(R.string.loading_rom))
 
-                is ArtistsUiState.Error -> PixelEmptyState("GAME OVER — ${state.message}")
+                is ArtistsUiState.Error -> PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(state.message)))
 
                 is ArtistsUiState.Content -> {
                     if (state.index.isEmpty()) {
@@ -172,7 +175,7 @@ private fun ArtistRow(artist: Artist, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "${artist.albumCount ?: 0} ALBUMS",
+                text = stringResource(R.string.albums_count, artist.albumCount ?: 0),
                 style = MaterialTheme.typography.bodyMedium,
                 color = PixelTextDim,
             )
@@ -235,19 +238,19 @@ fun ArtistDetailScreen(
         Column(Modifier.fillMaxSize()) {
             when (state) {
                 is ArtistUiState.Loading -> {
-                    BrowseHeader(title = "ARTIST", onBack = onBack, testTag = "hdr_artist")
-                    PixelEmptyState("LOADING ROM...")
+                    BrowseHeader(title = stringResource(R.string.artist), onBack = onBack, testTag = "hdr_artist")
+                    PixelEmptyState(stringResource(R.string.loading_rom))
                 }
 
                 is ArtistUiState.Error -> {
-                    BrowseHeader(title = "ARTIST", onBack = onBack, testTag = "hdr_artist")
-                    PixelEmptyState("GAME OVER — ${state.message}")
+                    BrowseHeader(title = stringResource(R.string.artist), onBack = onBack, testTag = "hdr_artist")
+                    PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(state.message)))
                 }
 
                 is ArtistUiState.Content -> {
                     val artist = state.artist
                     BrowseHeader(
-                        title = (artist.name ?: "ARTIST").uppercase(),
+                        title = (artist.name ?: stringResource(R.string.artist)).uppercase(),
                         onBack = onBack,
                         testTag = "hdr_artist",
                     )
@@ -258,7 +261,7 @@ fun ArtistDetailScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "${artist.album.size} ALBUMS",
+                            text = stringResource(R.string.albums_count, artist.album.size),
                             style = MaterialTheme.typography.bodyMedium,
                             color = PixelTextDim,
                         )
@@ -297,7 +300,7 @@ fun BrowseHeader(title: String, onBack: () -> Unit, testTag: String = "hdr") {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "← BACK",
+            text = stringResource(R.string.back),
             style = MaterialTheme.typography.labelLarge,
             color = PixelTextDim,
             modifier = Modifier

@@ -27,6 +27,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PixelDromeTheme {
+                val appearance by (application as PixelDromeApp).container
+                    .settingsRepository.appearance
+                    .collectAsState(initial = com.pixeldrome.player.data.Appearance())
+                com.pixeldrome.player.ui.LocaleWrapper(appearance.language) {
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -42,6 +46,7 @@ class MainActivity : ComponentActivity() {
                         com.pixeldrome.player.playback.UiSounds.enabled = appearance.sounds
                     }
                     if (appearance.scanlines) ScanlineOverlay()
+                }
                 }
             }
         }

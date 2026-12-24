@@ -25,6 +25,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -164,7 +167,7 @@ fun SearchScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "← BACK",
+                    text = stringResource(R.string.back),
                     style = MaterialTheme.typography.labelLarge,
                     color = PixelTextDim,
                     modifier = Modifier
@@ -173,7 +176,7 @@ fun SearchScreen(
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    text = "SEARCH",
+                    text = stringResource(R.string.search),
                     style = MaterialTheme.typography.headlineSmall,
                     color = PixelAmber,
                 )
@@ -184,7 +187,7 @@ fun SearchScreen(
             PixelTextField(
                 value = viewModel.query,
                 onValueChange = viewModel::onQueryChange,
-                label = "FIND IN THE ARCHIVE",
+                label = stringResource(R.string.find_archive),
                 testTag = "field_search",
                 modifier = Modifier
                     .fillMaxWidth()
@@ -194,16 +197,16 @@ fun SearchScreen(
             Spacer(Modifier.height(8.dp))
 
             when (val s = state) {
-                is SearchUiState.Idle -> PixelEmptyState("TYPE TO SEARCH THE ARCHIVE")
+                is SearchUiState.Idle -> PixelEmptyState(stringResource(R.string.type_search))
 
-                is SearchUiState.Loading -> PixelEmptyState("SEARCHING...")
+                is SearchUiState.Loading -> PixelEmptyState(stringResource(R.string.searching))
 
-                is SearchUiState.Error -> PixelEmptyState("GAME OVER — ${s.message}")
+                is SearchUiState.Error -> PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(s.message)))
 
                 is SearchUiState.Content -> {
                     val hasResults = s.artists.isNotEmpty() || s.albums.isNotEmpty() || s.songs.isNotEmpty()
                     if (!hasResults) {
-                        PixelEmptyState("NO RESULTS — TRY ANOTHER SPELL")
+                        PixelEmptyState(stringResource(R.string.no_results))
                     } else {
                         SearchResults(
                             artists = s.artists,
@@ -246,11 +249,11 @@ private fun SearchResults(
         contentPadding = PaddingValues(bottom = 96.dp),
     ) {
         if (artists.isNotEmpty()) {
-            item { PixelSectionHeader("ARTISTS", Modifier.padding(horizontal = 16.dp)) }
+            item { PixelSectionHeader(stringResource(R.string.nav_artists), Modifier.padding(horizontal = 16.dp)) }
             items(artists, key = { "artist-${it.id}" }) { artist ->
                 ResultRow(
                     title = artist.name ?: "UNKNOWN",
-                    subtitle = "${artist.albumCount ?: 0} ALBUMS",
+                    subtitle = stringResource(R.string.albums_count, artist.albumCount ?: 0),
                     coverUrl = coverArtUrl(artist.coverArt),
                     onClick = { onArtistClick(artist.id) },
                 )
@@ -270,7 +273,7 @@ private fun SearchResults(
         }
 
         if (songs.isNotEmpty()) {
-            item { PixelSectionHeader("TRACKS", Modifier.padding(horizontal = 16.dp)) }
+            item { PixelSectionHeader(stringResource(R.string.tracks), Modifier.padding(horizontal = 16.dp)) }
             itemsIndexed(songs, key = { _, song -> "song-${song.id}" }) { index, song ->
                 ResultRow(
                     title = song.title ?: "UNTITLED",

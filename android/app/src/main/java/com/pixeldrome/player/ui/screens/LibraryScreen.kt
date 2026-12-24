@@ -21,6 +21,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,15 +57,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Library view types mapped to Subsonic AlbumListType values. */
-data class LibraryTab(val label: String, val type: String)
+data class LibraryTab(val labelRes: Int, val type: String)
 
 private val libraryTabs = listOf(
-    LibraryTab("RECENT", "recent"),
-    LibraryTab("NEWEST", "newest"),
-    LibraryTab("A–Z", "alphabeticalByName"),
-    LibraryTab("HOT", "frequent"),
-    LibraryTab("RANDOM", "random"),
-    LibraryTab("STARRED", "starred"),
+    LibraryTab(R.string.tab_recent, "recent"),
+    LibraryTab(R.string.tab_newest, "newest"),
+    LibraryTab(R.string.tab_az, "alphabeticalByName"),
+    LibraryTab(R.string.tab_hot, "frequent"),
+    LibraryTab(R.string.tab_random, "random"),
+    LibraryTab(R.string.tab_starred, "starred"),
 )
 
 sealed interface LibraryUiState {
@@ -149,7 +152,7 @@ fun LibraryScreen(
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    text = "SEARCH",
+                    text = stringResource(R.string.search),
                     style = MaterialTheme.typography.titleMedium,
                     color = PixelAmber,
                     modifier = Modifier
@@ -168,7 +171,7 @@ fun LibraryScreen(
             ) {
                 libraryTabs.forEach { tab ->
                     PixelTab(
-                        text = tab.label,
+                        text = stringResource(tab.labelRes),
                         selected = tab == viewModel.selectedTab,
                         onClick = { viewModel.selectTab(tab) },
                     )
@@ -184,37 +187,37 @@ fun LibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PixelTab(
-                    text = "ARTISTS",
+                    text = stringResource(R.string.nav_artists),
                     selected = false,
                     testTag = "nav_artists",
                     onClick = onArtistsClick,
                 )
                 PixelTab(
-                    text = "GENRES",
+                    text = stringResource(R.string.nav_genres),
                     selected = false,
                     testTag = "nav_genres",
                     onClick = onGenresClick,
                 )
                 PixelTab(
-                    text = "YEARS",
+                    text = stringResource(R.string.nav_years),
                     selected = false,
                     testTag = "nav_years",
                     onClick = onYearsClick,
                 )
                 PixelTab(
-                    text = "LISTS",
+                    text = stringResource(R.string.nav_lists),
                     selected = false,
                     testTag = "nav_playlists",
                     onClick = onPlaylistsClick,
                 )
                 PixelTab(
-                    text = "OFFLINE",
+                    text = stringResource(R.string.nav_offline),
                     selected = false,
                     testTag = "nav_offline",
                     onClick = onOfflineClick,
                 )
                 PixelTab(
-                    text = "SETTINGS",
+                    text = stringResource(R.string.nav_settings),
                     selected = false,
                     testTag = "nav_settings",
                     onClick = onSettingsClick,
@@ -229,7 +232,7 @@ fun LibraryScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "LOADING ROM...",
+                        text = stringResource(R.string.loading_rom),
                         style = MaterialTheme.typography.titleMedium,
                         color = PixelTextDim,
                     )
@@ -240,14 +243,14 @@ fun LibraryScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    PixelEmptyState("GAME OVER — ${state.message}")
+                    PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(state.message)))
                     Spacer(Modifier.height(8.dp))
-                    PixelButton(text = "PRESS START TO RETRY", onClick = viewModel::refresh)
+                    PixelButton(text = stringResource(R.string.press_start_retry), onClick = viewModel::refresh)
                 }
 
                 is LibraryUiState.Content -> {
                     if (state.albums.isEmpty()) {
-                        PixelEmptyState("NO ALBUMS FOUND — INSERT MUSIC")
+                        PixelEmptyState(stringResource(R.string.no_albums))
                     } else {
                         AlbumGrid(
                             albums = state.albums,

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -252,7 +254,7 @@ private fun BootScreen() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("PIXELDROME", style = MaterialTheme.typography.headlineSmall, color = PixelAmber)
             Spacer(Modifier.height(8.dp))
-            Text("LOADING ROM...", style = MaterialTheme.typography.titleMedium, color = PixelTextDim)
+            Text(stringResource(R.string.loading_rom), style = MaterialTheme.typography.titleMedium, color = PixelTextDim)
         }
     }
 }

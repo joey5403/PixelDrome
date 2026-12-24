@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -85,18 +87,18 @@ fun OfflineScreen(
             .statusBarsPadding()
     ) {
         Column(Modifier.fillMaxSize()) {
-            BrowseHeader(title = "OFFLINE", onBack = onBack, testTag = "hdr_offline")
+            BrowseHeader(title = stringResource(R.string.nav_offline), onBack = onBack, testTag = "hdr_offline")
 
             Row(Modifier.padding(horizontal = 16.dp)) {
                 PixelButton(
-                    text = "▶ PLAY ALL",
+                    text = stringResource(R.string.play_all),
                     onClick = { viewModel.play(0) },
                     modifier = Modifier.testTag("btn_play_all_offline"),
                 )
             }
 
             if (tracks.isEmpty()) {
-                PixelEmptyState("NOTHING OFFLINE — SAVE AN ALBUM")
+                PixelEmptyState(stringResource(R.string.nothing_offline))
             } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),

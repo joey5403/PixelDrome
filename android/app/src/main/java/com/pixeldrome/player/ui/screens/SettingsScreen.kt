@@ -20,6 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -102,6 +105,16 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsRepository.updateAppearance(scanlines = next) }
     }
 
+    fun toggleLanguage() {
+        val next = when (appearance.language) {
+            "" -> "en"
+            "en" -> "zh"
+            else -> ""
+        }
+        appearance = appearance.copy(language = next) // optimistic
+        viewModelScope.launch { settingsRepository.updateAppearance(language = next) }
+    }
+
     fun toggleSounds() {
         val next = !appearance.sounds
         appearance = appearance.copy(sounds = next) // optimistic
@@ -156,11 +169,11 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 private val bitrateOptions = listOf(
-    0 to "AUTO",
-    96 to "96K",
-    128 to "128K",
-    192 to "192K",
-    320 to "320K",
+    0 to R.string.br_auto,
+    96 to R.string.br_96,
+    128 to R.string.br_128,
+    192 to R.string.br_192,
+    320 to R.string.br_320,
 )
 
 @Composable
@@ -180,31 +193,31 @@ fun SettingsScreen(
             .statusBarsPadding()
     ) {
         Column(Modifier.fillMaxSize()) {
-            BrowseHeader(title = "SETTINGS", onBack = onBack, testTag = "hdr_settings")
+            BrowseHeader(title = stringResource(R.string.nav_settings), onBack = onBack, testTag = "hdr_settings")
 
             when (state) {
-                is SettingsUiState.Loading -> PixelEmptyState("LOADING ROM...")
-                is SettingsUiState.Error -> PixelEmptyState("GAME OVER — ${state.message}")
+                is SettingsUiState.Loading -> PixelEmptyState(stringResource(R.string.loading_rom))
+                is SettingsUiState.Error -> PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(state.message)))
                 is SettingsUiState.Content -> Column(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp),
                 ) {
-                    PixelSectionHeader("SERVER")
-                    SettingsRow("URL", state.settings.baseUrl)
-                    SettingsRow("USER", state.settings.username)
+                    PixelSectionHeader(stringResource(R.string.server_hdr))
+                    SettingsRow(stringResource(R.string.url_label), state.settings.baseUrl)
+                    SettingsRow(stringResource(R.string.user_label), state.settings.username)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         PixelButton(
-                            text = "TEST PING",
+                            text = stringResource(R.string.test_ping),
                             onClick = viewModel::testPing,
                             modifier = Modifier.testTag("btn_ping"),
                         )
                         Text(
-                            text = state.pingText ?: "—",
+                            text = state.pingText?.let { arcadeMessage(it) } ?: "—",
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (state.pingText == null) PixelTextDim else PixelLime,
                             modifier = Modifier.testTag("ping_result"),
@@ -214,7 +227,7 @@ fun SettingsScreen(
                     if (viewModel.profiles.size > 1) {
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            text = "SAVED SERVERS",
+                            text = stringResource(R.string.saved_servers),
                             style = MaterialTheme.typography.bodyMedium,
                             color = PixelTextDim,
                         )
@@ -238,7 +251,7 @@ fun SettingsScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 PixelTab(
-                                    text = "USE",
+                                    text = stringResource(R.string.use),
                                     selected = false,
                                     testTag = "use_${profile.username}",
                                     onClick = { viewModel.useProfile(profile.id, onSwitch) },
@@ -255,9 +268,9 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(16.dp))
-                    PixelSectionHeader("PLAYBACK")
+                    PixelSectionHeader(stringResource(R.string.playback_hdr))
                     Text(
-                        text = "STREAM BITRATE CAP",
+                        text = stringResource(R.string.bitrate_label),
                         style = MaterialTheme.typography.bodyMedium,
                         color = PixelTextDim,
                     )
@@ -266,9 +279,9 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                     ) {
-                        bitrateOptions.forEach { (kbps, label) ->
+                        bitrateOptions.forEach { (kbps, labelRes) ->
                             PixelTab(
-                                text = label,
+                                text = stringResource(labelRes),
                                 selected = state.settings.maxBitRate == kbps,
                                 testTag = "br_$kbps",
                                 onClick = { viewModel.setBitrate(kbps) },
@@ -277,26 +290,37 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(16.dp))
-                    PixelSectionHeader("APPEARANCE")
+                    PixelSectionHeader(stringResource(R.string.appearance_hdr))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PixelTab(
-                            text = "SCANLINES: ${if (viewModel.appearance.scanlines) "ON" else "OFF"}",
+                            text = stringResource(R.string.scanlines, if (viewModel.appearance.scanlines) stringResource(R.string.on) else stringResource(R.string.off)),
                             selected = viewModel.appearance.scanlines,
                             testTag = "tgl_scanlines",
                             onClick = viewModel::toggleScanlines,
                         )
                         PixelTab(
-                            text = "SOUNDS: ${if (viewModel.appearance.sounds) "ON" else "OFF"}",
+                            text = stringResource(R.string.sounds, if (viewModel.appearance.sounds) stringResource(R.string.on) else stringResource(R.string.off)),
                             selected = viewModel.appearance.sounds,
                             testTag = "tgl_sounds",
                             onClick = viewModel::toggleSounds,
                         )
+                        // language labels stay in their own script on purpose
+                        PixelTab(
+                            text = when (viewModel.appearance.language) {
+                                "" -> "LANG: AUTO"
+                                "en" -> "LANG: EN"
+                                else -> "LANG: 中文"
+                            },
+                            selected = viewModel.appearance.language != "",
+                            testTag = "tgl_lang",
+                            onClick = viewModel::toggleLanguage,
+                        )
                     }
 
                     Spacer(Modifier.height(16.dp))
-                    PixelSectionHeader("ACCOUNT")
+                    PixelSectionHeader(stringResource(R.string.account_hdr))
                     PixelButton(
-                        text = "LOGOUT",
+                        text = stringResource(R.string.logout),
                         color = PixelMagenta,
                         shadowColor = PixelOutline,
                         textColor = PixelBg,

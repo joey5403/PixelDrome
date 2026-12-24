@@ -24,6 +24,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -91,7 +94,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
         // --- Header ---
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "← BACK",
+                text = stringResource(R.string.back),
                 style = MaterialTheme.typography.labelLarge,
                 color = PixelTextDim,
                 modifier = Modifier
@@ -100,7 +103,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             )
             Spacer(Modifier.weight(1f))
             Text(
-                text = if (state.isPlaying) "▶ NOW PLAYING" else "❚❚ PAUSED",
+                text = if (state.isPlaying) stringResource(R.string.now_playing) else stringResource(R.string.paused),
                 style = MaterialTheme.typography.titleMedium,
                 color = if (state.isPlaying) PixelLime else PixelTextDim,
             )
@@ -136,7 +139,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 
         // --- Title / artist ---
         Text(
-            text = state.title.ifEmpty { "NO TRACK LOADED" },
+            text = state.title.ifEmpty { stringResource(R.string.no_track) },
             style = MaterialTheme.typography.headlineSmall,
             color = PixelText,
             textAlign = TextAlign.Center,
@@ -148,7 +151,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             text = listOf(state.artist, state.album)
                 .filter { it.isNotBlank() }
                 .joinToString(" · ")
-                .ifEmpty { "INSERT COIN" },
+                .ifEmpty { stringResource(R.string.insert_coin) },
             style = MaterialTheme.typography.bodyLarge,
             color = PixelTextDim,
             textAlign = TextAlign.Center,
@@ -198,14 +201,14 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PixelButton(text = "◀◀", onClick = PlayerRepository::previous)
+            PixelButton(text = stringResource(R.string.prev), onClick = PlayerRepository::previous)
             PixelButton(
-                text = if (state.isPlaying) "❚❚" else "▶",
+                text = if (state.isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
                 color = if (state.isPlaying) PixelCyan else PixelAmber,
                 shadowColor = PixelAmberDark,
                 onClick = PlayerRepository::togglePlayPause,
             )
-            PixelButton(text = "▶▶", onClick = PlayerRepository::next)
+            PixelButton(text = stringResource(R.string.next), onClick = PlayerRepository::next)
         }
 
         Spacer(Modifier.height(16.dp))
@@ -216,31 +219,31 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             modifier = Modifier.horizontalScroll(rememberScrollState()),
         ) {
             PixelTab(
-                text = "SHUF",
+                text = stringResource(R.string.shuf),
                 selected = state.shuffle,
                 testTag = "btn_shuffle",
                 onClick = PlayerRepository::toggleShuffle,
             )
             PixelTab(
-                text = if (state.repeatMode == RepeatMode.ONE) "RPT1" else "RPT",
+                text = if (state.repeatMode == RepeatMode.ONE) stringResource(R.string.rpt1) else stringResource(R.string.rpt),
                 selected = state.repeatMode != RepeatMode.OFF,
                 testTag = "btn_repeat",
                 onClick = PlayerRepository::cycleRepeatMode,
             )
             PixelTab(
-                text = if (sleepMinutes != null) "Zz $sleepMinutes" else "Zz",
+                text = if (sleepMinutes != null) stringResource(R.string.sleep_min, sleepMinutes!!) else stringResource(R.string.sleep_off),
                 selected = sleepMinutes != null,
                 testTag = "btn_sleep",
                 onClick = SleepTimer::cycle,
             )
             PixelTab(
-                text = "LYRICS",
+                text = stringResource(R.string.lyrics),
                 selected = false,
                 testTag = "btn_lyrics",
                 onClick = { lyricsViewModel.open(state.artist, state.title) },
             )
             PixelTab(
-                text = "QUEUE",
+                text = stringResource(R.string.queue),
                 selected = false,
                 testTag = "btn_queue",
                 onClick = onQueueClick,
@@ -258,7 +261,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 
         Spacer(Modifier.height(24.dp))
         Text(
-            text = "PIXELDROME — MUSIC, ONE PIXEL AT A TIME.",
+            text = stringResource(R.string.footer),
             style = MaterialTheme.typography.bodyMedium,
             color = PixelOutline,
             textAlign = TextAlign.Center,
@@ -318,7 +321,7 @@ private fun LyricsDialog(
                 .padding(24.dp),
         ) {
             Text(
-                text = "LYRICS — ${(title.ifEmpty { "???" }).uppercase()}",
+                text = stringResource(R.string.lyrics_title, title.ifEmpty { "???" }.uppercase()),
                 style = MaterialTheme.typography.titleMedium,
                 color = PixelAmber,
                 maxLines = 1,
@@ -327,12 +330,12 @@ private fun LyricsDialog(
             Spacer(Modifier.height(16.dp))
             when {
                 loading -> Text(
-                    text = "LOADING...",
+                    text = stringResource(R.string.loading),
                     style = MaterialTheme.typography.bodyMedium,
                     color = PixelTextDim,
                 )
                 else -> Text(
-                    text = text ?: "NO LYRICS FOUND",
+                    text = text?.let { arcadeMessage(it) } ?: stringResource(R.string.no_lyrics),
                     style = MaterialTheme.typography.bodyLarge,
                     color = PixelText,
                     modifier = Modifier
@@ -341,7 +344,7 @@ private fun LyricsDialog(
                 )
             }
             Spacer(Modifier.height(16.dp))
-            PixelButton(text = "CLOSE", onClick = onDismiss, modifier = Modifier.testTag("btn_close_lyrics"))
+            PixelButton(text = stringResource(R.string.close), onClick = onDismiss, modifier = Modifier.testTag("btn_close_lyrics"))
         }
     }
 }

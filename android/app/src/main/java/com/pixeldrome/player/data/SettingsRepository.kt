@@ -24,6 +24,8 @@ data class ServerProfile(
 data class Appearance(
     val scanlines: Boolean = true,
     val sounds: Boolean = true,
+    /** "" = follow system, "en", "zh" */
+    val language: String = "",
 )
 
 /** Connected Navidrome / Subsonic server. */
@@ -55,6 +57,7 @@ class SettingsRepository(private val context: Context) {
         val SCANLINES = stringPreferencesKey("scanlines")
         val SOUNDS = stringPreferencesKey("sounds")
         val PROFILES = stringPreferencesKey("profiles")
+        val LANGUAGE = stringPreferencesKey("language")
     }
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
@@ -114,13 +117,19 @@ class SettingsRepository(private val context: Context) {
         Appearance(
             scanlines = prefs[Keys.SCANLINES]?.toBoolean() ?: true,
             sounds = prefs[Keys.SOUNDS]?.toBoolean() ?: true,
+            language = prefs[Keys.LANGUAGE] ?: "",
         )
     }
 
-    suspend fun updateAppearance(scanlines: Boolean? = null, sounds: Boolean? = null) {
+    suspend fun updateAppearance(
+        scanlines: Boolean? = null,
+        sounds: Boolean? = null,
+        language: String? = null,
+    ) {
         context.settingsDataStore.edit { prefs ->
             scanlines?.let { prefs[Keys.SCANLINES] = it.toString() }
             sounds?.let { prefs[Keys.SOUNDS] = it.toString() }
+            language?.let { prefs[Keys.LANGUAGE] = it }
         }
     }
 

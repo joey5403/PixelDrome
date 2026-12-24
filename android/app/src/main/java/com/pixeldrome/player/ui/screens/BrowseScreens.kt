@@ -20,6 +20,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,11 +99,11 @@ fun GenresScreen(
             .statusBarsPadding()
     ) {
         Column(Modifier.fillMaxSize()) {
-            BrowseHeader(title = "GENRES", onBack = onBack, testTag = "hdr_genres")
+            BrowseHeader(title = stringResource(R.string.nav_genres), onBack = onBack, testTag = "hdr_genres")
 
             when (state) {
-                is GenresUiState.Loading -> PixelEmptyState("LOADING ROM...")
-                is GenresUiState.Error -> PixelEmptyState("GAME OVER — ${state.message}")
+                is GenresUiState.Loading -> PixelEmptyState(stringResource(R.string.loading_rom))
+                is GenresUiState.Error -> PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(state.message)))
                 is GenresUiState.Content -> {
                     if (state.genres.isEmpty()) {
                         PixelEmptyState("NO GENRES FOUND")
@@ -158,7 +161,7 @@ private fun GenreRow(genre: Genre, onClick: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = "${genre.albumCount ?: 0} ALBUMS",
+            text = stringResource(R.string.albums_count, genre.albumCount ?: 0),
             style = MaterialTheme.typography.bodyMedium,
             color = PixelTextDim,
         )
@@ -183,7 +186,7 @@ fun YearsScreen(
             .statusBarsPadding()
     ) {
         Column(Modifier.fillMaxSize()) {
-            BrowseHeader(title = "YEARS", onBack = onBack, testTag = "hdr_years")
+            BrowseHeader(title = stringResource(R.string.nav_years), onBack = onBack, testTag = "hdr_years")
 
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -290,8 +293,8 @@ fun AlbumGridScreen(
             BrowseHeader(title = title.uppercase(), onBack = onBack, testTag = "hdr_grid")
 
             when (state) {
-                is AlbumGridUiState.Loading -> PixelEmptyState("LOADING ROM...")
-                is AlbumGridUiState.Error -> PixelEmptyState("GAME OVER — ${state.message}")
+                is AlbumGridUiState.Loading -> PixelEmptyState(stringResource(R.string.loading_rom))
+                is AlbumGridUiState.Error -> PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(state.message)))
                 is AlbumGridUiState.Content -> {
                     if (state.albums.isEmpty()) {
                         PixelEmptyState("NO ALBUMS FOUND")

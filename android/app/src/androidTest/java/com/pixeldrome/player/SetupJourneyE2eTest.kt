@@ -228,6 +228,10 @@ class SetupJourneyE2eTest {
         // Clean slate: wipe DataStore so the app boots to the setup screen.
         val context = ApplicationProvider.getApplicationContext<Context>()
         File(context.filesDir, "datastore").deleteRecursively()
+        // the suite asserts the English arcade copy — pin it regardless of device locale
+        kotlinx.coroutines.runBlocking {
+            com.pixeldrome.player.data.SettingsRepository(context).updateAppearance(language = "en")
+        }
 
         ActivityScenario.launch(MainActivity::class.java)
         composeRule.waitUntil(TIMEOUT_MS) {
@@ -582,6 +586,13 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             com.pixeldrome.player.playback.UiSounds.enabled
         }
+
+        // --- 16c. M7: language switch round-trip (EN <-> 中文) ---
+        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick() // en -> zh
+        assertShown("设置") // settings header in Chinese
+        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick() // zh -> auto
+        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick() // auto -> en
+        assertShown("SETTINGS")
 
         // --- 17. logout lands on the setup screen ---
         composeRule.onNodeWithTag("btn_logout").performClick()

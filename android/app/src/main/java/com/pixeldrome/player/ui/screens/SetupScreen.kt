@@ -15,6 +15,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -136,14 +139,14 @@ fun SetupScreen(
                 color = PixelAmber,
             )
             Text(
-                text = "MUSIC, ONE PIXEL AT A TIME.",
+                text = stringResource(R.string.tagline),
                 style = MaterialTheme.typography.titleMedium,
                 color = PixelCyan,
             )
             Spacer(Modifier.height(24.dp))
 
             Text(
-                text = "CONNECT TO YOUR NAVIDROME / SUBSONIC SERVER",
+                text = stringResource(R.string.connect_prompt),
                 style = MaterialTheme.typography.bodyMedium,
                 color = PixelTextDim,
                 textAlign = TextAlign.Center,
@@ -152,21 +155,21 @@ fun SetupScreen(
             PixelTextField(
                 value = state.baseUrl,
                 onValueChange = viewModel::onBaseUrlChange,
-                label = "SERVER URL",
+                label = stringResource(R.string.server_url),
                 testTag = "field_url",
                 modifier = Modifier.fillMaxWidth(),
             )
             PixelTextField(
                 value = state.username,
                 onValueChange = viewModel::onUsernameChange,
-                label = "USERNAME",
+                label = stringResource(R.string.username),
                 testTag = "field_username",
                 modifier = Modifier.fillMaxWidth(),
             )
             PixelTextField(
                 value = state.password,
                 onValueChange = viewModel::onPasswordChange,
-                label = "PASSWORD",
+                label = stringResource(R.string.password),
                 isPassword = true,
                 testTag = "field_password",
                 modifier = Modifier.fillMaxWidth(),
@@ -174,7 +177,7 @@ fun SetupScreen(
 
             if (state.error != null) {
                 Text(
-                    text = "✕ ${state.error}",
+                    text = "✕ ${arcadeMessage(state.error)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = PixelMagenta,
                     textAlign = TextAlign.Center,
@@ -183,7 +186,7 @@ fun SetupScreen(
 
             Spacer(Modifier.height(8.dp))
             PixelButton(
-                text = if (state.testing) "LOADING ROM..." else "PRESS START",
+                text = if (state.testing) stringResource(R.string.loading_rom) else stringResource(R.string.press_start),
                 enabled = !state.testing,
                 onClick = viewModel::connect,
             )

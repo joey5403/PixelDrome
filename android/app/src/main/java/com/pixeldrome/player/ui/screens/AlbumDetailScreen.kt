@@ -26,6 +26,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -224,7 +227,7 @@ fun AlbumDetailScreen(
                 Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("LOADING ROM...", style = MaterialTheme.typography.titleMedium, color = PixelTextDim)
+                Text(stringResource(R.string.loading_rom), style = MaterialTheme.typography.titleMedium, color = PixelTextDim)
             }
 
             is AlbumUiState.Error -> Column(
@@ -232,7 +235,7 @@ fun AlbumDetailScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                PixelEmptyState("GAME OVER — ${state.message}")
+                PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(state.message)))
                 Spacer(Modifier.height(8.dp))
                 PixelButton(text = "BACK", onClick = onBack)
             }
@@ -295,7 +298,7 @@ private fun AlbumDetailContent(
         item {
             Column(Modifier.padding(16.dp)) {
                 Text(
-                    text = "← BACK",
+                    text = stringResource(R.string.back),
                     style = MaterialTheme.typography.labelLarge,
                     color = PixelTextDim,
                     modifier = Modifier
@@ -348,24 +351,24 @@ private fun AlbumDetailContent(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                 ) {
-                    PixelButton(text = "▶ PLAY ALL", onClick = onPlayAll)
+                    PixelButton(text = stringResource(R.string.play_all), onClick = onPlayAll)
                     PixelTab(
-                        text = "STAR",
+                        text = stringResource(R.string.star),
                         selected = albumStarred,
                         testTag = "star_album",
                         onClick = onToggleAlbumStar,
                     )
                     PixelTab(
-                        text = "＋LIST",
+                        text = stringResource(R.string.add_list),
                         selected = false,
                         testTag = "btn_add_list",
                         onClick = onAddToPlaylist,
                     )
                     PixelTab(
                         text = when {
-                            offlineState == "saving" -> "SAVING..."
-                            offlineState == "saved" -> "SAVED ✓"
-                            else -> "↓ SAVE"
+                            offlineState == "saving" -> stringResource(R.string.saving)
+                            offlineState == "saved" -> stringResource(R.string.saved)
+                            else -> stringResource(R.string.save)
                         },
                         selected = offlineState == "saved",
                         testTag = "btn_save_offline",
@@ -374,7 +377,7 @@ private fun AlbumDetailContent(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "TRACKS",
+                    text = stringResource(R.string.tracks),
                     style = MaterialTheme.typography.titleMedium,
                     color = PixelAmber,
                 )
@@ -422,7 +425,7 @@ private fun TrackRow(
             Spacer(Modifier.width(12.dp))
         }
         Text(
-            text = if (playing) "▶" else "%02d".format(index),
+            text = if (playing) stringResource(R.string.play) else "%02d".format(index),
             style = MaterialTheme.typography.titleMedium,
             color = if (playing) PixelLime else PixelTextDim,
             textAlign = TextAlign.Center,

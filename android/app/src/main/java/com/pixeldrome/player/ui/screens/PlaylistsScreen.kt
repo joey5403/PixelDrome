@@ -26,6 +26,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -69,7 +72,7 @@ import kotlinx.coroutines.launch
 fun PixelNameDialog(
     title: String,
     initial: String = "",
-    confirmLabel: String = "OK",
+    confirmLabel: String = stringResource(R.string.ok),
     testTag: String = "dialog_name",
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -93,13 +96,13 @@ fun PixelNameDialog(
             PixelTextField(
                 value = value,
                 onValueChange = { value = it },
-                label = "NAME",
+                label = stringResource(R.string.name_label),
                 testTag = testTag,
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 PixelButton(text = confirmLabel, onClick = { onConfirm(value.trim()) })
-                PixelButton(text = "CANCEL", onClick = onDismiss)
+                PixelButton(text = stringResource(R.string.cancel), onClick = onDismiss)
             }
         }
     }
@@ -166,19 +169,19 @@ fun PlaylistsScreen(
             .statusBarsPadding()
     ) {
         Column(Modifier.fillMaxSize()) {
-            BrowseHeader(title = "PLAYLISTS", onBack = onBack, testTag = "hdr_playlists")
+            BrowseHeader(title = stringResource(R.string.playlists_hdr), onBack = onBack, testTag = "hdr_playlists")
 
             Row(Modifier.padding(horizontal = 16.dp)) {
                 PixelButton(
-                    text = "＋ NEW PLAYLIST",
+                    text = stringResource(R.string.new_playlist),
                     onClick = { viewModel.showCreateDialog = true },
                     modifier = Modifier.testTag("btn_new_playlist"),
                 )
             }
 
             when (state) {
-                is PlaylistsUiState.Loading -> PixelEmptyState("LOADING ROM...")
-                is PlaylistsUiState.Error -> PixelEmptyState("GAME OVER — ${state.message}")
+                is PlaylistsUiState.Loading -> PixelEmptyState(stringResource(R.string.loading_rom))
+                is PlaylistsUiState.Error -> PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(state.message)))
                 is PlaylistsUiState.Content -> {
                     if (state.playlists.isEmpty()) {
                         PixelEmptyState("NO PLAYLISTS — CREATE ONE")
@@ -198,8 +201,8 @@ fun PlaylistsScreen(
 
         if (viewModel.showCreateDialog) {
             PixelNameDialog(
-                title = "NEW PLAYLIST",
-                confirmLabel = "CREATE",
+                title = stringResource(R.string.new_playlist_title),
+                confirmLabel = stringResource(R.string.create),
                 testTag = "dialog_create",
                 onConfirm = viewModel::create,
                 onDismiss = { viewModel.showCreateDialog = false },
@@ -245,7 +248,7 @@ private fun PlaylistRow(playlist: Playlist, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "${playlist.songCount ?: 0} TRACKS",
+                text = stringResource(R.string.tracks_count, playlist.songCount ?: 0),
                 style = MaterialTheme.typography.bodyMedium,
                 color = PixelTextDim,
             )
@@ -378,20 +381,20 @@ fun PlaylistDetailScreen(
     ) {
         when (val state = viewModel.uiState) {
             is PlaylistUiState.Loading -> Column {
-                BrowseHeader(title = "PLAYLIST", onBack = onBack, testTag = "hdr_playlist")
-                PixelEmptyState("LOADING ROM...")
+                BrowseHeader(title = stringResource(R.string.playlist_hdr), onBack = onBack, testTag = "hdr_playlist")
+                PixelEmptyState(stringResource(R.string.loading_rom))
             }
 
             is PlaylistUiState.Error -> Column {
-                BrowseHeader(title = "PLAYLIST", onBack = onBack, testTag = "hdr_playlist")
-                PixelEmptyState("GAME OVER — ${state.message}")
+                BrowseHeader(title = stringResource(R.string.playlist_hdr), onBack = onBack, testTag = "hdr_playlist")
+                PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(state.message)))
             }
 
             is PlaylistUiState.Content -> {
                 val playlist = state.playlist
                 Column(Modifier.fillMaxSize()) {
                     BrowseHeader(
-                        title = (playlist.name ?: "PLAYLIST").uppercase(),
+                        title = (playlist.name ?: stringResource(R.string.playlist_hdr)).uppercase(),
                         onBack = onBack,
                         testTag = "hdr_playlist",
                     )
@@ -402,16 +405,16 @@ fun PlaylistDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         PixelButton(
-                            text = "▶ PLAY ALL",
+                            text = stringResource(R.string.play_all),
                             onClick = { viewModel.playFrom(context, 0) },
                         )
                         PixelButton(
-                            text = "RENAME",
+                            text = stringResource(R.string.rename),
                             onClick = { viewModel.showRenameDialog = true },
                             modifier = Modifier.testTag("btn_rename"),
                         )
                         PixelButton(
-                            text = "DELETE",
+                            text = stringResource(R.string.delete),
                             color = PixelMagenta,
                             shadowColor = PixelOutline,
                             textColor = PixelBg,
@@ -420,9 +423,9 @@ fun PlaylistDetailScreen(
                         )
                         PixelButton(
                             text = when {
-                                viewModel.offlineState == "saving" -> "SAVING..."
-                                viewModel.offlineState == "saved" -> "SAVED ✓"
-                                else -> "↓ SAVE"
+                                viewModel.offlineState == "saving" -> stringResource(R.string.saving)
+                                viewModel.offlineState == "saved" -> stringResource(R.string.saved)
+                                else -> stringResource(R.string.save)
                             },
                             onClick = viewModel::savePlaylistOffline,
                             modifier = Modifier.testTag("btn_save_offline_pl"),
@@ -430,7 +433,7 @@ fun PlaylistDetailScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     if (playlist.song.isEmpty()) {
-                        PixelEmptyState("EMPTY PLAYLIST — ADD SOME TRACKS")
+                        PixelEmptyState(stringResource(R.string.empty_playlist))
                     } else {
                         LazyColumn(
                             Modifier.fillMaxSize(),
@@ -456,9 +459,9 @@ fun PlaylistDetailScreen(
         if (viewModel.showRenameDialog) {
             val current = (viewModel.uiState as? PlaylistUiState.Content)?.playlist?.name.orEmpty()
             PixelNameDialog(
-                title = "RENAME PLAYLIST",
+                title = stringResource(R.string.rename_playlist),
                 initial = current,
-                confirmLabel = "SAVE",
+                confirmLabel = stringResource(R.string.save_btn),
                 testTag = "dialog_rename",
                 onConfirm = { viewModel.rename(playlistId, it) },
                 onDismiss = { viewModel.showRenameDialog = false },
@@ -494,7 +497,7 @@ private fun PlaylistTrackRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = if (playing) "▶" else "%02d".format(index),
+            text = if (playing) stringResource(R.string.play) else "%02d".format(index),
             style = MaterialTheme.typography.titleMedium,
             color = if (playing) PixelLime else PixelTextDim,
             textAlign = TextAlign.Center,
@@ -549,12 +552,12 @@ fun AddToPlaylistDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "ADD TO PLAYLIST",
+                text = stringResource(R.string.add_to_playlist),
                 style = MaterialTheme.typography.titleMedium,
                 color = PixelAmber,
             )
             PixelButton(
-                text = "＋ NEW PLAYLIST",
+                text = stringResource(R.string.new_playlist),
                 onClick = { onPick(null) },
                 modifier = Modifier.testTag("picker_new"),
             )
@@ -581,7 +584,7 @@ fun AddToPlaylistDialog(
                     }
                 }
             }
-            PixelButton(text = "CLOSE", onClick = onDismiss)
+            PixelButton(text = stringResource(R.string.close), onClick = onDismiss)
         }
     }
 }
