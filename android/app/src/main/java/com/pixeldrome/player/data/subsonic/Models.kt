@@ -143,8 +143,13 @@ data class Playlist(
     val duration: Double? = null,
     val created: String? = null,
     val changed: String? = null,
+    /** Subsonic sends playlist tracks as `entry` (albums use `song`). */
+    @SerialName("entry") val entry: List<Child> = emptyList(),
+    /** Some servers use `song` instead — accepted as a fallback. */
     val song: List<Child> = emptyList(),
-)
+) {
+    val tracks: List<Child> get() = if (entry.isNotEmpty()) entry else song
+}
 
 /** ArtistID3 */
 @Serializable

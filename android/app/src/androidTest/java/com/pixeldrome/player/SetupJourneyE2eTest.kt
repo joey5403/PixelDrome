@@ -120,7 +120,7 @@ class SetupJourneyE2eTest {
                 }
                 fun playlistDetailJson(f: FakeList): String {
                     val songs = f.songs.joinToString(",") { trackJson[it] ?: "{}" }
-                    return """{"subsonic-response":{"status":"ok","version":"1.16.1","playlist":{"id":"${f.id}","name":"${f.name}","songCount":${f.songs.size},"song":[$songs]}}}"""
+                    return """{"subsonic-response":{"status":"ok","version":"1.16.1","playlist":{"id":"${f.id}","name":"${f.name}","songCount":${f.songs.size},"entry":[$songs]}}}"""
                 }
                 return when {
                     !authed -> json(AUTH_FAILED)

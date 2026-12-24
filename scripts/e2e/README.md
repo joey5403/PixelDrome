@@ -67,3 +67,11 @@ frames at 10fps, cached to disk). This is the classic Winamp-style approach:
   a shared playback cache will remove this when offline support lands)
 
 e2e asserts `Spectrum.bands` becomes non-zero after playback starts.
+
+## Mocks must mirror reality
+
+The playlist bug of v1.0.0: the fake server encoded playlists with `"song"`
+while the real Subsonic protocol uses `"entry"` — tests passed against our own
+wrong assumption while real servers returned empty track lists. When adding an
+endpoint, **curl the real demo server first** and copy the actual JSON shape
+into the fixture.

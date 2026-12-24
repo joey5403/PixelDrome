@@ -299,7 +299,7 @@ class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
             // fresh settings on every play so bitrate changes apply immediately
             val settings = settingsRepository.settings.first() ?: return@launch
             val repo = SubsonicRepository(settings).also { repository = it }
-            val queue = repo.queueItems(playlist.song)
+            val queue = repo.queueItems(playlist.tracks)
             PlayerRepository.play(context.applicationContext, queue, index)
         }
     }
@@ -307,7 +307,7 @@ class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
     fun removeTrack(playlistId: String, index: Int) {
         val playlist = (uiState as? PlaylistUiState.Content)?.playlist ?: return
         // optimistic: drop the row locally, then refetch from the server
-        uiState = PlaylistUiState.Content(playlist.copy(song = playlist.song.filterIndexed { i, _ -> i != index }))
+        uiState = PlaylistUiState.Content(playlist.copy(entry = playlist.tracks.filterIndexed { i, _ -> i != index }))
         viewModelScope.launch {
             val repo = repository ?: return@launch
             repo.removeFromPlaylist(playlistId, listOf(index)).onSuccess { refresh(playlistId, silent = true) }
@@ -321,7 +321,7 @@ class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
         if (offlineState == "saving") return
         offlineState = "saving"
         viewModelScope.launch {
-            playlist.song.forEach { song ->
+            playlist.tracks.forEach { song ->
                 com.pixeldrome.player.data.offline.OfflineStore.download(
                     com.pixeldrome.player.data.offline.OfflineTrack(
                         id = song.id,
@@ -334,7 +334,7 @@ class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
                     streamUrl = repo.streamUrl(song.id),
                 )
             }
-            offlineState = if (playlist.song.all { com.pixeldrome.player.data.offline.OfflineStore.isDownloaded(it.id) }) {
+            offlineState = if (playlist.tracks.all { com.pixeldrome.player.data.offline.OfflineStore.isDownloaded(it.id) }) {
                 com.pixeldrome.player.playback.UiSounds.play("coin")
                 "saved"
             } else {
@@ -432,14 +432,14 @@ fun PlaylistDetailScreen(
                         )
                     }
                     Spacer(Modifier.height(8.dp))
-                    if (playlist.song.isEmpty()) {
+                    if (playlist.tracks.isEmpty()) {
                         PixelEmptyState(stringResource(R.string.empty_playlist))
                     } else {
                         LazyColumn(
                             Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 96.dp),
                         ) {
-                            itemsIndexed(playlist.song) { index, song ->
+                            itemsIndexed(playlist.tracks) { index, song ->
                                 PlaylistTrackRow(
                                     index = index + 1,
                                     trackId = song.id,
