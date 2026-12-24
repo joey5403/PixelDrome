@@ -75,6 +75,12 @@ object OfflineStore {
             }.getOrDefault(false)
         }
 
+    /** Test/lifecycle reset — downloads must not leak between sessions. */
+    fun clearAll() {
+        runCatching { root.listFiles()?.forEach { it.delete() } }
+        _tracks.value = emptyList()
+    }
+
     fun delete(trackId: String) {
         audioFile(trackId).delete()
         _tracks.update { list -> list.filterNot { it.id == trackId } }

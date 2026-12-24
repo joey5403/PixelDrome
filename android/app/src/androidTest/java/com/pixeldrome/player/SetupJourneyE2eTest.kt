@@ -283,6 +283,7 @@ class SetupJourneyE2eTest {
         (androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>()
             .applicationContext as com.pixeldrome.player.PixelDromeApp)
             .container.scrobbler.reset()
+        com.pixeldrome.player.data.offline.OfflineStore.clearAll()
         androidx.test.core.app.ApplicationProvider
             .getApplicationContext<Context>()
             .getSharedPreferences("pixeldrome_player_state", Context.MODE_PRIVATE)
@@ -629,7 +630,7 @@ class SetupJourneyE2eTest {
         assertShown("localhost", substring = true) // server URL on screen
         composeRule.onNodeWithTag("btn_ping").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText(strf(R.string.ping_ms, "@").substringBefore("@"), substring = true)
+            composeRule.onAllNodesWithText(strf(R.string.ping_ms, 0).substringBefore("0"), substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("br_128").assertIsNotSelected().performScrollTo().performClick()
@@ -659,10 +660,22 @@ class SetupJourneyE2eTest {
         val otherLang = if (lang == "zh") "en" else "zh"
         val currentHeader = str(R.string.nav_settings)
         val otherHeader = str(R.string.nav_settings, otherLang)
-        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick()
+        // cycle is lang -> AUTO -> other -> lang; click until the target language shows
+        repeat(3) {
+            if (composeRule.onAllNodesWithText(otherHeader).fetchSemanticsNodes().isNotEmpty()) {
+                return@repeat
+            }
+            composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick()
+            composeRule.waitForIdle()
+        }
         assertShown(otherHeader)
-        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick() // -> auto
-        composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick() // -> back to lang
+        repeat(3) {
+            if (composeRule.onAllNodesWithText(currentHeader).fetchSemanticsNodes().isNotEmpty()) {
+                return@repeat
+            }
+            composeRule.onNodeWithTag("tgl_lang").performScrollTo().performClick()
+            composeRule.waitForIdle()
+        }
         assertShown(currentHeader)
 
         // --- 17. logout lands on the setup screen ---
@@ -783,12 +796,34 @@ class SetupJourneyE2eTest {
      * settling first (assertIsDisplayed races NavHost enter animations otherwise).
      */
     private fun assertShown(text: String, substring: Boolean = false) {
-        composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText(text, substring = substring)
-                .fetchSemanticsNodes().isNotEmpty()
+        try {
+            composeRule.waitUntil(TIMEOUT_MS) {
+                composeRule.onAllNodesWithText(text, substring = substring)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText(text, substring = substring).assertIsDisplayed()
+        } catch (e: Throwable) {
+            failShot("assertShown('$text')")
+            throw e
         }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText(text, substring = substring).assertIsDisplayed()
+    }
+
+    /** Dumps the failing screen to Download/ so failures are debuggable. */
+    private fun failShot(what: String) {
+        runCatching {
+            val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>()
+            val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, "FAIL_${System.currentTimeMillis()}.png")
+                put(MediaStore.Downloads.MIME_TYPE, "image/png")
+            }
+            val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+            context.contentResolver.openOutputStream(uri)!!.use {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+            android.util.Log.e("PixelDrome", "FAILURE shot saved for: $what")
+        }
     }
 
     /**
@@ -796,8 +831,13 @@ class SetupJourneyE2eTest {
      * now-playing bar legitimately duplicates on some screens.
      */
     private fun assertVisible(text: String) {
-        composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        try {
+            composeRule.waitUntil(TIMEOUT_MS) {
+                composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: Throwable) {
+            failShot("assertVisible('$text')")
+            throw e
         }
     }
 

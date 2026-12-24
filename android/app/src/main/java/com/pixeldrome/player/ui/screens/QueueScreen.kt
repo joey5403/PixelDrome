@@ -115,9 +115,17 @@ fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
                         Modifier.padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
+                        val queueLabel = stringResource(R.string.queue)
                         PixelButton(
                             text = stringResource(R.string.save_queue),
-                            onClick = { viewModel.saveQueue(state.queue.map { it.id }) },
+                            onClick = {
+                                viewModel.saveQueue(
+                                    state.queue.map { it.id },
+                                    name = "$queueLabel " +
+                                        java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+                                            .format(java.util.Date()),
+                                )
+                            },
                             modifier = Modifier.testTag("btn_save_queue"),
                         )
                         PixelButton(
@@ -230,8 +238,9 @@ class QueueViewModel(app: Application) : AndroidViewModel(app) {
     var savedMessage: String? by mutableStateOf(null)
         private set
 
-    /** Saves the current queue as a new playlist. */
-    fun saveQueue(ids: List<String>) {
+    /** Saves the current queue as a new playlist; the name is built in the UI
+     *  layer so it follows the language under test (not the system locale). */
+    fun saveQueue(ids: List<String>, name: String) {
         if (ids.isEmpty()) {
             savedMessage = "NOTHING TO SAVE"
             return
@@ -239,8 +248,6 @@ class QueueViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val settings = settingsRepository.settings.first() ?: return@launch
             val repo = SubsonicRepository(settings)
-            val name = getApplication<PixelDromeApp>().getString(R.string.queue) + " " +
-                java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US).format(java.util.Date())
             repo.createPlaylist(name, ids)
                 .onSuccess { savedMessage = "SAVED TO PLAYLISTS!" }
                 .onFailure { savedMessage = "SAVE FAILED" }
