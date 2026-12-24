@@ -44,7 +44,7 @@ class SettingsRepository(private val context: Context) {
             ServerSettings(
                 baseUrl = baseUrl,
                 username = username,
-                password = prefs[Keys.PASSWORD].orEmpty(),
+                password = prefs[Keys.PASSWORD]?.let { Crypto.decrypt(it) }.orEmpty(),
                 maxBitRate = prefs[Keys.MAX_BIT_RATE]?.toIntOrNull() ?: 0,
             )
         }
@@ -54,7 +54,7 @@ class SettingsRepository(private val context: Context) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.BASE_URL] = settings.baseUrl
             prefs[Keys.USERNAME] = settings.username
-            prefs[Keys.PASSWORD] = settings.password
+            prefs[Keys.PASSWORD] = Crypto.encrypt(settings.password)
             prefs[Keys.MAX_BIT_RATE] = settings.maxBitRate.toString()
         }
     }

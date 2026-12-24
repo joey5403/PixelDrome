@@ -133,7 +133,7 @@ Media3 后台播放；三层测试体系（单元 / 真机 e2e / demo 服务器�
 |---|---|---|---|
 | 设置页 | — | ✅ | 已完成：服务器信息 + TEST PING 延迟 + 码率 + 登出，e2e 验证（外观开关待补） |
 | 码率/转码 | `stream?maxBitRate&format` | ✅ | 已完成：AUTO/96/128/192/320 档位 → stream 参数，单元+e2e 验证 |
-| 凭证加密存储 + 登出 | Keystore / EncryptedSharedPreferences | ◐ | 登出已完成（e2e 验证）；加密存储待办 |
+| 凭证加密存储 + 登出 | Keystore / EncryptedSharedPreferences | ✅ | 已完成：AES-GCM(Keystore) 密文存储 + 登出，e2e 断言无明文 |
 | 多服务器配置 | — | M | 保存多套服务器一键切换 |
 
 ### 📋 M6 — 离线

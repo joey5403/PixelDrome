@@ -205,6 +205,19 @@ class SetupJourneyE2eTest {
         }
         assertShown("Pixel Album One")
 
+        // --- 2b. credentials are encrypted at rest (Keystore AES-GCM) ---
+        composeRule.waitUntil(TIMEOUT_MS) {
+            File(context.filesDir, "datastore/pixeldrome_settings.preferences_pb").exists()
+        }
+        val prefsBytes = File(context.filesDir, "datastore/pixeldrome_settings.preferences_pb")
+            .readBytes()
+            .toString(Charsets.ISO_8859_1)
+        org.junit.Assert.assertTrue(prefsBytes.contains(DEMO_USER)) // sanity: right file
+        org.junit.Assert.assertFalse(
+            "password must not be stored in plaintext",
+            prefsBytes.contains(DEMO_PASSWORD),
+        )
+
         // --- verify CJK pixel-font fallback on real rendering: capture the screen ---
         // Save to MediaStore (shared storage) — the test APKs get uninstalled
         // afterwards, taking app-private storage with them.
@@ -557,7 +570,7 @@ class SetupJourneyE2eTest {
     private companion object {
         const val TIMEOUT_MS = 15_000L
         const val DEMO_USER = "demo"
-        const val DEMO_PASSWORD = "demo"
+        const val DEMO_PASSWORD = "demo-secret"
 
         const val PING_OK =
             """{"subsonic-response":{"status":"ok","version":"1.16.1"}}"""
