@@ -184,7 +184,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.0.0** | widget · i18n · offline · settings | ✅ released 2026-12-24 |
 | **v1.0.1** | playlist `entry` parsing fix | ✅ released 2026-12-24 |
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
-| **v1.2** | drag reorder · tablet two-pane · search history · **dynamic color** | **ready to release** |
+| **v1.2.0** | drag reorder · tablet two-pane · search history · dynamic color | ✅ released 2026-12-24 |
 
 ### v1.1 scope ("The Like Release") — all landed
 

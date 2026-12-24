@@ -289,8 +289,8 @@ private fun AlbumDetailContent(
     onSaveOffline: () -> Unit,
     offlineState: String,
 ) {
-    val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    val wide = screenWidth >= 600
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val wide = maxWidth >= 600.dp
     if (wide) {
         Row(Modifier.fillMaxSize()) {
             // left pane: cover + meta + actions (fixed width)
@@ -345,6 +345,7 @@ private fun AlbumDetailContent(
     }
 
 }
+    }
 @Composable
 private fun AlbumHeader(
     album: Album,
