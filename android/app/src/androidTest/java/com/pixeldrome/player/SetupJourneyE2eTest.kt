@@ -795,6 +795,37 @@ class SetupJourneyE2eTest {
                 .fetchSemanticsNodes().isEmpty()
         }
         assertShown(str(R.string.no_likes))
+
+        // --- 23. v1.2: search history — remembers, re-runs, clears ---
+        composeRule.onNodeWithText(str(R.string.back)).performClick() // liked -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(str(R.string.search)).performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.recent_searches))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        assertVisible("Pixel") // the query from step 6 is remembered
+        composeRule.onNodeWithText("Pixel").performClick() // tap history -> search re-runs
+        assertShown("Pixel Album One")
+
+        // back in and clear the history
+        composeRule.onNodeWithText(str(R.string.back)).performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(str(R.string.search)).performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.recent_searches))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("clear_history").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.recent_searches))
+                .fetchSemanticsNodes().isEmpty()
+        }
+        assertShown(str(R.string.type_search))
     }
 
     // --- helpers ---

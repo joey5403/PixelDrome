@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -56,6 +57,7 @@ import com.pixeldrome.player.ui.components.PixelTextField
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelLime
+import com.pixeldrome.player.ui.theme.PixelMagenta
 import com.pixeldrome.player.ui.theme.PixelOutline
 import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
 import com.pixeldrome.player.ui.theme.PixelText
@@ -80,8 +82,11 @@ sealed interface SearchUiState {
 class SearchViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
+    private val searchHistory = (app as PixelDromeApp).container.searchHistory
     private var repository: SubsonicRepository? = null
     private var searchJob: Job? = null
+
+    val history = searchHistory.queries
 
     var query: String by mutableStateOf("")
         private set
@@ -97,6 +102,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         }
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS) // let the player finish typing
+            searchHistory.add(value)
             uiState = SearchUiState.Loading
             val repo = ensureRepository() ?: run {
                 uiState = SearchUiState.Error("NOT CONNECTED")
@@ -114,6 +120,18 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
                     uiState = SearchUiState.Error(it.message ?: "SEARCH FAILED")
                 }
         }
+    }
+
+    fun onHistoryClick(query: String) {
+        onQueryChange(query)
+    }
+
+    fun clearHistory() {
+        searchHistory.clear()
+    }
+
+    fun remove(query: String) {
+        searchHistory.remove(query)
     }
 
     fun playSong(context: Context, songs: List<Child>, index: Int) {
@@ -197,7 +215,65 @@ fun SearchScreen(
             Spacer(Modifier.height(8.dp))
 
             when (val s = state) {
-                is SearchUiState.Idle -> PixelEmptyState(stringResource(R.string.type_search))
+                is SearchUiState.Idle -> {
+                    val history by viewModel.history.collectAsState()
+                    if (history.isEmpty()) {
+                        PixelEmptyState(stringResource(R.string.type_search))
+                    } else {
+                        LazyColumn(
+                            Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+                        ) {
+                            item {
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    PixelSectionHeader(
+                                        stringResource(R.string.recent_searches),
+                                        Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.clear),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = PixelMagenta,
+                                        modifier = Modifier
+                                            .testTag("clear_history")
+                                            .clickable { viewModel.clearHistory() }
+                                            .padding(8.dp),
+                                    )
+                                }
+                            }
+                            items(history, key = { "hist-$it" }) { query ->
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { viewModel.onHistoryClick(query) }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = query,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = PixelText,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = "✕",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = PixelTextDim,
+                                        modifier = Modifier
+                                            .testTag("hist_del_$query")
+                                            .clickable { viewModel.remove(query) }
+                                            .padding(8.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
 
                 is SearchUiState.Loading -> PixelEmptyState(stringResource(R.string.searching))
 

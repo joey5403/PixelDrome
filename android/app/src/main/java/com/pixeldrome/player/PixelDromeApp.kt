@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.pixeldrome.player.data.Favourites
 import com.pixeldrome.player.data.Scrobbler
+import com.pixeldrome.player.data.SearchHistory
 import com.pixeldrome.player.data.SettingsRepository
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.data.offline.OfflineStore
@@ -15,6 +16,7 @@ class AppContainer(context: Context) {
     val settingsRepository: SettingsRepository = SettingsRepository(context)
     val scrobbler: Scrobbler = Scrobbler(settingsRepository)
     val favourites: Favourites = Favourites(settingsRepository)
+    val searchHistory: SearchHistory = SearchHistory(context)
 }
 
 class PixelDromeApp : Application() {
