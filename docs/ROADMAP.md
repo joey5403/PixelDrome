@@ -78,7 +78,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ⛔ won't do
 | **Platform** | Home-screen widget | ✅ | M7 |
 | | EN / 简中 i18n with switcher | ✅ | M7 |
 | | Adaptive grids + wide-screen centering | ◐ | M7 (two-pane pending) |
-| | Android Auto | 📋 | M7 (deferred) |
+| | Android Auto | ⏸ | **deferred to v1.2+** (explicitly out of v1.1) |
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
@@ -179,5 +179,5 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | ♥ LIKED screen (`getStarred2`, newest like first, play all, unlike) | ✅ |
 | Synced scrolling lyrics **inside the cover area** (tap cover to switch, position-driven) | ✅ |
 | Error visibility (`apiRun` logs swallowed failures) | ✅ |
-| Heart on widget / media notification | 📋 |
+| Heart on widget / media notification | 🔨 |
 | Playlist drag reorder · tablet two-pane · search history | 📋 |

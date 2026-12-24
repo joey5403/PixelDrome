@@ -38,6 +38,7 @@
                 <action android:name="com.pixeldrome.player.WIDGET_NEXT" />
                 <action android:name="com.pixeldrome.player.WIDGET_PREV" />
                 <action android:name="com.pixeldrome.player.WIDGET_REFRESH" />
+                <action android:name="com.pixeldrome.player.WIDGET_LIKE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

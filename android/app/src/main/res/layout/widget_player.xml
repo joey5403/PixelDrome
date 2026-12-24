@@ -36,6 +36,19 @@
         android:orientation="horizontal">
 
         <TextView
+            android:id="@+id/widget_like"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="#161822"
+            android:fontFamily="@font/press_start_2p"
+            android:gravity="center"
+            android:text="♥"
+            android:textColor="#8A87A0"
+            android:textSize="12sp" />
+
+        <TextView
             android:id="@+id/widget_prev"
             android:layout_width="0dp"
             android:layout_height="44dp"

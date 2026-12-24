@@ -25,6 +25,13 @@ class PlayerWidget : AppWidgetProvider() {
             ACTION_PLAY_PAUSE -> PlayerRepository.togglePlayPause()
             ACTION_NEXT -> PlayerRepository.next()
             ACTION_PREV -> PlayerRepository.previous()
+            ACTION_LIKE -> {
+                val app = context.applicationContext as? com.pixeldrome.player.PixelDromeApp ?: return
+                val id = PlayerRepository.state.value.trackId ?: return
+                val liked = app.container.favourites.isLiked(id, null)
+                app.container.favourites.toggle(id, liked)
+                render(context, PlayerRepository.state.value)
+            }
             ACTION_REFRESH -> render(context, PlayerRepository.state.value)
         }
     }
@@ -56,6 +63,11 @@ class PlayerWidget : AppWidgetProvider() {
             else "${state.artist} · ${state.album}".ifBlank { state.artist },
         )
         views.setTextViewText(R.id.widget_play, if (state.isPlaying) "❚❚" else "▶")
+        val app = context.applicationContext as? com.pixeldrome.player.PixelDromeApp
+        val liked = state.trackId != null && app?.container?.favourites?.isLiked(state.trackId!!, null) == true
+        views.setTextViewText(R.id.widget_like, "♥")
+        views.setTextColor(R.id.widget_like, android.graphics.Color.parseColor(if (liked) "#E5484D" else "#8A87A0"))
+        views.setOnClickPendingIntent(R.id.widget_like, broadcast(context, ACTION_LIKE))
         views.setOnClickPendingIntent(R.id.widget_prev, broadcast(context, ACTION_PREV))
         views.setOnClickPendingIntent(R.id.widget_play, broadcast(context, ACTION_PLAY_PAUSE))
         views.setOnClickPendingIntent(R.id.widget_next, broadcast(context, ACTION_NEXT))
@@ -75,6 +87,7 @@ class PlayerWidget : AppWidgetProvider() {
         const val ACTION_NEXT = "com.pixeldrome.player.WIDGET_NEXT"
         const val ACTION_PREV = "com.pixeldrome.player.WIDGET_PREV"
         const val ACTION_REFRESH = "com.pixeldrome.player.WIDGET_REFRESH"
+        const val ACTION_LIKE = "com.pixeldrome.player.WIDGET_LIKE"
 
         /** Counts renders — asserted by e2e to prove player→widget wiring. */
         val updateRequests = AtomicInteger(0)
