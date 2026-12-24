@@ -431,7 +431,7 @@ fun NowPlayingBar(
             )
         }
         Text(
-            text = if (state.isPlaying) "▶" else "❚❚",
+            text = if (state.isPlaying) "❚❚" else "▶",
             style = MaterialTheme.typography.titleMedium,
             color = if (state.isPlaying) PixelLime else PixelTextDim,
             modifier = Modifier

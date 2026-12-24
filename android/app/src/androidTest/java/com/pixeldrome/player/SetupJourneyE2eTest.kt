@@ -386,6 +386,7 @@ class SetupJourneyE2eTest {
         val state = PlayerRepository.state.value
         assertEquals("Pixel Track One", state.title)
         assertEquals("Chip Masters", state.artist)
+        assertShown("❚❚") // mini bar: pause glyph while playing (regression: icon was inverted)
 
         // --- 4b. the visualizer shows the track's own precomputed spectrum
         // (file-based analysis — works silently, no audio permission) ---
