@@ -88,6 +88,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun selectTab(tab: LibraryTab) {
         if (tab == selectedTab) return
         selectedTab = tab
+        com.pixeldrome.player.playback.UiSounds.play("click")
         refresh()
     }
 

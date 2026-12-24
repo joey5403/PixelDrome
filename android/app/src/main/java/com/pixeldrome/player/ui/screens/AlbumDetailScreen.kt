@@ -107,6 +107,7 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleTrackStar(song: Child) {
         val next = !(trackStars[song.id] ?: (song.starred != null))
         trackStars = trackStars + (song.id to next) // optimistic
+        com.pixeldrome.player.playback.UiSounds.play("coin")
         viewModelScope.launch {
             val repo = repository ?: return@launch
             if (next) repo.starTrack(song.id) else repo.unstarTrack(song.id)
@@ -157,6 +158,7 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
                 fallbackArtist = album.artist,
                 fallbackAlbum = album.name,
             )
+            com.pixeldrome.player.playback.UiSounds.play("blip")
             PlayerRepository.play(context.applicationContext, queue, index)
         }
     }

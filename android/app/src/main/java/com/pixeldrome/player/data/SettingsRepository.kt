@@ -7,6 +7,12 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/** Appearance toggles (scanline overlay, UI sounds). */
+data class Appearance(
+    val scanlines: Boolean = true,
+    val sounds: Boolean = true,
+)
+
 /** Connected Navidrome / Subsonic server. */
 data class ServerSettings(
     val baseUrl: String,
@@ -33,6 +39,22 @@ class SettingsRepository(private val context: Context) {
         val USERNAME = stringPreferencesKey("username")
         val PASSWORD = stringPreferencesKey("password")
         val MAX_BIT_RATE = stringPreferencesKey("max_bit_rate")
+        val SCANLINES = stringPreferencesKey("scanlines")
+        val SOUNDS = stringPreferencesKey("sounds")
+    }
+
+    val appearance: Flow<Appearance> = context.settingsDataStore.data.map { prefs ->
+        Appearance(
+            scanlines = prefs[Keys.SCANLINES]?.toBoolean() ?: true,
+            sounds = prefs[Keys.SOUNDS]?.toBoolean() ?: true,
+        )
+    }
+
+    suspend fun updateAppearance(scanlines: Boolean? = null, sounds: Boolean? = null) {
+        context.settingsDataStore.edit { prefs ->
+            scanlines?.let { prefs[Keys.SCANLINES] = it.toString() }
+            sounds?.let { prefs[Keys.SOUNDS] = it.toString() }
+        }
     }
 
     val settings: Flow<ServerSettings?> = context.settingsDataStore.data.map { prefs ->

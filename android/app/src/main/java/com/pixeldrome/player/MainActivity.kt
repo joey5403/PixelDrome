@@ -7,6 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +35,13 @@ class MainActivity : ComponentActivity() {
                     PixelDromeNavHost()
                     var crtBoot by remember { mutableStateOf(true) }
                     if (crtBoot) CrtBootAnimation(onDone = { crtBoot = false })
-                    ScanlineOverlay()
+                    val appearance by (application as PixelDromeApp).container
+                        .settingsRepository.appearance
+                        .collectAsState(initial = com.pixeldrome.player.data.Appearance())
+                    LaunchedEffect(appearance.sounds) {
+                        com.pixeldrome.player.playback.UiSounds.enabled = appearance.sounds
+                    }
+                    if (appearance.scanlines) ScanlineOverlay()
                 }
             }
         }

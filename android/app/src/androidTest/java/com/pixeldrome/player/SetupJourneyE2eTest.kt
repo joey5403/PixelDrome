@@ -83,6 +83,7 @@ class SetupJourneyE2eTest {
         // file-based and never needs audible output). Original volume restored
         // afterwards.
         muteMediaForSilentTesting()
+        fakeUiSoundsSilence()
 
         fakePlaylists.clear()
         fakePlaylists.add(FakeList("pl-1", "PIXEL MIX", mutableListOf("tr-1", "tr-2")))
@@ -177,6 +178,7 @@ class SetupJourneyE2eTest {
     fun stopFakeNavidrome() {
         server.shutdown()
         restoreMediaVolume()
+        restoreUiSounds()
     }
 
     private var originalMediaVolume = -1
@@ -193,6 +195,18 @@ class SetupJourneyE2eTest {
         val audio = ApplicationProvider.getApplicationContext<Context>()
             .getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
         audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, originalMediaVolume, 0)
+    }
+
+    private var originalSoundsEnabled = true
+
+    /** Second line of defense for a fully silent run. */
+    private fun fakeUiSoundsSilence() {
+        originalSoundsEnabled = com.pixeldrome.player.playback.UiSounds.enabled
+        com.pixeldrome.player.playback.UiSounds.enabled = false
+    }
+
+    private fun restoreUiSounds() {
+        com.pixeldrome.player.playback.UiSounds.enabled = originalSoundsEnabled
     }
 
     @Test
@@ -240,10 +254,11 @@ class SetupJourneyE2eTest {
 
         // --- verify CJK pixel-font fallback on real rendering: capture the screen ---
         // Save to MediaStore (shared storage) — the test APKs get uninstalled
-        // afterwards, taking app-private storage with them.
+        // afterwards, taking app-private storage with them. Unique name per run:
+        // repeated names hit OEM MediaStore createUniqueFile quirks.
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         val values = ContentValues().apply {
-            put(MediaStore.Downloads.DISPLAY_NAME, "verify_cjk.png")
+            put(MediaStore.Downloads.DISPLAY_NAME, "verify_cjk_${System.currentTimeMillis()}.png")
             put(MediaStore.Downloads.MIME_TYPE, "image/png")
         }
         val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
@@ -529,6 +544,21 @@ class SetupJourneyE2eTest {
             }
         }
         composeRule.onNodeWithTag("br_128").assertIsSelected()
+
+        // --- 16b. appearance toggles ---
+        assertShown("SCANLINES: ON")
+        composeRule.onNodeWithTag("tgl_scanlines").performClick()
+        assertShown("SCANLINES: OFF")
+        assertShown("SOUNDS: ON")
+        composeRule.onNodeWithTag("tgl_sounds").performClick()
+        assertShown("SOUNDS: OFF")
+        composeRule.waitUntil(TIMEOUT_MS) {
+            !com.pixeldrome.player.playback.UiSounds.enabled
+        }
+        composeRule.onNodeWithTag("tgl_sounds").performClick() // back ON for real use
+        composeRule.waitUntil(TIMEOUT_MS) {
+            com.pixeldrome.player.playback.UiSounds.enabled
+        }
 
         // --- 17. logout lands on the setup screen ---
         composeRule.onNodeWithTag("btn_logout").performClick()

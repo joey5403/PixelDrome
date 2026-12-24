@@ -94,6 +94,7 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
                     uiState = uiState.copy(testing = false, done = true)
                 }
                 .onFailure {
+                    com.pixeldrome.player.playback.UiSounds.play("error")
                     uiState = uiState.copy(
                         testing = false,
                         error = it.message?.uppercase() ?: "CONNECTION FAILED",

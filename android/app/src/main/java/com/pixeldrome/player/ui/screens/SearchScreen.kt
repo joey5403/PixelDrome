@@ -118,6 +118,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
             // fresh settings on every play so bitrate changes apply immediately
             val settings = settingsRepository.settings.first() ?: return@launch
             val repo = SubsonicRepository(settings).also { repository = it }
+            com.pixeldrome.player.playback.UiSounds.play("blip")
             PlayerRepository.play(context.applicationContext, repo.queueItems(songs), index)
         }
     }

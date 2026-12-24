@@ -42,10 +42,17 @@ salts for URL building; the Retrofit interceptor still uses fresh ones for API c
 
 ## Silent by policy
 
-Tests pin the media volume to 0 for the whole run (`@Before`) and restore the
-original afterwards. Nothing in the suite may make noise — the visualizer is
-**file-based** (it precomputes the bar map by decoding the audio file), so it
-never needs audible output.
+Tests guarantee zero sound output by two independent mechanisms:
+1. media volume pinned to 0 for the whole run (`@Before`, restored after)
+2. `UiSounds.enabled = false` forced for the run (restored after)
+
+The UI sounds route through the MEDIA stream on purpose so mechanism #1 alone
+would already silence them, and the visualizer is **file-based** (bar map
+precomputed by decoding the audio file), so no step needs audible output.
+
+Capture files written by the journey use unique MediaStore names
+(`verify_cjk_<millis>.png` in Download/) — repeated fixed names trip OEM
+`createUniqueFile` quirks. Pull the newest after a run.
 
 ## Visualizer testing
 

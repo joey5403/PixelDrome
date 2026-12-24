@@ -32,6 +32,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pixeldrome.player.PixelDromeApp
+import com.pixeldrome.player.data.Appearance
 import com.pixeldrome.player.data.ServerSettings
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.playback.PlayerRepository
@@ -67,9 +68,27 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     var uiState: SettingsUiState by mutableStateOf(SettingsUiState.Loading)
         private set
+    var appearance: Appearance by mutableStateOf(Appearance())
+        private set
 
     init {
         load()
+        viewModelScope.launch {
+            settingsRepository.appearance.collect { appearance = it }
+        }
+    }
+
+    fun toggleScanlines() {
+        val next = !appearance.scanlines
+        appearance = appearance.copy(scanlines = next) // optimistic
+        viewModelScope.launch { settingsRepository.updateAppearance(scanlines = next) }
+    }
+
+    fun toggleSounds() {
+        val next = !appearance.sounds
+        appearance = appearance.copy(sounds = next) // optimistic
+        com.pixeldrome.player.playback.UiSounds.enabled = next
+        viewModelScope.launch { settingsRepository.updateAppearance(sounds = next) }
     }
 
     fun load() {
@@ -193,6 +212,23 @@ fun SettingsScreen(
                                 onClick = { viewModel.setBitrate(kbps) },
                             )
                         }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    PixelSectionHeader("APPEARANCE")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PixelTab(
+                            text = "SCANLINES: ${if (viewModel.appearance.scanlines) "ON" else "OFF"}",
+                            selected = viewModel.appearance.scanlines,
+                            testTag = "tgl_scanlines",
+                            onClick = viewModel::toggleScanlines,
+                        )
+                        PixelTab(
+                            text = "SOUNDS: ${if (viewModel.appearance.sounds) "ON" else "OFF"}",
+                            selected = viewModel.appearance.sounds,
+                            testTag = "tgl_sounds",
+                            onClick = viewModel::toggleSounds,
+                        )
                     }
 
                     Spacer(Modifier.height(16.dp))
