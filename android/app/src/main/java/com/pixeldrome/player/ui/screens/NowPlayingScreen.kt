@@ -137,7 +137,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 
         Spacer(Modifier.height(16.dp))
 
-        // --- Cover art / scrolling lyrics: tap the cover to switch ---
+        // --- Cover art / scrolling lyrics: tap to switch. The lyrics panel
+        // expands to the full content width (the cover keeps its pixel square). ---
         Box(Modifier.padding(end = 8.dp, bottom = 8.dp)) {
             Box(
                 Modifier
@@ -145,11 +146,18 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                     .offset(x = 8.dp, y = 8.dp)
                     .background(PixelAmberDark)
             )
-            Box(
+            val areaModifier = if (showLyrics) {
+                Modifier
+                    .fillMaxWidth()
+                    .height(360.dp)
+            } else {
                 Modifier
                     .fillMaxWidth()
                     .heightIn(max = 280.dp)
                     .aspectRatio(1f, matchHeightConstraintsFirst = true)
+            }
+            Box(
+                areaModifier
                     .background(PixelSurfaceAlt)
                     .border(2.dp, PixelOutline)
                     .testTag("cover_area")
@@ -353,8 +361,9 @@ class LyricsViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /**
- * Scrolling lyrics living INSIDE the cover area (tap the cover to switch).
- * Synced lines follow the playback position and auto-scroll to center.
+ * Scrolling lyrics living in the cover area (tap the cover to switch); while
+ * lyrics show, the panel expands to the full content width. Synced lines follow
+ * the playback position and auto-scroll to center.
  */
 @Composable
 private fun LyricsPanel(
