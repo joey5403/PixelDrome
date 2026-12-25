@@ -77,7 +77,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | ♥ LIKED songs screen (`getStarred2`, newest first, play all) | ✅ | v1.1 |
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
-| | Gapless playback / ReplayGain (OpenSubsonic `replayGain`) | 🔨 | v1.4 |
+| | Gapless playback / ReplayGain (OpenSubsonic `replayGain`) | ✅ | v1.4 |
 | **Settings** | Settings screen (server/ping/appearance) | ✅ | M5 |
 | | Stream quality — ORIGINAL/96/128/192/320 (`maxBitRate` + `format=raw`) | ✅ | M5 · v1.3 |
 | | Scanline/sound/language toggles | ✅ | M5 |
@@ -191,6 +191,7 @@ protocol before writing mocks, or tests validate your own wrong assumptions.
 | Hand-rolled DI (AppContainer) | parked | enough for now; consider Hilt if config complexity grows |
 | ~~CJK display fonts for headers~~ | ✅ done (v1.4) | display font merged like the body font (headers + widget) |
 | ~~Playback cache shared with analyzer~~ | ✅ done (v1.3) | analyzer reads through the shared playback cache |
+| Offline copies lack gain metadata | polish | ReplayGain applies to streams; add gains to the offline manifest when it matters |
 
 **Known bugs**:
 - ~~🔧 **Mini-bar play/pause icon inverted** (v1.2.0)~~ — ✅ fixed: the mini bar showed

@@ -70,7 +70,7 @@
 | | ♥ 喜欢列表页（getStarred2，时间倒序，全部播放） | ✅ | v1.1 |
 | | ♥ 小组件/媒体通知红心 | ✅ | v1.1 |
 | | 8-bit UI 音效 + CRT 开机动画 | ✅ | M4 |
-| | 无缝播放 / ReplayGain（OpenSubsonic `replayGain`） | 🔨 | v1.4 |
+| | 无缝播放 / ReplayGain（OpenSubsonic `replayGain`） | ✅ | v1.4 |
 | **设置** | 设置页（服务器/ping/外观） | ✅ | M5 |
 | | 流音质 —— 原音质/96/128/192/320（`maxBitRate` + `format=raw`） | ✅ | M5 · v1.3 |
 | | 扫描线/音效/语言开关 | ✅ | M5 |
@@ -213,6 +213,7 @@ Media3 后台播放；三层测试体系（单元 / 真机 e2e / demo 服务器�
 | ~~平板双栏详情~~ | ✅ 已完成（v1.2） | ≥600dp 双栏（840dp 是内容宽度上限） |
 | ~~标题 CJK 显示字体~~ | ✅ 已完成（v1.4） | 显示字库已按正文同方案合并（标题 + 小组件） |
 | ~~播放缓存与频谱分析共享~~ | ✅ 已完成（v1.3） | 分析器经共享播放缓存读取，播过的曲目零额外下载 |
+| 离线副本缺 gain 元数据 | 抛光 | ReplayGain 只作用于流播放；需要时在离线 manifest 里存 gain |
 | ~~多语言资源化~~ | ✅ 已完成（M7） | 文案已抽入 strings.xml + values-zh-rCN；CJK 字形由合并像素字体 `pixel_body.ttf` 覆盖（VT323+Fusion Pixel，见 DESIGN.md） |
 | DI 现状 | 暂缓 | 手写 AppContainer 足够；M5 后若配置复杂再考虑 Hilt |
 

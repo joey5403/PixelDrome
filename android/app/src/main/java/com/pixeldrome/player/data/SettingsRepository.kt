@@ -28,6 +28,8 @@ data class Appearance(
     val language: String = "",
     /** Follow the system theme palette (Material You). Pixel palette is default. */
     val dynamicColor: Boolean = false,
+    /** ReplayGain mode: "" = off, "track", "album". */
+    val replayGain: String = "",
 )
 
 /** Connected Navidrome / Subsonic server. */
@@ -62,6 +64,7 @@ class SettingsRepository(private val context: Context) {
         val LANGUAGE = stringPreferencesKey("language")
         val DYNAMIC_COLOR = stringPreferencesKey("dynamic_color")
         val CACHE_MAX_MB = stringPreferencesKey("cache_max_mb")
+        val REPLAY_GAIN = stringPreferencesKey("replay_gain")
     }
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
@@ -123,6 +126,7 @@ class SettingsRepository(private val context: Context) {
             sounds = prefs[Keys.SOUNDS]?.toBoolean() ?: true,
             language = prefs[Keys.LANGUAGE] ?: "",
             dynamicColor = prefs[Keys.DYNAMIC_COLOR]?.toBoolean() ?: false,
+            replayGain = prefs[Keys.REPLAY_GAIN] ?: "",
         )
     }
 
@@ -131,12 +135,14 @@ class SettingsRepository(private val context: Context) {
         sounds: Boolean? = null,
         language: String? = null,
         dynamicColor: Boolean? = null,
+        replayGain: String? = null,
     ) {
         context.settingsDataStore.edit { prefs ->
             scanlines?.let { prefs[Keys.SCANLINES] = it.toString() }
             sounds?.let { prefs[Keys.SOUNDS] = it.toString() }
             language?.let { prefs[Keys.LANGUAGE] = it }
             dynamicColor?.let { prefs[Keys.DYNAMIC_COLOR] = it.toString() }
+            replayGain?.let { prefs[Keys.REPLAY_GAIN] = it }
         }
     }
 

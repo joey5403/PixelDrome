@@ -134,6 +134,16 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsRepository.updateAppearance(dynamicColor = next) }
     }
 
+    fun toggleReplayGain() {
+        val next = when (appearance.replayGain) {
+            "" -> "track"
+            "track" -> "album"
+            else -> ""
+        }
+        appearance = appearance.copy(replayGain = next) // optimistic
+        viewModelScope.launch { settingsRepository.updateAppearance(replayGain = next) }
+    }
+
     fun toggleSounds() {
         val next = !appearance.sounds
         appearance = appearance.copy(sounds = next) // optimistic
@@ -364,6 +374,16 @@ fun SettingsScreen(
                             selected = viewModel.appearance.language != "",
                             testTag = "tgl_lang",
                             onClick = viewModel::toggleLanguage,
+                        )
+                        PixelTab(
+                            text = when (viewModel.appearance.replayGain) {
+                                "track" -> "RG: TRACK"
+                                "album" -> "RG: ALBUM"
+                                else -> "RG: OFF"
+                            },
+                            selected = viewModel.appearance.replayGain.isNotEmpty(),
+                            testTag = "tgl_rg",
+                            onClick = viewModel::toggleReplayGain,
                         )
                     }
 

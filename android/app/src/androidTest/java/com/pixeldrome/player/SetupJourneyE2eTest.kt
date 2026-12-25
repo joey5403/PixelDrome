@@ -79,8 +79,8 @@ class SetupJourneyE2eTest {
     private val fakeNextId = java.util.concurrent.atomic.AtomicInteger(2)
 
     private val trackJson = mapOf(
-        "tr-1" to """{"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters","album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1"}""",
-        "tr-2" to """{"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters","album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1"}""",
+        "tr-1" to """{"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters","album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1","replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}}""",
+        "tr-2" to """{"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters","album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1","replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}}""",
     )
 
     @Before
@@ -412,6 +412,19 @@ class SetupJourneyE2eTest {
         composeRule.waitForIdle()
         assertEquals("replay must come from the local cache", streamsBefore, streamRequests.get())
 
+        // --- 4d. v1.4: ReplayGain — a ~-6dB track gain halves the player volume ---
+        com.pixeldrome.player.playback.PlaybackGain.setMode(
+            com.pixeldrome.player.playback.PlaybackGain.Mode.TRACK
+        )
+        composeRule.waitUntil(TIMEOUT_MS) {
+            kotlin.math.abs(
+                com.pixeldrome.player.playback.PlaybackGain.volume.value - 0.5f
+            ) < 0.05f
+        }
+        com.pixeldrome.player.playback.PlaybackGain.setMode(
+            com.pixeldrome.player.playback.PlaybackGain.Mode.OFF
+        )
+
         // --- 5. tap the mini now-playing bar -> now-playing screen ---
         composeRule.onNodeWithTag("now_playing_bar").clickNode()
         composeRule.waitUntil(TIMEOUT_MS) {
@@ -710,6 +723,16 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithTag("cache_1024").assertIsSelected()
         composeRule.onNodeWithTag("cache_512").performScrollTo().clickNode() // leave the default
         composeRule.onNodeWithTag("cache_512").assertIsSelected()
+
+        // --- 16f. v1.4: ReplayGain toggle cycle (OFF -> TRACK -> ALBUM -> OFF) ---
+        composeRule.onNodeWithTag("tgl_rg").performScrollTo() // past the row's viewport
+        assertShown("RG: OFF")
+        composeRule.onNodeWithTag("tgl_rg").clickNode()
+        assertShown("RG: TRACK")
+        composeRule.onNodeWithTag("tgl_rg").clickNode()
+        assertShown("RG: ALBUM")
+        composeRule.onNodeWithTag("tgl_rg").clickNode()
+        assertShown("RG: OFF")
 
         // --- 16c. language switch round-trip (direction flips across the two runs) ---
         val otherLang = if (lang == "zh") "en" else "zh"
@@ -1030,10 +1053,12 @@ class SetupJourneyE2eTest {
               "song":[
                 {"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters",
                  "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1",
-                 "bitRate":1411,"suffix":"wav"},
+                 "bitRate":1411,"suffix":"wav",
+                 "replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}},
                 {"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters",
                  "album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1",
-                 "bitRate":1411,"suffix":"wav"}
+                 "bitRate":1411,"suffix":"wav",
+                 "replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}}
               ]}}}"""
 
         const val SEARCH_RESULT = """
@@ -1044,10 +1069,12 @@ class SetupJourneyE2eTest {
               "song":[
                 {"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters",
                  "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1",
-                 "bitRate":1411,"suffix":"wav"},
+                 "bitRate":1411,"suffix":"wav",
+                 "replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}},
                 {"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters",
                  "album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1",
-                 "bitRate":1411,"suffix":"wav"}
+                 "bitRate":1411,"suffix":"wav",
+                 "replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}}
               ]}}}"""
 
         const val ARTISTS_JSON = """

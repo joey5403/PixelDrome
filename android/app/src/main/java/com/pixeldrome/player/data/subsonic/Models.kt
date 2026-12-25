@@ -62,6 +62,15 @@ data class Album(
     val song: List<Child> = emptyList(),
 )
 
+/** ReplayGain loudness normalisation (OpenSubsonic extension), values in dB / linear peak. */
+@Serializable
+data class ReplayGain(
+    val trackGain: Double? = null,
+    val albumGain: Double? = null,
+    val trackPeak: Double? = null,
+    val albumPeak: Double? = null,
+)
+
 /** Child — a track (or directory entry). */
 @Serializable
 data class Child(
@@ -88,6 +97,7 @@ data class Child(
     val size: Double? = null,
     val playCount: Int? = null,
     val starred: String? = null,
+    val replayGain: ReplayGain? = null,
 )
 
 @Serializable

@@ -115,6 +115,7 @@ class LikedViewModel(app: Application) : AndroidViewModel(app) {
                         artUrl = repo.coverArtUrl(it.coverArt),
                         streamUrl = repo.streamUrl(it.id),
                         quality = com.pixeldrome.player.playback.qualityLabel(it.suffix, it.bitRate),
+                        replayGain = it.replayGain,
                     )
                 },
                 index,

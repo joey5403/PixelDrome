@@ -38,6 +38,16 @@ class PixelDromeApp : Application() {
         ).launch {
             container.settingsRepository.cacheMaxMb.collect { PlaybackCache.setMaxMb(it) }
         }
+        // ReplayGain mode: persisted preference drives the playback layer
+        kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+        ).launch {
+            container.settingsRepository.appearance.collect {
+                com.pixeldrome.player.playback.PlaybackGain.setMode(
+                    com.pixeldrome.player.playback.PlaybackGain.modeOf(it.replayGain)
+                )
+            }
+        }
         TrackAnalyzer.init(this)
         OfflineStore.init(this)
         UiSounds.init(this)

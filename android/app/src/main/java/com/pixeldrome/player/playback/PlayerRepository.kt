@@ -11,6 +11,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.core.content.edit
 import com.google.common.util.concurrent.MoreExecutors
+import com.pixeldrome.player.data.subsonic.ReplayGain
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -61,6 +62,8 @@ data class QueueItem(
     val streamUrl: String,
     /** Quality badge text ("FLAC · 1411K"), null when unknowable. */
     val quality: String? = null,
+    /** OpenSubsonic loudness normalisation tags, null when untagged. */
+    val replayGain: ReplayGain? = null,
 )
 
 /**
@@ -80,6 +83,7 @@ object PlayerRepository {
     private const val KEY_URI = "uri"
     private const val KEY_POSITION = "position"
     private const val KEY_QUALITY = "quality"
+    private const val KEY_GAINS = "gains"
 
     private var controller: MediaController? = null
     private var appContext: Context? = null
@@ -121,6 +125,10 @@ object PlayerRepository {
         }
         withContext(Dispatchers.Main) {
             controller = connected
+            // MediaController is main-thread-only: route gain changes through
+            // the main scope no matter which thread applies them (settings IO
+            // flow, tests, …)
+            PlaybackGain.volumeSink = { v -> scope.launch { connected.setVolume(v) } }
             connected.addListener(listener)
             publish(connected)
             restoreLastSession()
@@ -136,6 +144,7 @@ object PlayerRepository {
             persistState(force = true)
             progressJob?.cancel()
             progressJob = null
+            PlaybackGain.volumeSink = null
             controller?.removeListener(listener)
             controller?.release()
             controller = null
@@ -164,6 +173,7 @@ object PlayerRepository {
                     .setArtworkUri(prefs.getString(KEY_ART, null)?.let(Uri::parse))
                     .setExtras(android.os.Bundle().apply {
                         prefs.getString(KEY_QUALITY, null)?.let { putString(KEY_QUALITY, it) }
+                        prefs.getString(KEY_GAINS, null)?.let { putString(KEY_GAINS, it) }
                     })
                     .build()
             )
@@ -191,6 +201,10 @@ object PlayerRepository {
             putString(KEY_URI, uri)
             putLong(KEY_POSITION, snapshot.positionMs)
             putString(KEY_QUALITY, snapshot.quality)
+            putString(
+                KEY_GAINS,
+                controller?.currentMediaItem?.mediaMetadata?.extras?.getString(KEY_GAINS),
+            )
         }
     }
 
@@ -219,6 +233,7 @@ object PlayerRepository {
                         .setArtworkUri(Uri.parse(item.artUrl))
                         .setExtras(android.os.Bundle().apply {
                             item.quality?.let { putString(KEY_QUALITY, it) }
+                            putString(KEY_GAINS, PlaybackGain.gainsToString(item.replayGain))
                         })
                         .build()
                 )
@@ -350,6 +365,10 @@ object PlayerRepository {
             persistState(force = true)
             // Only report actual playback (a restored paused session is not a play)
             if (player.playWhenReady) onTrackStarted?.invoke(currentTrackId)
+            // ReplayGain: normalise loudness for the new track
+            PlaybackGain.onTrackGain(
+                PlaybackGain.gainsFromString(metadata?.extras?.getString(KEY_GAINS))
+            )
             // Precompute the visualizer bars from the audio file (classic style)
             item?.localConfiguration?.uri?.toString()?.let { streamUrl ->
                 Spectrum.loadFor(currentTrackId, streamUrl)
