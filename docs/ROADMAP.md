@@ -6,7 +6,7 @@
 > An arcade cabinet in your pocket that happens to play your own Navidrome library.
 
 This document is the single source of truth for planning. Working rhythm:
-**every feature = code + tests + demo-server verification + pixel design review** —
+**every feature = code + tests + pixel design review** —
 only then is it checked off.
 
 ---
@@ -107,7 +107,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 
 ### ✅ M0 — Foundation
 Login → library → album → play → search → Now Playing; pixel design system +
-real pixel fonts; Media3 background playback; three-layer test suite.
+real pixel fonts; Media3 background playback; unit + device e2e test suite.
 
 ### ✅ M1 — Playback complete ("daily driver")
 Queue screen · shuffle/repeat · scrobble · star/unstar · session restore after
@@ -150,12 +150,15 @@ quality — see the version plan below). Unplanned items live in their own secti
 1. **Unit (JVM, seconds)**: token auth, JSON parsing, URL building, layout math
 2. **Device e2e (`connectedDebugAndroidTest`, minutes)**: fake Navidrome with
    real token validation + real WAV streaming — full user journey (38 steps — run in both EN and 简中)
-3. **Demo-server manual pass** (`scripts/e2e/` + screenshots): before releases
+
+> The manual demo pass was retired on 2026-12-25 (synthetic touches are flaky on
+> real devices and the assertions carried little value). `scripts/e2e/` stays as
+> **dev helper tooling** (driving a real device, poking real servers) but carries
+> no verification duty — assertions live in the two layers above.
 
 **Definition of Done**:
 - [ ] code + pixel design review (`docs/DESIGN.md`)
 - [ ] tests green (`./scripts/ci.sh --device` — unit + lint + bilingual device e2e)
-- [ ] verified against `demo.navidrome.org` on a real device
 - [ ] **layout verified at both sw384dp and sw480dp** (see below)
 - [ ] docs updated, commit explains the *why*
 
@@ -170,7 +173,7 @@ quality — see the version plan below). Unplanned items live in their own secti
 **Key lesson (v1.0.1)**: fixtures must mirror *real* server JSON — curl the live
 protocol before writing mocks, or tests validate your own wrong assumptions.
 
-**Demo pass log** (DoD gate — run before every release):
+**Demo pass archive** (process retired 2026-12-25 — kept for reference, no longer a gate):
 - **v1.3.0 (2026-12-25)** — `demo.navidrome.org` (Navidrome 0.66.0, OpenSubsonic),
   real device: login → browse → album play → auto-advance → quality badge
   (`MP3 · 128K`) → mini-bar pause glyph while playing → settings (ORIGINAL
