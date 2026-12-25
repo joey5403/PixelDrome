@@ -79,6 +79,9 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Bitrate cap (`stream?maxBitRate`) | ✅ | M5 |
 | | Scanline/sound/language toggles | ✅ | M5 |
 | **Offline** | Album & playlist download + offline list | ✅ | M6 |
+| **Cache** | Playback cache (LRU 512MB — replay from disk, no re-streaming) | ✅ | v1.3 |
+| | Download-while-playing (track finishes caching in background) | ✅ | v1.3 |
+| | Storage pane in settings (cache usage + CLEAR) | ✅ | v1.3 |
 | **Platform** | Home-screen widget | ✅ | M7 |
 | | EN / 简中 i18n with switcher | ✅ | M7 |
 | | Adaptive grids + wide-screen centering | ✅ | M7 |
@@ -141,7 +144,7 @@ Unplanned items live in their own section below.
 **Test pyramid** (built and in use):
 1. **Unit (JVM, seconds)**: token auth, JSON parsing, URL building, layout math
 2. **Device e2e (`connectedDebugAndroidTest`, minutes)**: fake Navidrome with
-   real token validation + real WAV streaming — full user journey (36 steps — run in both EN and 简中)
+   real token validation + real WAV streaming — full user journey (38 steps — run in both EN and 简中)
 3. **Demo-server manual pass** (`scripts/e2e/` + screenshots): before releases
 
 **Definition of Done**:
@@ -173,7 +176,7 @@ protocol before writing mocks, or tests validate your own wrong assumptions.
 | ~~Two-pane tablet detail~~ | ✅ done (v1.2) | two panes at ≥ 600dp (840dp is the content-width cap) |
 | Hand-rolled DI (AppContainer) | parked | enough for now; consider Hilt if config complexity grows |
 | CJK display fonts for headers | i18n polish | body font merged; headers fall back for CJK |
-| Playback cache shared with analyzer | M6+ | removes the analyzer's extra download |
+| ~~Playback cache shared with analyzer~~ | ✅ done (v1.3) | analyzer reads through the shared playback cache |
 
 **Known bugs**:
 - ~~🔧 **Mini-bar play/pause icon inverted** (v1.2.0)~~ — ✅ fixed: the mini bar showed
@@ -204,6 +207,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.0.1** | playlist `entry` parsing fix | ✅ released 2026-12-24 |
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
 | **v1.2.0** | drag reorder · tablet two-pane · search history · dynamic color | ✅ released 2026-12-24 |
+| **v1.3.0** | playback cache · download-while-playing · storage pane | 🔨 in progress |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -228,3 +232,10 @@ clear reason. Nothing here blocks a release.
 | **Android Auto** | M | needs a car/DHU to verify; niche for a pixel-art client | users ask / a test car appears |
 | **Local music playback** (device files via MediaStore) | L | big feature; fits the retro lineage (Winamp bloodline) but dilutes the "self-hosted library" focus. Right shape if done: **mixed library** — map local tracks into the `Child` model as `local:` ids so likes/queue/lyrics/widget all reuse; `READ_MEDIA_AUDIO`; offline pipeline already speaks `file://` | strong user demand / v1.3 planning |
 | **Folder browsing** (`getIndexes`) | S | power-user nicety, covered by search + artists | power users ask |
+| **Transport gestures** (swipe mini bar / hardware keys) | S | pixel spec is buttons-first; no proven need yet | daily-use friction shows up |
+| **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
+| **Gapless playback / ReplayGain** (OpenSubsonic fields) | M | little win for casual listening; depends on server-side support | gapless albums annoy with clicks / audiophile users ask |
+| **Home / For You** (server recs via `getAlbumList` recent/random) | M | manual browsing *is* the pixel joy for now | library outgrows memory-based browsing |
+| **Karaoke mode** (lyrics beat-ticks + 8-bit tick) | S | pure fun, no product pull so far | a fun weekend / demo moment needs it |
+| **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
+| **Live spectrum wallpaper / ambient mode** | S | battery vs. polish trade-off unclear | lockscreen pixel charm gets asked for |

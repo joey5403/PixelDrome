@@ -63,7 +63,7 @@ Notes:
 
 ```bash
 ./gradlew :app:testDebugUnitTest          # JVM unit tests
-./gradlew connectedDebugAndroidTest       # device e2e (36-step journey)
+./gradlew connectedDebugAndroidTest       # device e2e (38-step journey)
 ```
 
 The e2e suite runs against an in-process fake Navidrome (real token validation,
