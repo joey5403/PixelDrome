@@ -45,6 +45,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Encrypted credentials / logout / multi-server switching | ✅ | M5 |
 | **Playback** | Album/track/search playback, background service, notification | ✅ | M0 |
 | | Now Playing (progress, timer, transport, visualizer) | ✅ | M0 |
+| | Quality badge (codec · bitrate) | ✅ | v1.3 |
 | | Mini now-playing bar | ✅ | M0 |
 | | Queue screen (jump/reorder/remove/clear) | ✅ | M1 |
 | | Shuffle / repeat (one/all/off) | ✅ | M1 |
@@ -76,12 +77,13 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
 | **Settings** | Settings screen (server/ping/appearance) | ✅ | M5 |
-| | Bitrate cap (`stream?maxBitRate`) | ✅ | M5 |
+| | Stream quality — ORIGINAL/96/128/192/320 (`maxBitRate` + `format=raw`) | ✅ | M5 · v1.3 |
 | | Scanline/sound/language toggles | ✅ | M5 |
 | **Offline** | Album & playlist download + offline list | ✅ | M6 |
 | **Cache** | Playback cache (LRU 512MB — replay from disk, no re-streaming) | ✅ | v1.3 |
 | | Download-while-playing (track finishes caching in background) | ✅ | v1.3 |
 | | Storage pane in settings (cache usage + CLEAR) | ✅ | v1.3 |
+| | Configurable cache capacity (512MB–4GB) | ✅ | v1.3 |
 | **Platform** | Home-screen widget | ✅ | M7 |
 | | EN / 简中 i18n with switcher | ✅ | M7 |
 | | Adaptive grids + wide-screen centering | ✅ | M7 |
@@ -121,7 +123,8 @@ Bayer 4×4 dithering · lyrics (later upgraded to cover-area sync) · sleep time
 synthesized 8-bit UI sounds.
 
 ### ✅ M5 — Settings & account
-Settings screen (server info, ping latency, appearance, language) · bitrate cap ·
+Settings screen (server info, ping latency, appearance, language) · stream quality
+(ORIGINAL + caps) ·
 logout · multi-server profiles with one-tap switching · **Keystore-encrypted
 credentials** (e2e asserts no plaintext at rest).
 
@@ -207,7 +210,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.0.1** | playlist `entry` parsing fix | ✅ released 2026-12-24 |
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
 | **v1.2.0** | drag reorder · tablet two-pane · search history · dynamic color | ✅ released 2026-12-24 |
-| **v1.3.0** | playback cache · download-while-playing · storage pane | 🔨 in progress |
+| **v1.3.0** | playback cache · download-while-play · quality badge · cache capacity | 🔨 in progress |
 
 ### v1.1 scope ("The Like Release") — all landed
 
