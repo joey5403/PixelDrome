@@ -81,11 +81,16 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var cacheUsedBytes by mutableStateOf(0L)
         private set
+    var cacheMaxMb by mutableStateOf(512)
+        private set
 
     init {
         load()
         viewModelScope.launch {
             cacheUsedBytes = withContext(Dispatchers.IO) { PlaybackCache.usedBytes }
+        }
+        viewModelScope.launch {
+            settingsRepository.cacheMaxMb.collect { cacheMaxMb = it }
         }
         viewModelScope.launch {
             settingsRepository.appearance.collect { appearance = it }
@@ -143,6 +148,11 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun updateCacheMaxMb(mb: Int) {
+        cacheMaxMb = mb // optimistic
+        viewModelScope.launch { settingsRepository.updateCacheMaxMb(mb) }
+    }
+
     fun load() {
         viewModelScope.launch {
             val settings = settingsRepository.settings.first()
@@ -195,6 +205,13 @@ private val bitrateOptions = listOf(
     128 to R.string.br_128,
     192 to R.string.br_192,
     320 to R.string.br_320,
+)
+
+private val cacheOptions = listOf(
+    512 to "512M",
+    1024 to "1G",
+    2048 to "2G",
+    4096 to "4G",
 )
 
 @Composable
@@ -356,11 +373,25 @@ fun SettingsScreen(
                         text = stringResource(
                             R.string.cache_usage,
                             (viewModel.cacheUsedBytes / (1024 * 1024)).toInt(),
-                            (PlaybackCache.MAX_BYTES / (1024 * 1024)).toInt(),
+                            viewModel.cacheMaxMb,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = PixelTextDim,
                     )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    ) {
+                        cacheOptions.forEach { (mb, label) ->
+                            PixelTab(
+                                text = label,
+                                selected = viewModel.cacheMaxMb == mb,
+                                testTag = "cache_$mb",
+                                onClick = { viewModel.updateCacheMaxMb(mb) },
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
                     PixelButton(
                         text = stringResource(R.string.cache_clear),

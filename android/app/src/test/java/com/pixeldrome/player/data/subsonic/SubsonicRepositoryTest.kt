@@ -2,6 +2,7 @@ package com.pixeldrome.player.data.subsonic
 
 import com.pixeldrome.player.data.ServerSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,6 +30,20 @@ class SubsonicRepositoryTest {
     fun autoBitrateStreamsUnlimited() {
         val url = repo().streamUrl("tr-1")
         assertTrue(url.contains("maxBitRate=0"))
+    }
+
+    @Test
+    fun originalQualityForcesRawFormat() {
+        // maxBitRate=0 must mean the untouched original: format=raw keeps any
+        // server-side transcode config out of the way
+        val url = repo(maxBitRate = 0).streamUrl("tr-1")
+        assertTrue(url.contains("maxBitRate=0&format=raw"))
+    }
+
+    @Test
+    fun cappedQualityLeavesTranscodeFormatToTheServer() {
+        val url = repo(maxBitRate = 320).streamUrl("tr-1")
+        assertFalse(url.contains("format="))
     }
 
     @Test

@@ -196,6 +196,24 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
         )
 
+        // --- Quality badge (codec · bitrate) ---
+        state.quality?.let { quality ->
+            Spacer(Modifier.height(8.dp))
+            Box(
+                Modifier
+                    .border(2.dp, PixelOutline)
+                    .background(PixelSurfaceAlt)
+                    .testTag("quality_badge")
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = quality,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = PixelLime,
+                )
+            }
+        }
+
         Spacer(Modifier.height(16.dp))
 
         // --- Visualizer ---

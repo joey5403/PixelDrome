@@ -8,6 +8,7 @@ import com.pixeldrome.player.data.SearchHistory
 import com.pixeldrome.player.data.SettingsRepository
 import com.pixeldrome.player.playback.PlaybackCache
 import com.pixeldrome.player.playback.PlayerRepository
+import kotlinx.coroutines.launch
 import com.pixeldrome.player.data.offline.OfflineStore
 import com.pixeldrome.player.playback.TrackAnalyzer
 import com.pixeldrome.player.playback.UiSounds
@@ -31,6 +32,12 @@ class PixelDromeApp : Application() {
         // Scrobble at the playback layer so every track start is reported.
         PlayerRepository.onTrackStarted = { trackId -> container.scrobbler.scrobble(trackId) }
         PlaybackCache.init(this)
+        // apply the persisted cache capacity (and follow later changes)
+        kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+        ).launch {
+            container.settingsRepository.cacheMaxMb.collect { PlaybackCache.setMaxMb(it) }
+        }
         TrackAnalyzer.init(this)
         OfflineStore.init(this)
         UiSounds.init(this)

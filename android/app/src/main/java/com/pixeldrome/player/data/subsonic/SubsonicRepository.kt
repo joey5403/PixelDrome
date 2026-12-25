@@ -195,8 +195,15 @@ class SubsonicRepository(val settings: ServerSettings) {
     fun coverArtUrl(coverArtId: String?, size: Int = 480): String =
         "${settings.restUrl}getCoverArt?id=${coverArtId.orEmpty()}&size=$size&$authQuery"
 
-    fun streamUrl(id: String, maxBitRate: Int = settings.maxBitRate): String =
-        "${settings.restUrl}stream?id=$id&maxBitRate=$maxBitRate&$authQuery"
+    /**
+     * maxBitRate = 0 is ORIGINAL quality — force `format=raw` so no server-side
+     * transcode can slip in; capped values let the server pick its transcode
+     * format (the cap is a ceiling, not a target).
+     */
+    fun streamUrl(id: String, maxBitRate: Int = settings.maxBitRate): String {
+        val raw = if (maxBitRate == 0) "&format=raw" else ""
+        return "${settings.restUrl}stream?id=$id&maxBitRate=$maxBitRate$raw&$authQuery"
+    }
 
     }
 

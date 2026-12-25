@@ -61,6 +61,7 @@ class SettingsRepository(private val context: Context) {
         val PROFILES = stringPreferencesKey("profiles")
         val LANGUAGE = stringPreferencesKey("language")
         val DYNAMIC_COLOR = stringPreferencesKey("dynamic_color")
+        val CACHE_MAX_MB = stringPreferencesKey("cache_max_mb")
     }
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
@@ -166,6 +167,17 @@ class SettingsRepository(private val context: Context) {
     suspend fun updateMaxBitrate(kbps: Int) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.MAX_BIT_RATE] = kbps.toString()
+        }
+    }
+
+    /** Playback cache capacity in MB (512–4096; default 512). */
+    val cacheMaxMb: Flow<Int> = context.settingsDataStore.data.map { prefs ->
+        prefs[Keys.CACHE_MAX_MB]?.toIntOrNull() ?: 512
+    }
+
+    suspend fun updateCacheMaxMb(mb: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.CACHE_MAX_MB] = mb.toString()
         }
     }
 

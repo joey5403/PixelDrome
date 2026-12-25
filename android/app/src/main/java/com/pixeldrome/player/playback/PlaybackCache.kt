@@ -8,10 +8,12 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheEvictor
+import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.ContentMetadata
-import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,15 +22,17 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.TreeSet
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Shared playback cache — the local-cache + download-while-playing feature.
  *
- * Streamed tracks land in an LRU cache (app-private, [MAX_BYTES] cap) as they
- * play, so replays come from disk: no re-streaming, and playback survives the
- * network dropping mid-album. [downloadWhilePlaying] finishes the *whole* track
- * in the background even when the listener skips around.
+ * Streamed tracks land in an LRU cache (app-private, configurable capacity —
+ * settings: 512MB–4GB) as they play, so replays come from disk: no
+ * re-streaming, and playback survives the network dropping mid-album.
+ * [downloadWhilePlaying] finishes the *whole* track in the background even
+ * when the listener skips around.
  *
  * The cache key is the track id (never the stream URL — Subsonic auth tokens
  * rotate and must not invalidate the cache). Offline files (`file://`) bypass
@@ -39,21 +43,28 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object PlaybackCache {
 
-    const val MAX_BYTES: Long = 512L * 1024 * 1024 // LRU cap: 512 MB
+    const val DEFAULT_MAX_MB = 512
+    private const val MB = 1024L * 1024L
+
+    /** Configured LRU capacity in MB (kept in sync with the settings screen). */
+    var maxMb: Int = DEFAULT_MAX_MB
+        private set
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val prefetchJobs = ConcurrentHashMap<String, Job>()
 
     private var cache: SimpleCache? = null
+    private var evictor: ResizableLruEvictor? = null
     private var cacheDataSourceFactory: CacheDataSource.Factory? = null
     private var routingFactory: SchemeRoutingFactory? = null
 
     fun init(context: Context) {
         if (cache != null) return
         val app = context.applicationContext
+        val lru = ResizableLruEvictor(maxMb * MB)
         val simpleCache = SimpleCache(
             File(app.cacheDir, "media"),
-            LeastRecentlyUsedCacheEvictor(MAX_BYTES),
+            lru,
             StandaloneDatabaseProvider(app),
         )
         val base = DefaultDataSource.Factory(app, DefaultHttpDataSource.Factory())
@@ -61,8 +72,15 @@ object PlaybackCache {
             .setCache(simpleCache)
             .setUpstreamDataSourceFactory(base)
         cache = simpleCache
+        evictor = lru
         cacheDataSourceFactory = cacheDs
         routingFactory = SchemeRoutingFactory(cacheDs, base)
+    }
+
+    /** Applies a new capacity at runtime (evicts immediately when shrinking). */
+    fun setMaxMb(mb: Int) {
+        maxMb = mb
+        evictor?.resize(mb * MB)
     }
 
     /**
@@ -136,6 +154,69 @@ object PlaybackCache {
     /** Local files are already on-device — caching them is pure waste. */
     internal fun isLocalScheme(scheme: String?): Boolean =
         scheme == "file" || scheme == "content"
+}
+
+/**
+ * LRU evictor with a mutable cap — media3's LeastRecentlyUsedCacheEvictor fixes
+ * maxBytes at construction, but the settings screen resizes at runtime. Logic
+ * mirrors the media3 implementation (touched spans move to the back of the
+ * queue); methods are synchronized because resize() races the cache's threads.
+ */
+internal class ResizableLruEvictor(maxBytes: Long) : CacheEvictor {
+
+    @Volatile
+    var maxBytes: Long = maxBytes
+        private set
+
+    private val leastRecentlyUsed = TreeSet<CacheSpan>(
+        compareBy({ it.lastTouchTimestamp }, { it.key }, { it.position })
+    )
+    private var currentSize = 0L
+    private var lastCache: Cache? = null
+
+    @Synchronized
+    override fun requiresCacheSpanTouches(): Boolean = true
+
+    @Synchronized
+    override fun onCacheInitialized() = Unit
+
+    @Synchronized
+    override fun onStartFile(cache: Cache, key: String, position: Long, length: Long) {
+        lastCache = cache
+        if (length != C.LENGTH_UNSET.toLong()) evictCache(cache, length)
+    }
+
+    @Synchronized
+    override fun onSpanAdded(cache: Cache, span: CacheSpan) {
+        lastCache = cache
+        leastRecentlyUsed.add(span)
+        currentSize += span.length
+        evictCache(cache, 0)
+    }
+
+    @Synchronized
+    override fun onSpanRemoved(cache: Cache, span: CacheSpan) {
+        leastRecentlyUsed.remove(span)
+        currentSize -= span.length
+    }
+
+    @Synchronized
+    override fun onSpanTouched(cache: Cache, oldSpan: CacheSpan, newSpan: CacheSpan) {
+        onSpanRemoved(cache, oldSpan)
+        onSpanAdded(cache, newSpan)
+    }
+
+    @Synchronized
+    fun resize(newMaxBytes: Long) {
+        maxBytes = newMaxBytes
+        lastCache?.let { evictCache(it, 0) }
+    }
+
+    private fun evictCache(cache: Cache, requiredLength: Long) {
+        while (currentSize + requiredLength > maxBytes && leastRecentlyUsed.isNotEmpty()) {
+            cache.removeSpan(leastRecentlyUsed.first())
+        }
+    }
 }
 
 /**

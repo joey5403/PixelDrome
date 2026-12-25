@@ -419,6 +419,7 @@ class SetupJourneyE2eTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         assertVisible("Pixel Track One")
+        assertShown("WAV · 1411K") // quality badge — codec · bitrate
 
         // --- 5b. shuffle & repeat toggles ---
         composeRule.onNodeWithTag("btn_shuffle").assertIsNotSelected().clickNode()
@@ -702,9 +703,13 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithTag("tgl_color").performScrollTo().clickNode()
         assertShown("COLOR: PIXEL")
 
-        // --- 16e. v1.3: storage pane shows cache usage + CLEAR ---
+        // --- 16e. v1.3: storage pane shows cache usage, capacity + CLEAR ---
         assertShown(str(R.string.storage_hdr))
         composeRule.onNodeWithTag("btn_clear_cache").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("cache_1024").performScrollTo().clickNode()
+        composeRule.onNodeWithTag("cache_1024").assertIsSelected()
+        composeRule.onNodeWithTag("cache_512").performScrollTo().clickNode() // leave the default
+        composeRule.onNodeWithTag("cache_512").assertIsSelected()
 
         // --- 16c. language switch round-trip (direction flips across the two runs) ---
         val otherLang = if (lang == "zh") "en" else "zh"
@@ -1024,9 +1029,11 @@ class SetupJourneyE2eTest {
               "songCount":2,"duration":213.0,"year":1994,"genre":"Chiptune",
               "song":[
                 {"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters",
-                 "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1"},
+                 "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1",
+                 "bitRate":1411,"suffix":"wav"},
                 {"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters",
-                 "album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1"}
+                 "album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1",
+                 "bitRate":1411,"suffix":"wav"}
               ]}}}"""
 
         const val SEARCH_RESULT = """
@@ -1036,9 +1043,11 @@ class SetupJourneyE2eTest {
                         "coverArt":"al-1","songCount":2,"duration":213.0}],
               "song":[
                 {"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters",
-                 "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1"},
+                 "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1",
+                 "bitRate":1411,"suffix":"wav"},
                 {"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters",
-                 "album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1"}
+                 "album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1",
+                 "bitRate":1411,"suffix":"wav"}
               ]}}}"""
 
         const val ARTISTS_JSON = """

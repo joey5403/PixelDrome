@@ -95,8 +95,8 @@
     <string name="ping_ms">PING: %1$d MS</string>
     <string name="ping_failed">PING FAILED</string>
     <string name="playback_hdr">PLAYBACK</string>
-    <string name="bitrate_label">STREAM BITRATE CAP</string>
-    <string name="br_auto">AUTO</string>
+    <string name="bitrate_label">STREAM QUALITY</string>
+    <string name="br_auto">ORIGINAL</string>
     <string name="appearance_hdr">APPEARANCE</string>
     <string name="scanlines">SCANLINES: %1$s</string>
     <string name="sounds">SOUNDS: %1$s</string>

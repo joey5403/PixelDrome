@@ -47,6 +47,8 @@ data class PlayerUiState(
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val queue: List<QueueTrack> = emptyList(),
     val currentIndex: Int = -1,
+    /** Quality badge text ("FLAC · 1411K"), null when unknowable. */
+    val quality: String? = null,
 )
 
 /** One queued track with resolved stream + artwork URLs. */
@@ -57,6 +59,8 @@ data class QueueItem(
     val album: String,
     val artUrl: String,
     val streamUrl: String,
+    /** Quality badge text ("FLAC · 1411K"), null when unknowable. */
+    val quality: String? = null,
 )
 
 /**
@@ -75,6 +79,7 @@ object PlayerRepository {
     private const val KEY_ART = "art"
     private const val KEY_URI = "uri"
     private const val KEY_POSITION = "position"
+    private const val KEY_QUALITY = "quality"
 
     private var controller: MediaController? = null
     private var appContext: Context? = null
@@ -157,6 +162,9 @@ object PlayerRepository {
                     .setArtist(prefs.getString(KEY_ARTIST, ""))
                     .setAlbumTitle(prefs.getString(KEY_ALBUM, ""))
                     .setArtworkUri(prefs.getString(KEY_ART, null)?.let(Uri::parse))
+                    .setExtras(android.os.Bundle().apply {
+                        prefs.getString(KEY_QUALITY, null)?.let { putString(KEY_QUALITY, it) }
+                    })
                     .build()
             )
             .build()
@@ -182,6 +190,7 @@ object PlayerRepository {
             putString(KEY_ART, snapshot.artUrl)
             putString(KEY_URI, uri)
             putLong(KEY_POSITION, snapshot.positionMs)
+            putString(KEY_QUALITY, snapshot.quality)
         }
     }
 
@@ -208,6 +217,9 @@ object PlayerRepository {
                         .setArtist(item.artist)
                         .setAlbumTitle(item.album)
                         .setArtworkUri(Uri.parse(item.artUrl))
+                        .setExtras(android.os.Bundle().apply {
+                            item.quality?.let { putString(KEY_QUALITY, it) }
+                        })
                         .build()
                 )
                 .build()
@@ -321,6 +333,7 @@ object PlayerRepository {
                 },
                 queue = queue,
                 currentIndex = player.currentMediaItemIndex,
+                quality = metadata?.extras?.getString(KEY_QUALITY),
             )
         }
         // push a widget render when the visible state changes

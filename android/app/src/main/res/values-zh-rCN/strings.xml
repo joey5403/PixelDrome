@@ -95,8 +95,8 @@
     <string name="ping_ms">延迟：%1$d MS</string>
     <string name="ping_failed">测速失败</string>
     <string name="playback_hdr">播放</string>
-    <string name="bitrate_label">流媒体码率上限</string>
-    <string name="br_auto">自动</string>
+    <string name="bitrate_label">流媒体音质</string>
+    <string name="br_auto">原音质</string>
     <string name="appearance_hdr">外观</string>
     <string name="scanlines">扫描线：%1$s</string>
     <string name="sounds">音效：%1$s</string>
