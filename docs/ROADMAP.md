@@ -97,7 +97,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
 | | Local CI script (`scripts/ci.sh`) | ✅ | quality track — GitHub Actions explicitly out (local-only per decision) |
-| | Baseline profile + startup measurement | 📋 | v1.4 |
+| | Baseline profile + startup measurement | 💤 | unplanned — see §7 |
 
 ---
 
@@ -223,7 +223,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
 | **v1.2.0** | drag reorder · tablet two-pane · search history · dynamic color | ✅ released 2026-12-24 |
 | **v1.3.0** | playback cache · download-while-play · ORIGINAL quality (`format=raw`) · quality badge · cache capacity + storage pane | ✅ released 2026-12-25 |
-| **v1.4.0** | CJK header fonts · gapless/ReplayGain · baseline profile · lyrics full-width polish | 🔨 in progress |
+| **v1.4.0** | CJK header fonts · gapless/ReplayGain · lyrics full-width polish | 🔨 in progress |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -253,4 +253,5 @@ clear reason. Nothing here blocks a release.
 | **Home / For You** (server recs via `getAlbumList` recent/random) | M | manual browsing *is* the pixel joy for now | library outgrows memory-based browsing |
 | **Karaoke mode** (lyrics beat-ticks + 8-bit tick) | S | pure fun, no product pull so far | a fun weekend / demo moment needs it |
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
+| **Baseline profile** + startup measurement | S | tooling wall: benchmark-macro collection requires **API 33+ or a rooted adb session (`adb root`)** — Magisk `su` doesn't count; current test device (OnePlus 6, Android 11 user build) blocks at collection (scaffolding removed; rebuild when restarting) | an Android 13+ device or an `adb root`-able test device; or decide on "generate profile on an emulator (device-independent) + measure startup on-device" |
 | **Live spectrum wallpaper / ambient mode** | S | battery vs. polish trade-off unclear | lockscreen pixel charm gets asked for |
