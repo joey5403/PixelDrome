@@ -6,6 +6,7 @@ import com.pixeldrome.player.data.Favourites
 import com.pixeldrome.player.data.Scrobbler
 import com.pixeldrome.player.data.SearchHistory
 import com.pixeldrome.player.data.SettingsRepository
+import com.pixeldrome.player.playback.PlaybackCache
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.data.offline.OfflineStore
 import com.pixeldrome.player.playback.TrackAnalyzer
@@ -29,6 +30,7 @@ class PixelDromeApp : Application() {
         container = AppContainer(this)
         // Scrobble at the playback layer so every track start is reported.
         PlayerRepository.onTrackStarted = { trackId -> container.scrobbler.scrobble(trackId) }
+        PlaybackCache.init(this)
         TrackAnalyzer.init(this)
         OfflineStore.init(this)
         UiSounds.init(this)

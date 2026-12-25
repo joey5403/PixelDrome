@@ -25,6 +25,13 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val player = ExoPlayer.Builder(this)
             .setHandleAudioBecomingNoisy(true)
+            // streams read/write the playback cache (download while playing);
+            // offline file:// items bypass it — see PlaybackCache
+            .setMediaSourceFactory(
+                androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
+                    PlaybackCache.mediaDataSourceFactory()
+                )
+            )
             .build()
         mediaSession = MediaSession.Builder(this, player)
             .setShowPlayButtonIfPlaybackIsSuppressed(true)

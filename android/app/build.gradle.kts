@@ -106,6 +106,7 @@ dependencies {
     // --- Playback (Media3) ---
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-session:1.4.1")
+    // cache classes (SimpleCache/CacheDataSource/CacheWriter) ship inside media3-datasource
 
     // --- Unit tests (JVM: ./gradlew test) ---
     testImplementation("junit:junit:4.13.2")

@@ -63,6 +63,7 @@ class SetupJourneyE2eTest {
 
     private lateinit var server: MockWebServer
     private val scrobbleRequests = java.util.concurrent.atomic.AtomicInteger(0)
+    private val streamRequests = java.util.concurrent.atomic.AtomicInteger(0)
     private val starRequests = java.util.concurrent.atomic.AtomicInteger(0)
     private val unstarRequests = java.util.concurrent.atomic.AtomicInteger(0)
     private val lastStarTarget = java.util.concurrent.atomic.AtomicReference("")
@@ -184,12 +185,15 @@ class SetupJourneyE2eTest {
                     "getAlbumList2" in path -> json(ALBUM_LIST)
                     "getAlbum" in path -> json(ALBUM_DETAIL)
                     "search3" in path -> json(SEARCH_RESULT)
-                    "stream" in path -> if (blockStreams.get()) {
-                        MockResponse().setResponseCode(500) // no streaming anymore!
-                    } else {
-                        MockResponse()
-                            .setHeader("Content-Type", "audio/wav")
-                            .setBody(Buffer().write(tinyWav()))
+                    "stream" in path -> {
+                        streamRequests.incrementAndGet()
+                        if (blockStreams.get()) {
+                            MockResponse().setResponseCode(500) // no streaming anymore!
+                        } else {
+                            MockResponse()
+                                .setHeader("Content-Type", "audio/wav")
+                                .setBody(Buffer().write(tinyWav()))
+                        }
                     }
                     else -> json(PING_OK) // ping & friends
                 }
@@ -393,6 +397,20 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             com.pixeldrome.player.playback.Spectrum.bands.value.any { it > 0 }
         }
+
+        // --- 4c. v1.3: playback cache — the track cached itself while playing
+        // (download-while-play), and a replay streams nothing at all ---
+        composeRule.waitUntil(TIMEOUT_MS) {
+            com.pixeldrome.player.playback.PlaybackCache.isCached("tr-1")
+        }
+        val streamsBefore = streamRequests.get()
+        composeRule.onNodeWithText(str(R.string.play_all)).clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.trackId == "tr-1" &&
+                PlayerRepository.state.value.isPlaying
+        }
+        composeRule.waitForIdle()
+        assertEquals("replay must come from the local cache", streamsBefore, streamRequests.get())
 
         // --- 5. tap the mini now-playing bar -> now-playing screen ---
         composeRule.onNodeWithTag("now_playing_bar").clickNode()
@@ -683,6 +701,10 @@ class SetupJourneyE2eTest {
         assertShown("COLOR: SYSTEM")
         composeRule.onNodeWithTag("tgl_color").performScrollTo().clickNode()
         assertShown("COLOR: PIXEL")
+
+        // --- 16e. v1.3: storage pane shows cache usage + CLEAR ---
+        assertShown(str(R.string.storage_hdr))
+        composeRule.onNodeWithTag("btn_clear_cache").performScrollTo().assertIsDisplayed()
 
         // --- 16c. language switch round-trip (direction flips across the two runs) ---
         val otherLang = if (lang == "zh") "en" else "zh"

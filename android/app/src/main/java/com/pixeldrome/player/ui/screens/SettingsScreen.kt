@@ -39,6 +39,7 @@ import com.pixeldrome.player.data.Appearance
 import com.pixeldrome.player.data.ServerProfile
 import com.pixeldrome.player.data.ServerSettings
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
+import com.pixeldrome.player.playback.PlaybackCache
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.ui.components.NowPlayingBar
 import com.pixeldrome.player.ui.components.PixelButton
@@ -52,8 +53,10 @@ import com.pixeldrome.player.ui.theme.PixelMagenta
 import com.pixeldrome.player.ui.theme.PixelOutline
 import com.pixeldrome.player.ui.theme.PixelText
 import com.pixeldrome.player.ui.theme.PixelTextDim
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface SettingsUiState {
     data object Loading : SettingsUiState
@@ -76,9 +79,14 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var profiles: List<ServerProfile> by mutableStateOf(emptyList())
         private set
+    var cacheUsedBytes by mutableStateOf(0L)
+        private set
 
     init {
         load()
+        viewModelScope.launch {
+            cacheUsedBytes = withContext(Dispatchers.IO) { PlaybackCache.usedBytes }
+        }
         viewModelScope.launch {
             settingsRepository.appearance.collect { appearance = it }
         }
@@ -126,6 +134,13 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         appearance = appearance.copy(sounds = next) // optimistic
         com.pixeldrome.player.playback.UiSounds.enabled = next
         viewModelScope.launch { settingsRepository.updateAppearance(sounds = next) }
+    }
+
+    fun clearCache() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { PlaybackCache.clear() }
+            cacheUsedBytes = 0L
+        }
     }
 
     fun load() {
@@ -334,6 +349,27 @@ fun SettingsScreen(
                             onClick = viewModel::toggleLanguage,
                         )
                     }
+
+                    Spacer(Modifier.height(16.dp))
+                    PixelSectionHeader(stringResource(R.string.storage_hdr))
+                    Text(
+                        text = stringResource(
+                            R.string.cache_usage,
+                            (viewModel.cacheUsedBytes / (1024 * 1024)).toInt(),
+                            (PlaybackCache.MAX_BYTES / (1024 * 1024)).toInt(),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PixelTextDim,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    PixelButton(
+                        text = stringResource(R.string.cache_clear),
+                        color = PixelAmber,
+                        shadowColor = PixelOutline,
+                        textColor = PixelBg,
+                        onClick = viewModel::clearCache,
+                        btnTag = "btn_clear_cache",
+                    )
 
                     Spacer(Modifier.height(16.dp))
                     PixelSectionHeader(stringResource(R.string.account_hdr))

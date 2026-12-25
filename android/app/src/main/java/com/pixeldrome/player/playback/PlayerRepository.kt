@@ -150,6 +150,7 @@ object PlayerRepository {
         val item = MediaItem.Builder()
             .setMediaId(id)
             .setUri(uri)
+            .setCustomCacheKey(id) // stable cache key — stream URLs carry rotating tokens
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(prefs.getString(KEY_TITLE, ""))
@@ -195,6 +196,7 @@ object PlayerRepository {
             MediaItem.Builder()
                 .setMediaId(item.id)
                 .setUri(uri)
+                .setCustomCacheKey(item.id) // stable cache key — stream URLs carry rotating tokens
                 .setRequestMetadata(
                     MediaItem.RequestMetadata.Builder()
                         .setMediaUri(Uri.parse(uri))
@@ -338,6 +340,8 @@ object PlayerRepository {
             // Precompute the visualizer bars from the audio file (classic style)
             item?.localConfiguration?.uri?.toString()?.let { streamUrl ->
                 Spectrum.loadFor(currentTrackId, streamUrl)
+                // download-while-playing: finish caching the whole track in background
+                PlaybackCache.downloadWhilePlaying(currentTrackId, streamUrl)
             }
         } else {
             persistState()

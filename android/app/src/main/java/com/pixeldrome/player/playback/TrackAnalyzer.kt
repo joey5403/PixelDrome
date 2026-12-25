@@ -4,8 +4,6 @@ import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -26,8 +24,8 @@ class BarMap(val frames: List<IntArray>)
  * way (Winamp-style): decode the track, FFT window by window, cache the result.
  * No runtime audio capture, no RECORD_AUDIO permission.
  *
- * Cost: the track is downloaded once more for analysis (LAN servers don't
- * care; a shared playback cache removes it entirely when offline support lands).
+ * Cost: the audio is read once for analysis — through the shared playback
+ * cache ([PlaybackCache]), so a played track costs zero extra download.
  */
 object TrackAnalyzer {
 
@@ -36,7 +34,6 @@ object TrackAnalyzer {
     private const val FRAME_HZ = 10 // one bar frame per 100ms
     private const val DECAY = 0.82f
 
-    private val http = OkHttpClient()
     private val memoryCache = ConcurrentHashMap<String, BarMap>()
     private lateinit var cacheDir: File
 
@@ -60,24 +57,16 @@ object TrackAnalyzer {
             val audioFile = com.pixeldrome.player.data.offline.OfflineStore.audioFile(trackId)
                 .takeIf { it.exists() }
                 ?: File(cacheDir, "$key.audio").also { cache ->
-                    if (!cache.exists() || cache.length() == 0L) download(streamUrl, cache)
+                    if (!cache.exists() || cache.length() == 0L) {
+                        // reads through the playback cache: local after playback
+                        PlaybackCache.copyToFile(trackId, streamUrl, cache)
+                    }
                 }
             val map = analyzeFile(audioFile)
             saveBars(barsFile, map)
             memoryCache[trackId] = map
             map
         }.getOrNull()
-    }
-
-    /* ----------------------------- download ----------------------------- */
-
-    private fun download(url: String, target: File) {
-        val response = http.newCall(Request.Builder().url(url).build()).execute()
-        response.use {
-            if (!it.isSuccessful) error("download failed: ${it.code}")
-            val body = it.body ?: error("empty body")
-            target.outputStream().use { out -> body.byteStream().copyTo(out) }
-        }
     }
 
     /* ------------------------------ decode ------------------------------ */
