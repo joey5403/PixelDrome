@@ -80,7 +80,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Stream quality — ORIGINAL/96/128/192/320 (`maxBitRate` + `format=raw`) | ✅ | M5 · v1.3 |
 | | Scanline/sound/language toggles | ✅ | M5 |
 | **Offline** | Album & playlist download + offline list | ✅ | M6 |
-| **Cache** | Playback cache (LRU 512MB — replay from disk, no re-streaming) | ✅ | v1.3 |
+| **Cache** | Playback cache (LRU 512MB–4GB — replay from disk, no re-streaming) | ✅ | v1.3 |
 | | Download-while-playing (track finishes caching in background) | ✅ | v1.3 |
 | | Storage pane in settings (cache usage + CLEAR) | ✅ | v1.3 |
 | | Configurable cache capacity (512MB–4GB) | ✅ | v1.3 |
@@ -123,10 +123,9 @@ Bayer 4×4 dithering · lyrics (later upgraded to cover-area sync) · sleep time
 synthesized 8-bit UI sounds.
 
 ### ✅ M5 — Settings & account
-Settings screen (server info, ping latency, appearance, language) · stream quality
-(ORIGINAL + caps) ·
-logout · multi-server profiles with one-tap switching · **Keystore-encrypted
-credentials** (e2e asserts no plaintext at rest).
+Settings screen (server info, ping latency, appearance, language) · stream
+quality (ORIGINAL + caps) · logout · multi-server profiles with one-tap
+switching · **Keystore-encrypted credentials** (e2e asserts no plaintext at rest).
 
 ### ✅ M6 — Offline
 One-tap album/playlist download · offline-first playback (e2e proves playback
@@ -137,8 +136,8 @@ Home-screen widget ✅ · EN/简中 i18n with switcher ✅ · adaptive grids ✅
 wide-screen centering ✅ · two-pane detail (v1.2) ✅ · Android Auto (unplanned).
 
 **Remaining**: nothing — v1.2 shipped the last M7 items (two-pane, drag reorder,
-search history, dynamic color) and is released. Next planning round: v1.3.
-Unplanned items live in their own section below.
+search history, dynamic color) and is released. v1.3 is in progress (cache &
+quality — see the version plan below). Unplanned items live in their own section.
 
 ---
 
@@ -167,6 +166,15 @@ Unplanned items live in their own section below.
 
 **Key lesson (v1.0.1)**: fixtures must mirror *real* server JSON — curl the live
 protocol before writing mocks, or tests validate your own wrong assumptions.
+
+**Demo pass log** (DoD gate — run before every release):
+- **v1.3.0 (2026-12-25)** — `demo.navidrome.org` (Navidrome 0.66.0, OpenSubsonic),
+  real device: login → browse → album play → auto-advance → quality badge
+  (`MP3 · 128K`) → mini-bar pause glyph while playing → settings (ORIGINAL
+  selected · STORAGE pane `8/512MB` + capacity tabs) → cache verified on disk
+  (10MB, still filling while listening). Protocol spot-check: `format=raw`
+  returns the original `audio/mpeg`, caps trigger server transcode (`audio/ogg`).
+  Verified at sw384dp **and** sw480dp. **PASS**.
 
 ---
 
@@ -205,12 +213,12 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | Version | Content | Status |
 |---|---|---|
 | **v0.1–v0.3** | M1–M4 milestones | ✅ landed (pre-1.0 iterations) |
-| **v0.5 β** | M6 + CI + performance (baseline profile) | → superseded by v1.0.0 |
+| **v0.5 β** | M6 + CI + performance (baseline profile) | → superseded by v1.0.0 (baseline profile never delivered) |
 | **v1.0.0** | widget · i18n · offline · settings | ✅ released 2026-12-24 |
 | **v1.0.1** | playlist `entry` parsing fix | ✅ released 2026-12-24 |
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
 | **v1.2.0** | drag reorder · tablet two-pane · search history · dynamic color | ✅ released 2026-12-24 |
-| **v1.3.0** | playback cache · download-while-play · quality badge · cache capacity | 🔨 in progress |
+| **v1.3.0** | playback cache · download-while-play · ORIGINAL quality (`format=raw`) · quality badge · cache capacity + storage pane | 🔨 in progress |
 
 ### v1.1 scope ("The Like Release") — all landed
 
