@@ -68,6 +68,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Add/remove tracks, drag reorder | ✅ | M3 (drag landed in v1.2) |
 | | "Add to playlist" entry points | ✅ | M3 |
 | **Listening** | Pixel fonts incl. CJK (merged typeface) | ✅ | M0 |
+| | CJK pixel display fonts (headers + widget) | ✅ | v1.4 |
 | | Multilingual track info | ✅ | bonus |
 | | Scanlines / sprite shadows / pixel widgets | ✅ | M0 |
 | | Real FFT pixel visualizer (file-based) | ✅ | M4 |
@@ -76,6 +77,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | ♥ LIKED songs screen (`getStarred2`, newest first, play all) | ✅ | v1.1 |
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
+| | Gapless playback / ReplayGain (OpenSubsonic `replayGain`) | 🔨 | v1.4 |
 | **Settings** | Settings screen (server/ping/appearance) | ✅ | M5 |
 | | Stream quality — ORIGINAL/96/128/192/320 (`maxBitRate` + `format=raw`) | ✅ | M5 · v1.3 |
 | | Scanline/sound/language toggles | ✅ | M5 |
@@ -95,6 +97,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
 | | Local CI script (`scripts/ci.sh`) | ✅ | quality track — GitHub Actions explicitly out (local-only per decision) |
+| | Baseline profile + startup measurement | 📋 | v1.4 |
 
 ---
 
@@ -186,7 +189,7 @@ protocol before writing mocks, or tests validate your own wrong assumptions.
 | ~~Playlist drag reorder~~ | ✅ done (v1.2) | ▲▼ before, drag since v1.2 |
 | ~~Two-pane tablet detail~~ | ✅ done (v1.2) | two panes at ≥ 600dp (840dp is the content-width cap) |
 | Hand-rolled DI (AppContainer) | parked | enough for now; consider Hilt if config complexity grows |
-| CJK display fonts for headers | i18n polish | body font merged; headers fall back for CJK |
+| ~~CJK display fonts for headers~~ | ✅ done (v1.4) | display font merged like the body font (headers + widget) |
 | ~~Playback cache shared with analyzer~~ | ✅ done (v1.3) | analyzer reads through the shared playback cache |
 
 **Known bugs**:
@@ -219,6 +222,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
 | **v1.2.0** | drag reorder · tablet two-pane · search history · dynamic color | ✅ released 2026-12-24 |
 | **v1.3.0** | playback cache · download-while-play · ORIGINAL quality (`format=raw`) · quality badge · cache capacity + storage pane | ✅ released 2026-12-25 |
+| **v1.4.0** | CJK header fonts · gapless/ReplayGain · baseline profile · lyrics full-width polish | 🔨 in progress |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -241,11 +245,10 @@ clear reason. Nothing here blocks a release.
 | Item | Size | Why it's parked | Revisit trigger |
 |---|---|---|---|
 | **Android Auto** | M | needs a car/DHU to verify; niche for a pixel-art client | users ask / a test car appears |
-| **Local music playback** (device files via MediaStore) | L | big feature; fits the retro lineage (Winamp bloodline) but dilutes the "self-hosted library" focus. Right shape if done: **mixed library** — map local tracks into the `Child` model as `local:` ids so likes/queue/lyrics/widget all reuse; `READ_MEDIA_AUDIO`; offline pipeline already speaks `file://` | strong user demand / v1.3 planning |
+| **Local music playback** (device files via MediaStore) | L | big feature; fits the retro lineage (Winamp bloodline) but dilutes the "self-hosted library" focus. Right shape if done: **mixed library** — map local tracks into the `Child` model as `local:` ids so likes/queue/lyrics/widget all reuse; `READ_MEDIA_AUDIO`; offline pipeline already speaks `file://` | strong user demand / v1.5 planning revisit (the v1.3 trigger passed without demand) |
 | **Folder browsing** (`getIndexes`) | S | power-user nicety, covered by search + artists | power users ask |
 | **Transport gestures** (swipe mini bar / hardware keys) | S | pixel spec is buttons-first; no proven need yet | daily-use friction shows up |
 | **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
-| **Gapless playback / ReplayGain** (OpenSubsonic fields) | M | little win for casual listening; depends on server-side support | gapless albums annoy with clicks / audiophile users ask |
 | **Home / For You** (server recs via `getAlbumList` recent/random) | M | manual browsing *is* the pixel joy for now | library outgrows memory-based browsing |
 | **Karaoke mode** (lyrics beat-ticks + 8-bit tick) | S | pure fun, no product pull so far | a fun weekend / demo moment needs it |
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
