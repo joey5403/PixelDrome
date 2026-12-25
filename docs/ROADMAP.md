@@ -73,7 +73,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Scanlines / sprite shadows / pixel widgets | ✅ | M0 |
 | | Real FFT pixel visualizer (file-based) | ✅ | M4 |
 | | Bayer-dithered cover art | ✅ | M4 |
-| | Lyrics: synced scrolling (tap cover to switch; panel expands full-width) | ✅ | v1.1 · polish |
+| | Lyrics: synced scrolling (tap cover to switch; full-width panel, no reflow) | ✅ | v1.1 · polish |
 | | ♥ LIKED songs screen (`getStarred2`, newest first, play all) | ✅ | v1.1 |
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |

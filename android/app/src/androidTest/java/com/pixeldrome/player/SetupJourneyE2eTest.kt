@@ -466,9 +466,18 @@ class SetupJourneyE2eTest {
         }
 
         // --- 5e. tap the cover to switch to scrolling lyrics, tap again to go back ---
+        // (regression: the lyrics panel must share the cover's frame — it used to
+        //  expand to 360dp and reflow the whole Now Playing screen)
+        val coverBounds = composeRule.onNodeWithTag("cover_area")
+            .fetchSemanticsNode().boundsInRoot
         composeRule.onNodeWithTag("cover_area").clickNode()
         assertShown("PIXEL LYRICS LINE ONE", substring = true)
         assertShown("THE END", substring = true)
+        assertEquals(
+            "lyrics toggle must not reflow the layout",
+            coverBounds,
+            composeRule.onNodeWithTag("cover_area").fetchSemanticsNode().boundsInRoot,
+        )
         composeRule.onNodeWithTag("cover_area").clickNode()
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("PIXEL LYRICS LINE ONE", substring = true)

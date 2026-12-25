@@ -137,8 +137,10 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 
         Spacer(Modifier.height(16.dp))
 
-        // --- Cover art / scrolling lyrics: tap to switch. The lyrics panel
-        // expands to the full content width (the cover keeps its pixel square). ---
+        // --- Cover art / scrolling lyrics: tap the area to switch. ONE shared
+        // frame in both modes (full content width × 280dp max — the aspect-ratio
+        // chain resolves to width×280 whenever content is wider than 280dp), so
+        // toggling lyrics never reflows the screen. ---
         Box(Modifier.padding(end = 8.dp, bottom = 8.dp)) {
             Box(
                 Modifier
@@ -146,18 +148,11 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                     .offset(x = 8.dp, y = 8.dp)
                     .background(PixelAmberDark)
             )
-            val areaModifier = if (showLyrics) {
-                Modifier
-                    .fillMaxWidth()
-                    .height(360.dp)
-            } else {
+            Box(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(max = 280.dp)
                     .aspectRatio(1f, matchHeightConstraintsFirst = true)
-            }
-            Box(
-                areaModifier
                     .background(PixelSurfaceAlt)
                     .border(2.dp, PixelOutline)
                     .testTag("cover_area")
@@ -361,9 +356,9 @@ class LyricsViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /**
- * Scrolling lyrics living in the cover area (tap the cover to switch); while
- * lyrics show, the panel expands to the full content width. Synced lines follow
- * the playback position and auto-scroll to center.
+ * Scrolling lyrics living in the cover area (tap the cover to switch). The
+ * panel shares the cover's frame, so the screen never reflows on toggle.
+ * Synced lines follow the playback position and auto-scroll to center.
  */
 @Composable
 private fun LyricsPanel(
