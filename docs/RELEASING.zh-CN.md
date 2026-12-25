@@ -32,7 +32,8 @@
    cd android && JAVA_HOME=/usr/lib/jvm/java-17-openjdk \
      ./gradlew :app:testDebugUnitTest connectedDebugAndroidTest
    ```
-2. **升版本**：更新 `build.gradle.kts` 的 `versionName`/`versionCode`（见上表）
+2. **升版本**：更新 `build.gradle.kts` 的 `versionName`/`versionCode`（见上表），
+   **并写 `docs/CHANGELOG-<versionName>.md`** —— 发布说明（参照 `CHANGELOG-1.3.0.md` 样式：写动机，不写 diff）
 3. **Release 构建**（R8 压缩 + 签名）：
    ```bash
    ./gradlew :app:bundleRelease :app:assembleRelease

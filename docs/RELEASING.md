@@ -34,7 +34,9 @@ Rules:
    cd android && JAVA_HOME=/usr/lib/jvm/java-17-openjdk \
      ./gradlew :app:testDebugUnitTest connectedDebugAndroidTest
    ```
-2. **Bump** `versionName`/`versionCode` in `app/build.gradle.kts`
+2. **Bump** `versionName`/`versionCode` in `app/build.gradle.kts` **and write
+   `docs/CHANGELOG-<versionName>.md`** — release notes in the `docs/CHANGELOG-1.3.0.md`
+   style (the *why*, not the diff)
 3. **Release build** (R8 minified + signed):
    ```bash
    ./gradlew :app:bundleRelease :app:assembleRelease
