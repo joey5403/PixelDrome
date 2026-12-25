@@ -10,7 +10,10 @@ import com.pixeldrome.player.R
 
 /**
  * Pixel typography — 16-bit arcade cabinet.
- *   - Press Start 2P (display font): square glyphs, very wide → keep sizes small
+ *   - pixel_display.ttf (display font): a MERGED font — Press Start 2P (Latin)
+ *     + Fusion Pixel 12px zh_hans (CJK, SIL OFL) stitched into one typeface,
+ *     so screen titles and section headers keep pixel glyphs for Chinese
+ *     instead of falling back to the system sans.
  *   - pixel_body.ttf (body font): a MERGED font — VT323 (Latin) + Fusion Pixel
  *     12px zh_hans (CJK, SIL OFL) stitched into one typeface, so Latin keeps
  *     the CRT-terminal look while Chinese/Japanese falls through to pixel
@@ -19,7 +22,7 @@ import com.pixeldrome.player.R
  * Sizes on the 12px pixel grid: 24sp = 2×, 18sp = 1.5× — integer-ish scales
  * keep the pixel edges crisp.
  */
-val PixelDisplayFont: FontFamily = FontFamily(Font(R.font.press_start_2p))
+val PixelDisplayFont: FontFamily = FontFamily(Font(R.font.pixel_display))
 val PixelBodyFont: FontFamily = FontFamily(Font(R.font.pixel_body))
 
 val PixelTypography = Typography(

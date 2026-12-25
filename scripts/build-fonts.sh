@@ -1,8 +1,11 @@
 #!/bin/bash
 # Rebuild the bundled pixel fonts (res/font/).
 #
-#   press_start_2p.ttf  — Press Start 2P (display font), SIL OFL
-#                         https://github.com/google/fonts/tree/main/ofl/pressstart2p
+#   pixel_display.ttf   — MERGED display font:
+#                           base : Press Start 2P (Latin), SIL OFL
+#                                  https://github.com/google/fonts/tree/main/ofl/pressstart2p
+#                           CJK  : Fusion Pixel Font 12px proportional zh_hans, SIL OFL
+#                                  https://github.com/TakWolf/fusion-pixel-font
 #   pixel_body.ttf      — MERGED body font:
 #                           base : VT323 (Latin), SIL OFL
 #                                  https://github.com/google/fonts/tree/main/ofl/vt323
@@ -18,6 +21,8 @@
 # Requirements: python3 + fontTools (`pip install fonttools`)
 set -euo pipefail
 
+# resolve the output dir BEFORE cd-ing into the temp workdir
+OUT="$(cd "$(dirname "$0")/../android/app/src/main/res/font" && pwd)"
 WORK=$(mktemp -d)
 cd "$WORK"
 
@@ -37,8 +42,13 @@ python3 -m fontTools.merge VT323.ttf fusion_1000.ttf \
     --drop-tables=vhea,vmtx,DSIG,GDEF,cvt,fpgm,prep,gasp \
     --output-file=pixel_body.ttf
 
-OUT="$(dirname "$0")/../android/app/src/main/res/font"
-cp PressStart2P.ttf "$OUT/press_start_2p.ttf"
+echo ">> merging Press Start 2P (Latin) + fusion (CJK) into pixel_display.ttf..."
+python3 -m fontTools.ttLib.scaleUpem PressStart2P.ttf 1000 --output-file=press_1000.ttf
+python3 -m fontTools.merge press_1000.ttf fusion_1000.ttf \
+    --drop-tables=vhea,vmtx,DSIG,GDEF,cvt,fpgm,prep,gasp \
+    --output-file=pixel_display.ttf
+
+cp pixel_display.ttf "$OUT/pixel_display.ttf"
 cp pixel_body.ttf "$OUT/pixel_body.ttf"
 echo ">> done -> $OUT"
 echo "   (other language variants: fusion-pixel-...-ja/ko/zh_hant.ttf can be"
