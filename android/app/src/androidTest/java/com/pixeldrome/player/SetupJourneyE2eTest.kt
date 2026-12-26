@@ -170,6 +170,9 @@ class SetupJourneyE2eTest {
                         url.queryParameter("id")?.let { id -> if (!fakeLiked.contains(id)) fakeLiked.add(id) }
                         json(PING_OK)
                     }
+                    "getRandomSongs" in path -> {
+                        json("""{"subsonic-response":{"status":"ok","version":"1.16.1","randomSongs":{"song":[${trackJson["tr-1"]},${trackJson["tr-2"]}]}}}""")
+                    }
                     "getStarred2" in path -> {
                         val songs = fakeLiked.joinToString(",") { trackJson[it] ?: "{}" }
                         json("""{"subsonic-response":{"status":"ok","version":"1.16.1","starred2":{"song":[$songs]}}}""")
@@ -183,7 +186,7 @@ class SetupJourneyE2eTest {
                     "getArtist" in path -> json(ARTIST_JSON)
                     "getGenres" in path -> json(GENRES_JSON)
                     "getLyrics" in path -> json(LYRICS_JSON)
-                    "getAlbumList2" in path -> json(ALBUM_LIST)
+                    "getAlbumList2" in path -> json(albumListResponse(url.queryParameter("type")))
                     "getAlbum" in path -> json(ALBUM_DETAIL)
                     "search3" in path -> json(SEARCH_RESULT)
                     "stream" in path -> {
@@ -715,6 +718,10 @@ class SetupJourneyE2eTest {
         }
         composeRule.onNodeWithTag("nav_playlists").performScrollTo().clickNode()
         waitTag("hdr_playlists")
+        // the header composes before the fetch resolves — wait for the row itself
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("E2E MIX").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("E2E MIX").clickNode()
         waitTag("hdr_playlist")
         assertVisible("Pixel Track Two")
@@ -1050,6 +1057,30 @@ class SetupJourneyE2eTest {
             composeRule.onAllNodesWithTag("local_badge", useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
+
+        // --- 25. v1.7: FOR YOU home (recent / random albums / random songs) ---
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // search -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(str(R.string.tab_for_you)).clickNode()
+        assertShown(str(R.string.for_you_recent))
+        assertShown(str(R.string.for_you_albums))
+        assertShown(str(R.string.for_you_songs))
+        // a FOR YOU random song plays straight away
+        composeRule.onNodeWithText("Pixel Track Two").performScrollTo().clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.trackId == "tr-2"
+        }
+
+        // --- 25b. the 随机 tab now deals random songs (was: random albums) ---
+        composeRule.onNodeWithText(str(R.string.tab_random)).clickNode()
+        waitTag("reroll_list")
+        assertVisible("Pixel Track One") // a song list — not an album grid
+        composeRule.onNodeWithTag("reroll_list").clickNode() // RE-ROLL deals again
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Pixel Track One").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     // --- helpers ---
@@ -1192,13 +1223,23 @@ class SetupJourneyE2eTest {
         const val AUTH_FAILED =
             """{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong username or password."}}}"""
 
-        const val ALBUM_LIST = """
-            {"subsonic-response":{"status":"ok","version":"1.16.1","albumList2":{"album":[
-              {"id":"al-1","name":"Pixel Album One","artist":"Chip Masters","coverArt":"al-1",
-               "songCount":2,"duration":213.0,"year":1994,"genre":"Chiptune"},
-              {"id":"al-2","name":"像素时代","artist":"像素大师","coverArt":"al-2",
-               "songCount":1,"duration":120.0,"year":1999,"genre":"Chiptune"}
-            ]}}}"""
+        /** One album row (shared by the list fixtures). */
+        const val ALBUM_ONE = """{"id":"al-1","name":"Pixel Album One","artist":"Chip Masters","coverArt":"al-1",
+               "songCount":2,"duration":213.0,"year":1994,"genre":"Chiptune"}"""
+        const val ALBUM_TWO = """{"id":"al-2","name":"像素时代","artist":"像素大师","coverArt":"al-2",
+               "songCount":1,"duration":120.0,"year":1999,"genre":"Chiptune"}"""
+
+        /** Real servers hand out different lists per type — recent ≠ random (M9).
+         *  FOR YOU renders recent + random strips side by side, so a shared list
+         *  would double every album title on the home screen. */
+        fun albumListResponse(type: String?): String {
+            val albums = when (type) {
+                "recent" -> listOf(ALBUM_ONE)
+                "random" -> listOf(ALBUM_TWO)
+                else -> listOf(ALBUM_ONE, ALBUM_TWO)
+            }
+            return """{"subsonic-response":{"status":"ok","version":"1.16.1","albumList2":{"album":[${albums.joinToString(",")}]}}}"""
+        }
 
         const val ALBUM_DETAIL = """
             {"subsonic-response":{"status":"ok","version":"1.16.1","album":{

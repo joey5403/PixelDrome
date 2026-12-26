@@ -26,6 +26,9 @@ interface SubsonicService {
         @Query("to") to: Int? = null,
     ): Envelope
 
+    @GET("getRandomSongs")
+    suspend fun getRandomSongs(@Query("size") size: Int): Envelope
+
     @GET("getArtists")
     suspend fun getArtists(): Envelope
 

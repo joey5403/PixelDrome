@@ -52,7 +52,9 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Scrobble reporting | ✅ | M1 |
 | | Sleep timer | ✅ | M4 |
 | | Session restore (track + position) | ✅ | M1 |
-| **Library** | Album grid (6 list types) | ✅ | M0 |
+| **Library** | Album grid (5 list types) | ✅ | M0 |
+| | Random songs (`getRandomSongs`, re-roll) | ✅ | M9 |
+| | FOR YOU home (recently played / random albums / random songs) | ✅ | M9 · v1.7 |
 | | Album detail + track list | ✅ | M0 |
 | | Artists (index + artist pages) | ✅ | M2 |
 | | Genres / years browsing | ✅ | M2 |
@@ -167,7 +169,21 @@ later; local tracks inside the server album grid; podcasts/video.
 
 **Known cost**: `READ_MEDIA_AUDIO` adds one install-time "sensitive permission"
 note (same OEM classification as `POST_NOTIFICATIONS`) — mitigated by lazy
-asking and a hideable entry.
+asking and an in-page retry on denial.
+
+### ✅ M9 — FOR YOU home
+**Goal**: when browsing the shelves gets old, the cabinet deals. A `FOR YOU`
+library tab (recently played / random albums / random songs) plus the `RANDOM`
+list switching from random albums to **random songs** (`getRandomSongs`, with a
+RE-ROLL that deals again).
+
+| Feature | Depends on | Size | Acceptance |
+|---|---|---|---|
+| `FOR YOU` strips | `getAlbumList` recent/random + `getRandomSongs` | ✅ | three strips (album cards reused), tap-to-play; e2e asserts the section heads + playback |
+| `RANDOM` → random songs + RE-ROLL | `getRandomSongs` | ✅ | song rows replace the album grid, RE-ROLL re-deals; e2e asserts |
+
+**Boundary**: no personalised profiling/telemetry (privacy default) — the picks
+come from server-side stats (recent) and true randomness only.
 
 ---
 
@@ -176,7 +192,7 @@ asking and a hideable entry.
 **Test pyramid** (built and in use):
 1. **Unit (JVM, seconds)**: token auth, JSON parsing, URL building, layout math
 2. **Device e2e (`connectedDebugAndroidTest`, minutes)**: fake Navidrome with
-   real token validation + real WAV streaming — full user journey (44 steps — run in both EN and 简中)
+   real token validation + real WAV streaming — full user journey (46 steps — run in both EN and 简中)
 
 > The manual demo pass was retired on 2026-12-25 (synthetic touches are flaky on
 > real devices and the assertions carried little value). `scripts/e2e/` stays as
@@ -280,6 +296,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.4.1** | fix: notification permission never requested (no media notification on 13+) | ✅ released 2026-12-26 |
 | **v1.5.0** | cache-complete mark (`▣`) · fix: hearts ignored server `starred` | ✅ released 2026-12-26 |
 | **v1.6.0** | local music playback (mixed library, M8) | ✅ released 2026-12-26 |
+| **v1.7.0** | FOR YOU home · random list becomes random songs | 🔨 in progress |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -305,7 +322,6 @@ clear reason. Nothing here blocks a release.
 | **Folder browsing** (`getIndexes`) | S | power-user nicety, covered by search + artists | power users ask |
 | **Transport gestures** (swipe mini bar / hardware keys) | S | pixel spec is buttons-first; no proven need yet | daily-use friction shows up |
 | **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
-| **Home / For You** (server recs via `getAlbumList` recent/random) | M | manual browsing *is* the pixel joy for now | library outgrows memory-based browsing |
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
 | **Baseline profile** + startup measurement | S | tooling wall: benchmark-macro collection requires **API 33+ or a rooted adb session (`adb root`)** — Magisk `su` doesn't count; current test device (OnePlus 6, Android 11 user build) blocks at collection (scaffolding removed; rebuild when restarting) | an Android 13+ device or an `adb root`-able test device; or decide on "generate profile on an emulator (device-independent) + measure startup on-device" |
 | **Live spectrum wallpaper / ambient mode** | S | battery vs. polish trade-off unclear | lockscreen pixel charm gets asked for |

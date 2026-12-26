@@ -59,6 +59,14 @@ class SubsonicRepository(val settings: ServerSettings) {
         response.albumList2?.album.orEmpty()
     }
 
+    /** Random tracks — `getRandomSongs` (FOR YOU strip & the 随机 tab, which
+     *  shows random songs rather than random albums since v1.7). */
+    suspend fun randomSongs(size: Int = 50): Result<List<Child>> = apiRun {
+        val response = service.getRandomSongs(size).response
+        ensureOk(response)
+        response.randomSongs?.song.orEmpty()
+    }
+
     /** Artist index (grouped by letter) — `getArtists`. */
     suspend fun artists(): Result<List<ArtistIndex>> = apiRun {
         val response = service.getArtists().response

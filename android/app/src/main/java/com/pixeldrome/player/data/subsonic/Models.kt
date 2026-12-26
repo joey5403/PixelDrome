@@ -30,6 +30,7 @@ data class SubsonicResponse(
     val lyricsList: LyricsList? = null,
     @SerialName("starred2") val starred2: Starred2? = null,
     val searchResult3: SearchResult3? = null,
+    val randomSongs: RandomSongs? = null,
 )
 
 @Serializable
@@ -133,6 +134,11 @@ data class Genre(
 )
 
 /** getStarred2 response — everything the user has liked. */
+@Serializable
+data class RandomSongs(
+    val song: List<Child> = emptyList(),
+)
+
 @Serializable
 data class Starred2(
     val song: List<Child> = emptyList(),

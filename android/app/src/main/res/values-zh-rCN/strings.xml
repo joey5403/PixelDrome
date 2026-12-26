@@ -22,6 +22,12 @@
     <string name="nav_lists">列表</string>
     <string name="nav_offline">离线</string>
     <string name="nav_local">本地</string>
+    <string name="tab_for_you">推荐</string>
+    <string name="for_you_recent">最近播放</string>
+    <string name="for_you_albums">随机专辑</string>
+    <string name="for_you_songs">随机曲目</string>
+    <string name="reroll">换一批</string>
+    <string name="no_songs">暂无曲目 —— 换一批</string>
     <string name="nav_settings">设置</string>
     <string name="search">搜索</string>
     <string name="no_albums">未找到专辑 —— 请插入音乐</string>

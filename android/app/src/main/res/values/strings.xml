@@ -22,6 +22,12 @@
     <string name="nav_lists">LISTS</string>
     <string name="nav_offline">OFFLINE</string>
     <string name="nav_local">LOCAL</string>
+    <string name="tab_for_you">FOR YOU</string>
+    <string name="for_you_recent">RECENTLY PLAYED</string>
+    <string name="for_you_albums">RANDOM ALBUMS</string>
+    <string name="for_you_songs">RANDOM SONGS</string>
+    <string name="reroll">RE-ROLL</string>
+    <string name="no_songs">NO SONGS — RE-ROLL</string>
     <string name="nav_settings">SETTINGS</string>
     <string name="search">SEARCH</string>
     <string name="no_albums">NO ALBUMS FOUND — INSERT MUSIC</string>

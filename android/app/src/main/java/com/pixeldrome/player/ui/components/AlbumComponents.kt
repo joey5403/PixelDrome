@@ -62,8 +62,8 @@ fun AlbumGrid(
 
 /** Pixel album card: hard border, offset shadow, cover well. */
 @Composable
-private fun AlbumCard(album: Album, coverUrl: String, onClick: () -> Unit) {
-    Column(Modifier.clickable(onClick = onClick)) {
+fun AlbumCard(album: Album, coverUrl: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.clickable(onClick = onClick)) {
         Box(Modifier.padding(end = 4.dp, bottom = 4.dp)) {
             // sprite shadow block
             Box(

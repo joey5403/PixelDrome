@@ -4,6 +4,12 @@ import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.res.stringResource
 import com.pixeldrome.player.R
 import com.pixeldrome.player.ui.arcadeMessage
@@ -41,7 +48,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.data.subsonic.Album
+import com.pixeldrome.player.data.subsonic.Child
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
+import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.playback.queueItems
+import com.pixeldrome.player.ui.components.AlbumCard
 import com.pixeldrome.player.ui.components.AlbumGrid
 import com.pixeldrome.player.ui.components.NowPlayingBar
 import com.pixeldrome.player.ui.components.PixelButton
@@ -51,6 +62,7 @@ import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelCyan
 import com.pixeldrome.player.ui.theme.PixelSurface
+import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
 import com.pixeldrome.player.ui.theme.PixelText
 import com.pixeldrome.player.ui.theme.PixelTextDim
 import kotlinx.coroutines.flow.first
@@ -60,6 +72,7 @@ import kotlinx.coroutines.launch
 data class LibraryTab(val labelRes: Int, val type: String)
 
 private val libraryTabs = listOf(
+    LibraryTab(R.string.tab_for_you, "for_you"),
     LibraryTab(R.string.tab_recent, "recent"),
     LibraryTab(R.string.tab_newest, "newest"),
     LibraryTab(R.string.tab_az, "alphabeticalByName"),
@@ -71,6 +84,14 @@ private val libraryTabs = listOf(
 sealed interface LibraryUiState {
     data object Loading : LibraryUiState
     data class Content(val albums: List<Album>) : LibraryUiState
+    /** FOR YOU: recommendation strips (recent / random albums / random songs). */
+    data class ForYou(
+        val recent: List<Album>,
+        val randomAlbums: List<Album>,
+        val randomSongs: List<Child>,
+    ) : LibraryUiState
+    /** Song-list view — the 随机 tab shows random songs since v1.7. */
+    data class Songs(val songs: List<Child>) : LibraryUiState
     data class Error(val message: String) : LibraryUiState
 }
 
@@ -104,11 +125,36 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             val repo = repository ?: SubsonicRepository(settings).also { repository = it }
-            repo.albumList(selectedTab.type)
-                .onSuccess { albums -> uiState = LibraryUiState.Content(albums) }
-                .onFailure {
-                    uiState = LibraryUiState.Error(it.message ?: "CONNECTION FAILED")
+            when (selectedTab.type) {
+                "for_you" -> {
+                    val recent = repo.albumList("recent").getOrDefault(emptyList())
+                    val randomAlbums = repo.albumList("random").getOrDefault(emptyList())
+                    val randomSongs = repo.randomSongs().getOrDefault(emptyList())
+                    uiState = LibraryUiState.ForYou(recent, randomAlbums, randomSongs)
                 }
+                "random" -> repo.randomSongs()
+                    .onSuccess { songs -> uiState = LibraryUiState.Songs(songs) }
+                    .onFailure { uiState = LibraryUiState.Error(it.message ?: "CONNECTION FAILED") }
+                else -> repo.albumList(selectedTab.type)
+                    .onSuccess { albums -> uiState = LibraryUiState.Content(albums) }
+                    .onFailure { uiState = LibraryUiState.Error(it.message ?: "CONNECTION FAILED") }
+            }
+        }
+    }
+
+    /** RE-ROLL — random endpoints deal fresh picks on every call. */
+    fun reroll() {
+        com.pixeldrome.player.playback.UiSounds.play("coin")
+        refresh()
+    }
+
+    fun playSongs(songs: List<Child>, index: Int) {
+        if (songs.isEmpty()) return
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first() ?: return@launch
+            val repo = repository ?: SubsonicRepository(settings).also { repository = it }
+            com.pixeldrome.player.playback.UiSounds.play("blip")
+            PlayerRepository.play(getApplication(), repo.queueItems(songs), index)
         }
     }
 
@@ -132,6 +178,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = viewModel(),
 ) {
     val state = viewModel.uiState
+    val playerState by PlayerRepository.state.collectAsState()
 
     Box(
         Modifier
@@ -273,6 +320,63 @@ fun LibraryScreen(
                         )
                     }
                 }
+
+                is LibraryUiState.ForYou -> LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+                ) {
+                    item { ForYouHeader(stringResource(R.string.for_you_recent)) }
+                    item { AlbumStrip(state.recent, viewModel::coverArtUrl, onAlbumClick) }
+                    item {
+                        ForYouHeader(
+                            stringResource(R.string.for_you_albums),
+                            rerollTag = "reroll_albums",
+                            onReroll = viewModel::reroll,
+                        )
+                    }
+                    item { AlbumStrip(state.randomAlbums, viewModel::coverArtUrl, onAlbumClick) }
+                    item {
+                        ForYouHeader(
+                            stringResource(R.string.for_you_songs),
+                            rerollTag = "reroll_songs",
+                            onReroll = viewModel::reroll,
+                        )
+                    }
+                    itemsIndexed(state.randomSongs, key = { _, s -> s.id }) { index, song ->
+                        SongRow(
+                            song = song,
+                            playing = song.id == playerState.trackId,
+                            onClick = { viewModel.playSongs(state.randomSongs, index) },
+                        )
+                    }
+                }
+
+                is LibraryUiState.Songs -> Column(Modifier.fillMaxSize()) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        PixelTab(
+                            text = stringResource(R.string.reroll),
+                            selected = false,
+                            testTag = "reroll_list",
+                            onClick = viewModel::reroll,
+                        )
+                    }
+                    if (state.songs.isEmpty()) {
+                        PixelEmptyState(stringResource(R.string.no_songs))
+                    } else {
+                        LazyColumn(
+                            Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 96.dp),
+                        ) {
+                            itemsIndexed(state.songs, key = { _, s -> s.id }) { index, song ->
+                                SongRow(
+                                    song = song,
+                                    playing = song.id == playerState.trackId,
+                                    onClick = { viewModel.playSongs(state.songs, index) },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -282,6 +386,96 @@ fun LibraryScreen(
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(8.dp),
+        )
+    }
+}
+
+@Composable
+private fun ForYouHeader(title: String, rerollTag: String? = null, onReroll: (() -> Unit)? = null) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = PixelCyan,
+        )
+        if (rerollTag != null && onReroll != null) {
+            Spacer(Modifier.weight(1f))
+            PixelTab(
+                text = stringResource(R.string.reroll),
+                selected = false,
+                testTag = rerollTag,
+                onClick = onReroll,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AlbumStrip(
+    albums: List<Album>,
+    coverArtUrl: (Album) -> String,
+    onAlbumClick: (String) -> Unit,
+) {
+    if (albums.isEmpty()) return
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(albums, key = { it.id }) { album ->
+            AlbumCard(
+                album = album,
+                coverUrl = coverArtUrl(album),
+                onClick = { onAlbumClick(album.id) },
+                modifier = Modifier.width(132.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SongRow(song: Child, playing: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (playing) PixelSurfaceAlt else PixelBg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "▶",
+            style = MaterialTheme.typography.titleMedium,
+            color = PixelAmber,
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp),
+        ) {
+            Text(
+                text = song.title ?: "UNTITLED",
+                style = MaterialTheme.typography.bodyMedium,
+                color = PixelText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = song.artist ?: "UNKNOWN",
+                style = MaterialTheme.typography.bodySmall,
+                color = PixelTextDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            text = formatDuration(song.duration),
+            style = MaterialTheme.typography.bodyMedium,
+            color = PixelTextDim,
         )
     }
 }
