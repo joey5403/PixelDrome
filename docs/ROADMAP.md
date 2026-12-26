@@ -227,7 +227,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
 | **v1.2.0** | drag reorder · tablet two-pane · search history · dynamic color | ✅ released 2026-12-24 |
 | **v1.3.0** | playback cache · download-while-play · ORIGINAL quality (`format=raw`) · quality badge · cache capacity + storage pane | ✅ released 2026-12-25 |
-| **v1.4.0** | CJK header fonts · gapless/ReplayGain · lyrics panel polish (no reflow) | 🔨 in progress |
+| **v1.4.0** | CJK header fonts · gapless/ReplayGain · lyrics panel polish (no reflow) | ✅ released 2026-12-25 |
 
 ### v1.1 scope ("The Like Release") — all landed
 
