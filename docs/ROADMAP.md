@@ -94,7 +94,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Tablet two-pane album detail | ✅ | v1.2 |
 | | Dynamic color from system theme (optional mode) | ✅ | v1.2 |
 | | Android Auto | 💤 | unplanned — see §7 |
-| **Local** | Device music playback (MediaStore) | 💤 | unplanned — see §7 |
+| **Local** | Device music playback (MediaStore mixed library, `local:` ids) | 📋 | M8 · v1.6 |
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
@@ -140,9 +140,32 @@ with all streams failing) · offline track markers · OFFLINE screen.
 Home-screen widget ✅ · EN/简中 i18n with switcher ✅ · adaptive grids ✅ ·
 wide-screen centering ✅ · two-pane detail (v1.2) ✅ · Android Auto (unplanned).
 
-**Remaining**: nothing — v1.2 shipped the last M7 items (two-pane, drag reorder,
-search history, dynamic color) and is released. v1.3 is in progress (cache &
-quality — see the version plan below). Unplanned items live in their own section.
+**Remaining**: nothing — M7 closed with v1.2 (two-pane, drag reorder, search
+history, dynamic color). Post-1.0 releases live in the version plan below;
+parked items live in §7.
+
+### 📋 M8 — Local music (mixed library)
+**Goal**: the phone's own music joins the arcade. Local tracks map into the
+`Child` model (`local:` ids) so likes/queue/lyrics/widget/notification/restore
+all reuse the existing pipeline; browsing lives on its own `LOCAL` tab (server
+album grid stays clean — no duplicate-track confusion), search merges both
+sources.
+
+| Feature | Depends on | Size | Acceptance |
+|---|---|---|---|
+| MediaStore scan → `Child` mapping (`local:<id>`) | MediaStore.Audio | M | album/artist/track views; metadata falls back to UNKNOWN (queueItems fallback reused); `content://` straight into Media3 |
+| `LOCAL` library tab (browse + play) | reuse above | S | parallel to OFFLINE; PLAY ALL/single; e2e injects MediaStore test audio (same trick as the CJK screenshots) |
+| Permission flow | `READ_MEDIA_AUDIO` (33+) / `READ_EXTERNAL_STORAGE` (≤32) | S | lazy ask (only on entering LOCAL); denial hides the entry, never crashes (privacy default); e2e covers grant + deny |
+| Search merge (server + local, `LOCAL` badge) | SearchScreen | S | one query, both sources, local rows badged, tap-to-play |
+| Local likes | Favourites (`local:` guard) | M | `local:` ids never star/unstar the server; persisted locally; LIKED screen mixes both |
+| Whole-pipeline regression | existing plumbing | S | queue/widget/notification/process-restore green for `local:` tracks; coexists with the offline `file://` path |
+
+**Explicitly out of M8 scope**: local lyrics (embedded USLT / `.lrc`) — revisit
+later; local tracks inside the server album grid; podcasts/video.
+
+**Known cost**: `READ_MEDIA_AUDIO` adds one install-time "sensitive permission"
+note (same OEM classification as `POST_NOTIFICATIONS`) — mitigated by lazy
+asking and a hideable entry.
 
 ---
 
@@ -248,6 +271,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.4.0** | CJK header fonts · gapless/ReplayGain · lyrics panel polish (no reflow) | ✅ released 2026-12-26 |
 | **v1.4.1** | fix: notification permission never requested (no media notification on 13+) | ✅ released 2026-12-26 |
 | **v1.5.0** | cache-complete mark (`▣`) · fix: hearts ignored server `starred` | ✅ released 2026-12-26 |
+| **v1.6.0** | local music playback (mixed library, M8) | 📋 planned |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -270,7 +294,6 @@ clear reason. Nothing here blocks a release.
 | Item | Size | Why it's parked | Revisit trigger |
 |---|---|---|---|
 | **Android Auto** | M | needs a car/DHU to verify; niche for a pixel-art client | users ask / a test car appears |
-| **Local music playback** (device files via MediaStore) | L | big feature; fits the retro lineage (Winamp bloodline) but dilutes the "self-hosted library" focus. Right shape if done: **mixed library** — map local tracks into the `Child` model as `local:` ids so likes/queue/lyrics/widget all reuse; `READ_MEDIA_AUDIO`; offline pipeline already speaks `file://` | strong user demand / v1.5 planning revisit (the v1.3 trigger passed without demand) |
 | **Folder browsing** (`getIndexes`) | S | power-user nicety, covered by search + artists | power users ask |
 | **Transport gestures** (swipe mini bar / hardware keys) | S | pixel spec is buttons-first; no proven need yet | daily-use friction shows up |
 | **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
