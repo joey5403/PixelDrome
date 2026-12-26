@@ -275,7 +275,6 @@ clear reason. Nothing here blocks a release.
 | **Transport gestures** (swipe mini bar / hardware keys) | S | pixel spec is buttons-first; no proven need yet | daily-use friction shows up |
 | **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
 | **Home / For You** (server recs via `getAlbumList` recent/random) | M | manual browsing *is* the pixel joy for now | library outgrows memory-based browsing |
-| **Karaoke mode** (lyrics beat-ticks + 8-bit tick) | S | pure fun, no product pull so far | a fun weekend / demo moment needs it |
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
 | **Baseline profile** + startup measurement | S | tooling wall: benchmark-macro collection requires **API 33+ or a rooted adb session (`adb root`)** — Magisk `su` doesn't count; current test device (OnePlus 6, Android 11 user build) blocks at collection (scaffolding removed; rebuild when restarting) | an Android 13+ device or an `adb root`-able test device; or decide on "generate profile on an emulator (device-independent) + measure startup on-device" |
 | **Live spectrum wallpaper / ambient mode** | S | battery vs. polish trade-off unclear | lockscreen pixel charm gets asked for |
