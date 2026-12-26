@@ -215,11 +215,12 @@ class SetupJourneyE2eTest {
             injectedMedia.clear()
         }
         // belt-and-braces: a crashed run must not leak either — sweep by title
+        // prefix (MediaStore suffixes duplicates with "(1)", "(2)" …)
         runCatching {
             context.contentResolver.delete(
                 android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                "${android.provider.MediaStore.Audio.Media.TITLE} = ?",
-                arrayOf("Local Tune One"),
+                "${android.provider.MediaStore.Audio.Media.TITLE} LIKE ?",
+                arrayOf("Local Tune One%"),
             )
         }
     }
