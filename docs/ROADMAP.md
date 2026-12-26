@@ -174,6 +174,10 @@ quality — see the version plan below). Unplanned items live in their own secti
 **Key lesson (v1.0.1)**: fixtures must mirror *real* server JSON — curl the live
 protocol before writing mocks, or tests validate your own wrong assumptions.
 
+**Key lesson (v1.4.1)**: API-gated behaviour is invisible on older test devices —
+check permission/platform differences per API band (11 has no notification gate,
+13+ does) and don't trust a single device across OS generations.
+
 **Demo pass archive** (process retired 2026-12-25 — kept for reference, no longer a gate):
 - **v1.3.0 (2026-12-25)** — `demo.navidrome.org` (Navidrome 0.66.0, OpenSubsonic),
   real device: login → browse → album play → auto-advance → quality badge
@@ -201,8 +205,16 @@ protocol before writing mocks, or tests validate your own wrong assumptions.
 - ~~🔧 **Mini-bar play/pause icon inverted** (v1.2.0)~~ — ✅ fixed: the mini bar showed
   ▶ while playing and ❚❚ while paused (condition swapped in `PixelComponents.kt`);
   the widget (`PlayerWidget.kt`) was always correct. Regression asserted in e2e step 4.
+- ~~🔧 **`POST_NOTIFICATIONS` declared but never requested** (bit Android 13+ devices)~~
+  — ✅ fixed (v1.4.1): the media notification silently never showed on 13+ (the
+  Android 11 test device has no such gate — it hid until the install-time permission
+  review surfaced it); now a single lazy prompt at first playback (persisted flag,
+  never nagging), denial keeps playback/widget/in-app controls working.
 
 **Known external risks**:
+- Chinese OEM installers flag `POST_NOTIFICATIONS` as a "sensitive permission" —
+  inherent to the notifications group, no lighter substitute (the media
+  notification needs it); accepted as-is
 - demo server `search3` latency ~14s (large library) — timeout & loading states handled,
   no product impact
 - Subsonic ecosystem fragmentation: **Navidrome + OpenSubsonic** first, legacy Subsonic
@@ -227,7 +239,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
 | **v1.2.0** | drag reorder · tablet two-pane · search history · dynamic color | ✅ released 2026-12-24 |
 | **v1.3.0** | playback cache · download-while-play · ORIGINAL quality (`format=raw`) · quality badge · cache capacity + storage pane | ✅ released 2026-12-25 |
-| **v1.4.0** | CJK header fonts · gapless/ReplayGain · lyrics panel polish (no reflow) | ✅ released 2026-12-25 |
+| **v1.4.0** | CJK header fonts · gapless/ReplayGain · lyrics panel polish (no reflow) | ✅ released 2026-12-26 |
 | **v1.4.1** | fix: notification permission never requested (no media notification on 13+) | ✅ released 2026-12-26 |
 
 ### v1.1 scope ("The Like Release") — all landed
