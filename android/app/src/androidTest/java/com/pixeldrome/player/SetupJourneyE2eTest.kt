@@ -298,7 +298,11 @@ class SetupJourneyE2eTest {
         File(context.filesDir, "datastore").deleteRecursively()
         // the suite asserts the English arcade copy — pin it regardless of device locale
         kotlinx.coroutines.runBlocking {
-            com.pixeldrome.player.data.SettingsRepository(context).updateAppearance(language = lang)
+            val settings = com.pixeldrome.player.data.SettingsRepository(context)
+            settings.updateAppearance(language = lang)
+            // silence the one-time notification-permission prompt (Android 13+)
+            // so the journey never fights a system dialog mid-run
+            settings.markNotifPromptShown()
         }
 
         ActivityScenario.launch(MainActivity::class.java)

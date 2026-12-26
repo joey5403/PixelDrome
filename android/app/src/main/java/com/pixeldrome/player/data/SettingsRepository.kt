@@ -65,6 +65,7 @@ class SettingsRepository(private val context: Context) {
         val DYNAMIC_COLOR = stringPreferencesKey("dynamic_color")
         val CACHE_MAX_MB = stringPreferencesKey("cache_max_mb")
         val REPLAY_GAIN = stringPreferencesKey("replay_gain")
+        val NOTIF_PROMPT_SHOWN = stringPreferencesKey("notif_prompt_shown")
     }
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
@@ -144,6 +145,14 @@ class SettingsRepository(private val context: Context) {
             dynamicColor?.let { prefs[Keys.DYNAMIC_COLOR] = it.toString() }
             replayGain?.let { prefs[Keys.REPLAY_GAIN] = it }
         }
+    }
+
+    /** True once the Android 13+ notification-permission prompt has been shown. */
+    val notifPromptShown: Flow<Boolean> = context.settingsDataStore.data
+        .map { prefs -> prefs[Keys.NOTIF_PROMPT_SHOWN]?.toBoolean() ?: false }
+
+    suspend fun markNotifPromptShown() {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.NOTIF_PROMPT_SHOWN] = "true" }
     }
 
     val settings: Flow<ServerSettings?> = context.settingsDataStore.data.map { prefs ->
