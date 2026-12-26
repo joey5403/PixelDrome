@@ -34,7 +34,7 @@
    ```
 2. **升版本**：更新 `build.gradle.kts` 的 `versionName`/`versionCode`（见上表），
    **并写 `docs/CHANGELOG-<versionName>.md`** —— 发布说明（参照 `CHANGELOG-1.3.0.md` 样式：写动机，不写 diff）
-3. **Release 构建**（R8 压缩 + 签名）：
+3. **Release 构建**（R8 压缩 + 签名；产物命名 `PixelDrome-<versionName>.apk` / `.aab`，debug 带 `-debug` 后缀）：
    ```bash
    ./gradlew :app:bundleRelease :app:assembleRelease
    ```
@@ -50,7 +50,7 @@
 5. **发布**：
    ```bash
    git tag v<versionName> && git push origin v<versionName>
-   gh release create v<versionName> android/app/build/outputs/apk/release/app-release.apk \
+   gh release create v<versionName> android/app/build/outputs/apk/release/PixelDrome-<versionName>.apk \
      --title "PixelDrome <versionName>" --notes-file docs/CHANGELOG-<versionName>.md
    ```
 6. **商店上架**（如需）：上传 AAB + 截图 + `docs/DESIGN.md` 风格文案

@@ -71,6 +71,26 @@ android {
     }
 }
 
+// --- Friendlier artifact names: PixelDrome-<versionName>[-debug].apk / .aab ---
+android.applicationVariants.configureEach {
+    val variantName = name
+    outputs.configureEach {
+        (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+            "PixelDrome-$versionName${if (variantName == "debug") "-debug" else ""}.apk"
+    }
+}
+// The bundle task still writes app-<variant>.aab — rename it the same way.
+tasks.matching { it.name.startsWith("bundle") }.configureEach {
+    val variantName = name.removePrefix("bundle").replaceFirstChar { it.lowercase() }
+    val suffix = if (variantName == "debug") "-debug" else ""
+    doLast {
+        val dir = layout.buildDirectory.dir("outputs/bundle/$variantName").get().asFile
+        dir.listFiles()?.filter { it.name.endsWith(".aab") }?.forEach { aab ->
+            aab.renameTo(aab.resolveSibling("PixelDrome-${android.defaultConfig.versionName}$suffix.aab"))
+        }
+    }
+}
+
 dependencies {
     // --- AndroidX core ---
     implementation("androidx.core:core-ktx:1.13.1")

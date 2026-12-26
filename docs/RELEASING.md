@@ -37,7 +37,8 @@ Rules:
 2. **Bump** `versionName`/`versionCode` in `app/build.gradle.kts` **and write
    `docs/CHANGELOG-<versionName>.md`** — release notes in the `docs/CHANGELOG-1.3.0.md`
    style (the *why*, not the diff)
-3. **Release build** (R8 minified + signed):
+3. **Release build** (R8 minified + signed; artifacts named `PixelDrome-<versionName>.apk` /
+   `.aab` — debug gets a `-debug` suffix):
    ```bash
    ./gradlew :app:bundleRelease :app:assembleRelease
    ```
@@ -55,7 +56,7 @@ Rules:
    ```bash
    git tag v<versionName> && git push origin v<versionName>
    gh release create v<versionName> \
-     android/app/build/outputs/apk/release/app-release.apk \
+     android/app/build/outputs/apk/release/PixelDrome-<versionName>.apk \
      --title "PixelDrome <versionName>" --notes-file docs/CHANGELOG-<versionName>.md
    ```
 6. **Store listing** (optional): upload the AAB + screenshots + copy in the
