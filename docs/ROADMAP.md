@@ -296,7 +296,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.4.1** | fix: notification permission never requested (no media notification on 13+) | ✅ released 2026-12-26 |
 | **v1.5.0** | cache-complete mark (`▣`) · fix: hearts ignored server `starred` | ✅ released 2026-12-26 |
 | **v1.6.0** | local music playback (mixed library, M8) | ✅ released 2026-12-26 |
-| **v1.7.0** | FOR YOU home · random list becomes random songs | 🔨 in progress |
+| **v1.7.0** | FOR YOU home · random list becomes random songs | ✅ released 2026-12-26 |
 
 ### v1.1 scope ("The Like Release") — all landed
 
