@@ -32,6 +32,7 @@ import com.pixeldrome.player.ui.screens.ArtistDetailScreen
 import com.pixeldrome.player.ui.screens.ArtistsScreen
 import com.pixeldrome.player.ui.screens.GenresScreen
 import com.pixeldrome.player.ui.screens.LibraryScreen
+import com.pixeldrome.player.ui.screens.LocalScreen
 import com.pixeldrome.player.ui.screens.LikedScreen
 import com.pixeldrome.player.ui.screens.NowPlayingScreen
 import com.pixeldrome.player.ui.screens.OfflineScreen
@@ -61,6 +62,7 @@ object Routes {
     const val PLAYLIST = "playlist/{playlistId}"
     const val SETTINGS = "settings"
     const val OFFLINE = "offline"
+    const val LOCAL = "local"
     const val LIKED = "liked"
     const val ALBUM = "album/{albumId}"
     const val PLAYER = "player"
@@ -115,6 +117,7 @@ fun PixelDromeNavHost() {
                 onPlaylistsClick = { navController.navigate(Routes.PLAYLISTS) },
                 onSettingsClick = { navController.navigate(Routes.SETTINGS) },
                 onOfflineClick = { navController.navigate(Routes.OFFLINE) },
+                onLocalClick = { navController.navigate(Routes.LOCAL) },
                 onLikedClick = { navController.navigate(Routes.LIKED) },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
             )
@@ -219,6 +222,12 @@ fun PixelDromeNavHost() {
         }
         composable(Routes.OFFLINE) {
             OfflineScreen(
+                onBack = { navController.popBackStack() },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(Routes.LOCAL) {
+            LocalScreen(
                 onBack = { navController.popBackStack() },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
             )

@@ -76,6 +76,7 @@ class SetupJourneyE2eTest {
 
     private val fakePlaylists = mutableListOf<FakeList>()
     private val fakeLiked = java.util.Collections.synchronizedList(mutableListOf<String>())
+    private val injectedMedia = java.util.Collections.synchronizedList(mutableListOf<android.net.Uri>())
     private val fakeNextId = java.util.concurrent.atomic.AtomicInteger(2)
 
     private val trackJson = mapOf(
@@ -207,6 +208,61 @@ class SetupJourneyE2eTest {
         server.shutdown()
         restoreMediaVolume()
         restoreUiSounds()
+        // MediaStore contributions must not pollute the device between runs
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        synchronized(injectedMedia) {
+            injectedMedia.forEach { context.contentResolver.delete(it, null, null) }
+            injectedMedia.clear()
+        }
+        // belt-and-braces: a crashed run must not leak either — sweep by title
+        runCatching {
+            context.contentResolver.delete(
+                android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                "${android.provider.MediaStore.Audio.Media.TITLE} = ?",
+                arrayOf("Local Tune One"),
+            )
+        }
+    }
+
+    /** Contributes a tiny WAV to MediaStore — a `local:` track for the M8 journey. */
+    private fun injectLocalWav() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Audio.Media.DISPLAY_NAME, "Local Tune One.wav")
+            put(android.provider.MediaStore.Audio.Media.TITLE, "Local Tune One")
+            put(android.provider.MediaStore.Audio.Media.ARTIST, "Local Master")
+            put(android.provider.MediaStore.Audio.Media.ALBUM, "Local Album One")
+            put(android.provider.MediaStore.Audio.Media.MIME_TYPE, "audio/wav")
+            put(android.provider.MediaStore.Audio.Media.IS_MUSIC, 1)
+            put(android.provider.MediaStore.Audio.Media.IS_PENDING, 1)
+        }
+        val uri = context.contentResolver.insert(
+            android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            values,
+        )!!
+        context.contentResolver.openOutputStream(uri)!!.use { it.write(tinyWav()) }
+        values.clear()
+        values.put(android.provider.MediaStore.Audio.Media.IS_PENDING, 0)
+        context.contentResolver.update(uri, values, null, null)
+        injectedMedia.add(uri)
+    }
+
+    /** Runs a shell command to completion (the system dialog can't be driven). */
+    private fun runShell(command: String) {
+        val fd = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            .uiAutomation.executeShellCommand(command)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
+    }
+
+    /** Sets the media permission out-of-band. NEVER call revoke while the app
+     *  process is alive — Android kills it ("permissions revoked"). */
+    private fun setMediaPermission(granted: Boolean) {
+        val perm = if (android.os.Build.VERSION.SDK_INT >= 33) {
+            "android.permission.READ_MEDIA_AUDIO"
+        } else {
+            "android.permission.READ_EXTERNAL_STORAGE"
+        }
+        runShell("pm ${if (granted) "grant" else "revoke"} com.pixeldrome.player $perm")
     }
 
     private var originalMediaVolume = -1
@@ -303,6 +359,9 @@ class SetupJourneyE2eTest {
             // silence the one-time notification-permission prompt (Android 13+)
             // so the journey never fights a system dialog mid-run
             settings.markNotifPromptShown()
+            // likewise the local-music permission ask — step 24 drives the gate
+            // explicitly (deny state first, then pm-grant)
+            settings.markLocalPermissionAsked()
         }
 
         ActivityScenario.launch(MainActivity::class.java)
@@ -919,6 +978,77 @@ class SetupJourneyE2eTest {
                 .fetchSemanticsNodes().isEmpty()
         }
         assertShown(str(R.string.type_search))
+
+        // --- 24. v1.6 M8: local music — permission gate, playback, likes, search ---
+        injectLocalWav() // a device track for the mixed library (title avoids
+        // "Pixel" so the deterministic server steps never pick it up)
+        // Deny state on demand: swap in a permission-denied stub. A real pm
+        // revoke would kill the app process mid-run ("permissions revoked") —
+        // and the instrumentation runs inside it.
+        val app = ApplicationProvider.getApplicationContext<com.pixeldrome.player.PixelDromeApp>()
+        val realLocalMusic = app.container.localMusic
+        var mediaGranted = false
+        app.container.localMusic =
+            object : com.pixeldrome.player.data.local.LocalMusicRepository(app) {
+                override fun hasPermission() = mediaGranted
+            }
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // search -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_local").performScrollTo().clickNode()
+        waitTag("hdr_local")
+        assertShown(str(R.string.local_permission))
+        assertShown(str(R.string.local_grant))
+
+        // --- 24b. grant -> the injected device track appears ---
+        setMediaPermission(true) // real grant so the launcher resolves with no dialog
+        mediaGranted = true
+        composeRule.onNodeWithTag("btn_local_grant").clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Local Tune One").fetchSemanticsNodes().isNotEmpty()
+        }
+        app.container.localMusic = realLocalMusic // the stub has done its job
+
+        // --- 24c. local playback — content:// streams, no server involved ---
+        composeRule.onNodeWithText("Local Tune One").clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.trackId?.startsWith("local:") == true
+        }
+
+        // --- 24d. local likes persist off-server and mix into the LIKED screen ---
+        composeRule.onNodeWithTag("now_playing_bar").clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.footer), substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        val localTrackId = PlayerRepository.state.value.trackId!!
+        composeRule.onNodeWithTag("like_$localTrackId").assertIsNotSelected().clickNode()
+        composeRule.onNodeWithTag("like_$localTrackId").assertIsSelected()
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // player -> local
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // local -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_liked").performScrollTo().clickNode()
+        waitTag("hdr_liked")
+        assertVisible("Local Tune One") // mixed library: a device track among server likes
+
+        // --- 24e. mixed search — the device row carries the LOCAL badge ---
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // liked -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(str(R.string.search)).clickNode()
+        composeRule.onNodeWithTag("field_search").performTextInput("Local Tune")
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Local Tune One").fetchSemanticsNodes().isNotEmpty()
+        }
+        // the badge lives inside a clickable row (semantics merge) — look unmerged
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithTag("local_badge", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     // --- helpers ---

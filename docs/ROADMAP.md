@@ -94,7 +94,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Tablet two-pane album detail | ✅ | v1.2 |
 | | Dynamic color from system theme (optional mode) | ✅ | v1.2 |
 | | Android Auto | 💤 | unplanned — see §7 |
-| **Local** | Device music playback (MediaStore mixed library, `local:` ids) | 📋 | M8 · v1.6 |
+| **Local** | Device music playback (MediaStore mixed library, `local:` ids) | ✅ | M8 · v1.6 |
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
@@ -144,7 +144,7 @@ wide-screen centering ✅ · two-pane detail (v1.2) ✅ · Android Auto (unplann
 history, dynamic color). Post-1.0 releases live in the version plan below;
 parked items live in §7.
 
-### 📋 M8 — Local music (mixed library)
+### ✅ M8 — Local music (mixed library)
 **Goal**: the phone's own music joins the arcade. Local tracks map into the
 `Child` model (`local:` ids) so likes/queue/lyrics/widget/notification/restore
 all reuse the existing pipeline; browsing lives on its own `LOCAL` tab (server
@@ -153,12 +153,12 @@ sources.
 
 | Feature | Depends on | Size | Acceptance |
 |---|---|---|---|
-| MediaStore scan → `Child` mapping (`local:<id>`) | MediaStore.Audio | M | album/artist/track views; metadata falls back to UNKNOWN (queueItems fallback reused); `content://` straight into Media3 |
-| `LOCAL` library tab (browse + play) | reuse above | S | parallel to OFFLINE; PLAY ALL/single; e2e injects MediaStore test audio (same trick as the CJK screenshots) |
-| Permission flow | `READ_MEDIA_AUDIO` (33+) / `READ_EXTERNAL_STORAGE` (≤32) | S | lazy ask (only on entering LOCAL); denial hides the entry, never crashes (privacy default); e2e covers grant + deny |
-| Search merge (server + local, `LOCAL` badge) | SearchScreen | S | one query, both sources, local rows badged, tap-to-play |
-| Local likes | Favourites (`local:` guard) | M | `local:` ids never star/unstar the server; persisted locally; LIKED screen mixes both |
-| Whole-pipeline regression | existing plumbing | S | queue/widget/notification/process-restore green for `local:` tracks; coexists with the offline `file://` path |
+| MediaStore scan → `Child` mapping (`local:<id>`) | MediaStore.Audio | ✅ | album/artist/track views; metadata falls back to UNKNOWN (queueItems fallback reused); `content://` straight into Media3 |
+| `LOCAL` library tab (browse + play) | reuse above | ✅ | parallel to OFFLINE; PLAY ALL/single; e2e injects MediaStore test audio (same trick as the CJK screenshots) |
+| Permission flow | `READ_MEDIA_AUDIO` (33+) / `READ_EXTERNAL_STORAGE` (≤32) | ✅ | lazy ask (on entering LOCAL, once ever); denial shows an in-page state + GRANT retry, never crashes (privacy default); e2e covers both states via a permission stub |
+| Search merge (server + local, `LOCAL` badge) | SearchScreen | ✅ | one query, both sources, local rows badged, tap-to-play |
+| Local likes | Favourites (`local:` guard) | ✅ | `local:` ids never star/unstar the server; persisted locally; LIKED screen mixes both |
+| Whole-pipeline regression | existing plumbing | ✅ | queue/widget/notification/process-restore green for `local:` tracks; coexists with the offline `file://` path |
 
 **Explicitly out of M8 scope**: local lyrics (embedded USLT / `.lrc`) — revisit
 later; local tracks inside the server album grid; podcasts/video.
@@ -174,7 +174,7 @@ asking and a hideable entry.
 **Test pyramid** (built and in use):
 1. **Unit (JVM, seconds)**: token auth, JSON parsing, URL building, layout math
 2. **Device e2e (`connectedDebugAndroidTest`, minutes)**: fake Navidrome with
-   real token validation + real WAV streaming — full user journey (39 steps — run in both EN and 简中)
+   real token validation + real WAV streaming — full user journey (44 steps — run in both EN and 简中)
 
 > The manual demo pass was retired on 2026-12-25 (synthetic touches are flaky on
 > real devices and the assertions carried little value). `scripts/e2e/` stays as
@@ -239,6 +239,12 @@ check permission/platform differences per API band (11 has no notification gate,
   Android 11 test device has no such gate — it hid until the install-time permission
   review surfaced it); now a single lazy prompt at first playback (persisted flag,
   never nagging), denial keeps playback/widget/in-app controls working.
+- ~~🔧 **LocaleWrapper broke the Activity chain** (bit 13+ users with a forced language)~~
+  — ✅ fixed: swapping `LocalContext` for a bare `createConfigurationContext` lost the
+  Activity in its base chain, so `rememberLauncherForActivityResult` found no owner and
+  crashed (the v1.4.1 notification prompt was guaranteed to crash on 13+ with LANG≠AUTO —
+  never triggered in the wild); now wrapped in a ContextWrapper over the original context.
+  Surfaced by the M8 e2e work.
 
 **Known external risks**:
 - Chinese OEM installers flag `POST_NOTIFICATIONS` as a "sensitive permission" —
@@ -271,7 +277,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.4.0** | CJK header fonts · gapless/ReplayGain · lyrics panel polish (no reflow) | ✅ released 2026-12-26 |
 | **v1.4.1** | fix: notification permission never requested (no media notification on 13+) | ✅ released 2026-12-26 |
 | **v1.5.0** | cache-complete mark (`▣`) · fix: hearts ignored server `starred` | ✅ released 2026-12-26 |
-| **v1.6.0** | local music playback (mixed library, M8) | 📋 planned |
+| **v1.6.0** | local music playback (mixed library, M8) | 🔨 in progress |
 
 ### v1.1 scope ("The Like Release") — all landed
 

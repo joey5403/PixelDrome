@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import com.pixeldrome.player.R
 import com.pixeldrome.player.ui.arcadeMessage
 import androidx.compose.runtime.collectAsState
@@ -43,6 +44,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pixeldrome.player.PixelDromeApp
+import com.pixeldrome.player.data.local.LocalMusicRepository
+import com.pixeldrome.player.playback.QueueItem
 import com.pixeldrome.player.data.subsonic.Album
 import com.pixeldrome.player.data.subsonic.Artist
 import com.pixeldrome.player.data.subsonic.Child
@@ -56,6 +59,7 @@ import com.pixeldrome.player.ui.components.PixelSectionHeader
 import com.pixeldrome.player.ui.components.PixelTextField
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelBg
+import com.pixeldrome.player.ui.theme.PixelCyan
 import com.pixeldrome.player.ui.theme.PixelLime
 import com.pixeldrome.player.ui.theme.PixelMagenta
 import com.pixeldrome.player.ui.theme.PixelOutline
@@ -83,6 +87,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
     private val searchHistory = (app as PixelDromeApp).container.searchHistory
+    private val localMusic = (app as PixelDromeApp).container.localMusic
     private var repository: SubsonicRepository? = null
     private var searchJob: Job? = null
 
@@ -113,7 +118,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
                     uiState = SearchUiState.Content(
                         artists = result.artist,
                         albums = result.album,
-                        songs = result.song,
+                        songs = result.song + localMatches(value.trim()),
                     )
                 }
                 .onFailure {
@@ -134,15 +139,41 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         searchHistory.remove(query)
     }
 
+    /** Device tracks matching the query — the `local:` half of search (M8). */
+    private suspend fun localMatches(query: String): List<Child> {
+        if (!localMusic.hasPermission()) return emptyList()
+        val q = query.lowercase()
+        return localMusic.tracks().filter {
+            it.title.orEmpty().lowercase().contains(q) ||
+                it.artist.orEmpty().lowercase().contains(q) ||
+                it.album.orEmpty().lowercase().contains(q)
+        }
+    }
+
     fun playSong(context: Context, songs: List<Child>, index: Int) {
         viewModelScope.launch {
             // fresh settings on every play so bitrate changes apply immediately
             val settings = settingsRepository.settings.first() ?: return@launch
             val repo = SubsonicRepository(settings).also { repository = it }
             com.pixeldrome.player.playback.UiSounds.play("blip")
-            PlayerRepository.play(context.applicationContext, repo.queueItems(songs), index)
+            val items = songs.map { song ->
+                if (LocalMusicRepository.isLocal(song.id)) localQueueItem(song)
+                else repo.queueItems(listOf(song)).first()
+            }
+            PlayerRepository.play(context.applicationContext, items, index)
         }
     }
+
+    /** `local:` rows stream from MediaStore instead of the server. */
+    private fun localQueueItem(song: Child) = QueueItem(
+        id = song.id,
+        title = song.title ?: "UNTITLED",
+        artist = song.artist ?: "UNKNOWN",
+        album = song.album ?: "",
+        artUrl = song.coverArt.orEmpty(),
+        streamUrl = localMusic.contentUri(song.id).orEmpty(),
+        quality = com.pixeldrome.player.playback.qualityLabel(song.suffix, song.bitRate),
+    )
 
     fun coverArtUrl(coverArtId: String?): String =
         repository?.coverArtUrl(coverArtId, size = 200).orEmpty()
@@ -356,6 +387,7 @@ private fun SearchResults(
                     subtitle = song.artist ?: "UNKNOWN",
                     coverUrl = coverArtUrl(song.coverArt),
                     playing = song.id == playingTrackId,
+                    badge = if (LocalMusicRepository.isLocal(song.id)) stringResource(R.string.nav_local) else null,
                     onClick = { onPlaySong(index) },
                 )
             }
@@ -370,6 +402,7 @@ private fun ResultRow(
     subtitle: String,
     coverUrl: String,
     playing: Boolean = false,
+    badge: String? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -417,6 +450,22 @@ private fun ResultRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        badge?.let {
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier
+                    .testTag("local_badge")
+                    .border(2.dp, PixelOutline)
+                    .background(PixelSurfaceAlt)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = PixelCyan,
+                )
+            }
         }
     }
 }

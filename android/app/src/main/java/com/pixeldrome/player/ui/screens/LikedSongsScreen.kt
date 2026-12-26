@@ -38,6 +38,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.R
+import com.pixeldrome.player.data.local.LocalMusicRepository
 import com.pixeldrome.player.data.subsonic.Child
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.playback.PlayerRepository
@@ -66,6 +67,7 @@ class LikedViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
     private val favourites = (app as PixelDromeApp).container.favourites
+    private val localMusic = (app as PixelDromeApp).container.localMusic
 
     var uiState: LikedUiState by mutableStateOf(LikedUiState.Loading)
         private set
@@ -77,15 +79,22 @@ class LikedViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh() {
         uiState = LikedUiState.Loading
         viewModelScope.launch {
+            val local = localLikedSongs()
             val settings = settingsRepository.settings.first() ?: run {
                 uiState = LikedUiState.Error("NOT CONNECTED")
                 return@launch
             }
             SubsonicRepository(settings).likedSongs()
-                .onSuccess { songs -> uiState = LikedUiState.Content(sortByLikeTime(songs)) }
+                .onSuccess { songs -> uiState = LikedUiState.Content(sortByLikeTime(songs + local)) }
                 .onFailure { uiState = LikedUiState.Error(it.message ?: "LOAD FAILED") }
         }
     }
+
+    /** `local:` likes resolve to their MediaStore rows — no server lists them (M8). */
+    private suspend fun localLikedSongs(): List<Child> =
+        favourites.overrides.value.entries
+            .filter { (id, st) -> st.liked && LocalMusicRepository.isLocal(id) }
+            .mapNotNull { (id, _) -> localMusic.resolve(id) }
 
     /** Most recent likes first: fresh local toggles win, then server star time desc. */
     private fun sortByLikeTime(songs: List<Child>): List<Child> {
@@ -107,16 +116,17 @@ class LikedViewModel(app: Application) : AndroidViewModel(app) {
             PlayerRepository.play(
                 getApplication(),
                 songs.map {
+                    val local = LocalMusicRepository.isLocal(it.id)
                     QueueItem(
                         id = it.id,
                         title = it.title ?: "UNTITLED",
                         artist = it.artist ?: "UNKNOWN",
                         album = it.album ?: "",
-                        artUrl = repo.coverArtUrl(it.coverArt),
-                        streamUrl = repo.streamUrl(it.id),
+                        artUrl = if (local) it.coverArt.orEmpty() else repo.coverArtUrl(it.coverArt),
+                        streamUrl = if (local) localMusic.contentUri(it.id).orEmpty() else repo.streamUrl(it.id),
                         quality = com.pixeldrome.player.playback.qualityLabel(it.suffix, it.bitRate),
                         replayGain = it.replayGain,
-                        starred = true, // every row comes from getStarred2 — liked by definition
+                        starred = true, // every row is liked by definition
                     )
                 },
                 index,

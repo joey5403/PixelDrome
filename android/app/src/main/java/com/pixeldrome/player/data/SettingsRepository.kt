@@ -66,6 +66,8 @@ class SettingsRepository(private val context: Context) {
         val CACHE_MAX_MB = stringPreferencesKey("cache_max_mb")
         val REPLAY_GAIN = stringPreferencesKey("replay_gain")
         val NOTIF_PROMPT_SHOWN = stringPreferencesKey("notif_prompt_shown")
+        val LOCAL_LIKES = stringPreferencesKey("local_likes")
+        val LOCAL_PERM_ASKED = stringPreferencesKey("local_perm_asked")
     }
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
@@ -154,6 +156,35 @@ class SettingsRepository(private val context: Context) {
     suspend fun markNotifPromptShown() {
         context.settingsDataStore.edit { prefs -> prefs[Keys.NOTIF_PROMPT_SHOWN] = "true" }
     }
+
+    /** True once the local-music media-permission prompt has been shown. */
+    val localPermissionAsked: Flow<Boolean> = context.settingsDataStore.data
+        .map { prefs -> prefs[Keys.LOCAL_PERM_ASKED]?.toBoolean() ?: false }
+
+    suspend fun markLocalPermissionAsked() {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.LOCAL_PERM_ASKED] = "true" }
+    }
+
+    /**
+     * Persisted likes for `local:` tracks — there is no server to remember
+     * them (roadmap M8). Encoded `id@millis,id@millis` (ids contain no `@`).
+     */
+    val localLikes: Flow<Map<String, Long>> = context.settingsDataStore.data
+        .map { prefs -> decodeLocalLikes(prefs[Keys.LOCAL_LIKES]) }
+
+    suspend fun setLocalLike(id: String, liked: Boolean, at: Long) {
+        context.settingsDataStore.edit { prefs ->
+            val next = decodeLocalLikes(prefs[Keys.LOCAL_LIKES]).toMutableMap()
+            if (liked) next[id] = at else next.remove(id)
+            prefs[Keys.LOCAL_LIKES] = next.entries.joinToString(",") { "${it.key}@${it.value}" }
+        }
+    }
+
+    private fun decodeLocalLikes(raw: String?): Map<String, Long> =
+        raw?.split(',')?.mapNotNull { entry ->
+            val at = entry.substringAfterLast('@', "").toLongOrNull() ?: return@mapNotNull null
+            entry.substringBeforeLast('@').takeIf { it.isNotBlank() }?.let { it to at }
+        }?.toMap() ?: emptyMap()
 
     val settings: Flow<ServerSettings?> = context.settingsDataStore.data.map { prefs ->
         val baseUrl = prefs[Keys.BASE_URL]

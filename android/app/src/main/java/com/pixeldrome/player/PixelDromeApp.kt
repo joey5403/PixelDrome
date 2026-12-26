@@ -9,6 +9,7 @@ import com.pixeldrome.player.data.SettingsRepository
 import com.pixeldrome.player.playback.PlaybackCache
 import com.pixeldrome.player.playback.PlayerRepository
 import kotlinx.coroutines.launch
+import com.pixeldrome.player.data.local.LocalMusicRepository
 import com.pixeldrome.player.data.offline.OfflineStore
 import com.pixeldrome.player.playback.TrackAnalyzer
 import com.pixeldrome.player.playback.UiSounds
@@ -19,6 +20,8 @@ class AppContainer(context: Context) {
     val scrobbler: Scrobbler = Scrobbler(settingsRepository)
     val favourites: Favourites = Favourites(settingsRepository)
     val searchHistory: SearchHistory = SearchHistory(context)
+    // var: the e2e journey swaps a permission-denied stub (see LocalMusicRepository)
+    var localMusic: LocalMusicRepository = LocalMusicRepository(context)
 }
 
 class PixelDromeApp : Application() {

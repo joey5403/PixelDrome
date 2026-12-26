@@ -21,6 +21,7 @@
     <string name="nav_years">年份</string>
     <string name="nav_lists">列表</string>
     <string name="nav_offline">离线</string>
+    <string name="nav_local">本地</string>
     <string name="nav_settings">设置</string>
     <string name="search">搜索</string>
     <string name="no_albums">未找到专辑 —— 请插入音乐</string>
@@ -86,6 +87,9 @@
     <string name="rename_playlist">重命名播放列表</string>
     <string name="offline_hdr">离线</string>
     <string name="nothing_offline">暂无离线内容 —— 先下载专辑</string>
+    <string name="nothing_local">未发现本地音乐</string>
+    <string name="local_permission">播放本地音乐需要媒体权限</string>
+    <string name="local_grant">授权</string>
     <string name="settings_hdr">设置</string>
     <string name="server_hdr">服务器</string>
     <string name="url_label">地址</string>

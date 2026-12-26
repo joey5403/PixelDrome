@@ -21,6 +21,7 @@
     <string name="nav_years">YEARS</string>
     <string name="nav_lists">LISTS</string>
     <string name="nav_offline">OFFLINE</string>
+    <string name="nav_local">LOCAL</string>
     <string name="nav_settings">SETTINGS</string>
     <string name="search">SEARCH</string>
     <string name="no_albums">NO ALBUMS FOUND — INSERT MUSIC</string>
@@ -86,6 +87,9 @@
     <string name="rename_playlist">RENAME PLAYLIST</string>
     <string name="offline_hdr">OFFLINE</string>
     <string name="nothing_offline">NOTHING OFFLINE — SAVE AN ALBUM</string>
+    <string name="nothing_local">NO LOCAL MUSIC FOUND</string>
+    <string name="local_permission">LOCAL MUSIC NEEDS MEDIA ACCESS</string>
+    <string name="local_grant">GRANT</string>
     <string name="settings_hdr">SETTINGS</string>
     <string name="server_hdr">SERVER</string>
     <string name="url_label">URL</string>

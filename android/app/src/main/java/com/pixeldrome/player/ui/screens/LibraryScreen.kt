@@ -125,6 +125,7 @@ fun LibraryScreen(
     onYearsClick: () -> Unit,
     onPlaylistsClick: () -> Unit,
     onOfflineClick: () -> Unit,
+    onLocalClick: () -> Unit,
     onLikedClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onNowPlayingClick: () -> Unit,
@@ -222,6 +223,12 @@ fun LibraryScreen(
                     selected = false,
                     testTag = "nav_offline",
                     onClick = onOfflineClick,
+                )
+                PixelTab(
+                    text = stringResource(R.string.nav_local),
+                    selected = false,
+                    testTag = "nav_local",
+                    onClick = onLocalClick,
                 )
                 PixelTab(
                     text = stringResource(R.string.nav_settings),

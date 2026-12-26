@@ -87,7 +87,7 @@
 | | 平板双栏专辑详情 | ✅ | v1.2 |
 | | 动态取色（跟随系统主题，可选模式） | ✅ | v1.2 |
 | | Android Auto | 💤 | 未规划 —— 见 §7 |
-| **本地** | 本地音乐播放（MediaStore 混合曲库，`local:` id） | 📋 | M8 · v1.6 |
+| **本地** | 本地音乐播放（MediaStore 混合曲库，`local:` id） | ✅ | M8 · v1.6 |
 | **质量** | JVM 单元测试（token 协议等） | ✅ | M0 |
 | | 真机 e2e（假 Navidrome + 真 WAV） | ✅ | M0 |
 | | adb 交互工具链（scripts/e2e，开发辅助） | ✅ | M0 |
@@ -168,19 +168,19 @@ Media3 后台播放；单元 / 真机 e2e 测试体系（附 demo 交互工具�
 | 平板自适应布局 | ✅ | 已完成：网格列数自适应（单测覆盖）+ v1.2 双栏专辑详情（≥600dp），布局矩阵验证 |
 | Android Auto | M | 💤 **未规划** —— 见 §7 |
 
-### 📋 M8 — 本地音乐（混合曲库）
+### ✅ M8 — 本地音乐（混合曲库）
 **目标**：手机里的音乐也进街机。本地曲目映射进 `Child` 模型（`local:` id），喜欢/队列/
 歌词/小组件/通知/进度恢复全部复用；浏览层独立 `LOCAL` 页（不混入服务器专辑网格，
 避免同曲重复混淆），搜索层两源合并。
 
 | 功能 | 依赖技术 | 规模/状态 | 验收标准 |
 |---|---|---|---|
-| MediaStore 扫描 → `Child` 映射（`local:<id>`） | MediaStore.Audio | M | 专辑/艺术家/曲目三视图；元数据缺省兜底 UNKNOWN（复用 queueItems fallback）；`content://` 直通 Media3 |
-| `LOCAL` 曲库页（浏览 + 播放） | 上行复用 | S | 独立 tab（平行 OFFLINE）；PLAY ALL/单曲；e2e 注入 MediaStore 测试音频（CJK 截图同款手法） |
-| 权限申请流 | `READ_MEDIA_AUDIO`（33+）/ `READ_EXTERNAL_STORAGE`（≤32） | S | 懒申请（进 LOCAL 页才问）；拒绝则入口隐藏、不崩溃（隐私默认）；e2e 覆盖授予/拒绝两态 |
-| 搜索合并（server + local，`LOCAL` 徽标） | SearchScreen | S | 同词两源合并、本地行带徽标、点按直放 |
-| 本地喜欢 | Favourites（`local:` 守卫） | M | `local:` id 不打服务器 star/unstar，本地持久化；LIKED 页混合显示 |
-| 全链路复用回归 | 现有管线 | S | 队列/小组件/媒体通知/进程恢复对 `local:` 曲目全绿；与离线管线 `file://` 共存互不踩 |
+| MediaStore 扫描 → `Child` 映射（`local:<id>`） | MediaStore.Audio | ✅ | 专辑/艺术家/曲目三视图；元数据缺省兜底 UNKNOWN（复用 queueItems fallback）；`content://` 直通 Media3 |
+| `LOCAL` 曲库页（浏览 + 播放） | 上行复用 | ✅ | 独立 tab（平行 OFFLINE）；PLAY ALL/单曲；e2e 注入 MediaStore 测试音频（CJK 截图同款手法） |
+| 权限申请流 | `READ_MEDIA_AUDIO`（33+）/ `READ_EXTERNAL_STORAGE`（≤32） | ✅ | 懒申请（进 LOCAL 页才问，只问一次）；拒绝则页内空态 + GRANT 重试，不崩溃（隐私默认）；e2e 用权限存根覆盖两态 |
+| 搜索合并（server + local，`LOCAL` 徽标） | SearchScreen | ✅ | 同词两源合并、本地行带徽标、点按直放 |
+| 本地喜欢 | Favourites（`local:` 守卫） | ✅ | `local:` id 不打服务器 star/unstar，本地持久化；LIKED 页混合显示 |
+| 全链路复用回归 | 现有管线 | ✅ | 队列/小组件/媒体通知/进程恢复对 `local:` 曲目全绿；与离线管线 `file://` 共存互不踩 |
 
 **明确不做（M8 边界）**：本地歌词（embedded USLT / `.lrc`）—— 后续再评；本地曲目混入
 服务器专辑网格；播客/视频。
@@ -195,7 +195,7 @@ Media3 后台播放；单元 / 真机 e2e 测试体系（附 demo 交互工具�
 **测试策略**（两层，按此执行）：
 1. **单元测试**（JVM，秒级）：token 协议、JSON 解析、URL 构造 —— 每个新 API 模型必须带
 2. **真机 e2e**（`connectedDebugAndroidTest`，分钟级）：假 Navidrome（MockWebServer，
-   真 token 校验 + 真 WAV 流）跑完整用户旅程（当前 **39 步，中英双语各跑一遍**）—— 每个里程碑扩一段旅程
+   真 token 校验 + 真 WAV 流）跑完整用户旅程（当前 **44 步，中英双语各跑一遍**）—— 每个里程碑扩一段旅程
 
 > 手测流程已于 2026-12-25 取消（合成触摸在真机上不稳定、断言价值低）。
 > `scripts/e2e/` 保留为**开发辅助**（真机点按、登录真服务器排查），但不承载任何验证职责 ——
@@ -252,6 +252,10 @@ Media3 后台播放；单元 / 真机 e2e 测试体系（附 demo 交互工具�
 - ~~🔧 **`POST_NOTIFICATIONS` 声明了却从未申请**（殃及 Android 13+ 设备）~~ —— ✅ 已修（v1.4.1）：
   13+ 设备上媒体通知静默不显示（Android 11 测试机无此门槛，故长期隐身，安装时权限审查才现形）；
   现首支曲目进播放器时懒申请一次（持久标记，永不二次打扰），拒绝则播放/小组件/应用内控制照常。
+- ~~🔧 **LocaleWrapper 断裂 Activity 链**（殃及 13+ 强制语言用户）~~ —— ✅ 已修：
+  `createConfigurationContext` 替换 LocalContext 后基链丢失 Activity，`rememberLauncherForActivityResult`
+  找不到 owner 直接崩（v1.4.1 的通知权限申请在"13+ 且 LANG≠AUTO"设备上必崩，从未被触发）；
+  现以 ContextWrapper 包裹原 context、资源走本地化 context。M8 开发期由 e2e 暴露。
 
 **已知外部风险**：
 - 国产 ROM 安装器把 `POST_NOTIFICATIONS` 归为"敏感权限"提示 —— 通知组的固有归类，
@@ -278,7 +282,7 @@ Media3 后台播放；单元 / 真机 e2e 测试体系（附 demo 交互工具�
 | **v1.4.0** | CJK 标题字体 · 无缝播放/ReplayGain · 歌词抛光（全宽面板不跳版） | ✅ 已发布（2026-12-26） |
 | **v1.4.1** | 修复：通知权限申请缺失（13+ 设备媒体通知不显示） | ✅ 已发布（2026-12-26） |
 | **v1.5.0** | 缓存完成标识（`▣`）· 修复：红心忽略服务器红心状态 | ✅ 已发布（2026-12-26） |
-| **v1.6.0** | 本地音乐播放（混合曲库，M8） | 📋 规划中 |
+| **v1.6.0** | 本地音乐播放（混合曲库，M8） | 🔨 建设中 |
 
 ### v1.1 范围（已定稿）
 

@@ -1,5 +1,6 @@
 package com.pixeldrome.player.data
 
+import com.pixeldrome.player.data.local.LocalMusicRepository
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,13 +25,28 @@ class Favourites(private val settingsRepository: SettingsRepository) {
     private val _overrides = MutableStateFlow<Map<String, State>>(emptyMap())
     val overrides: StateFlow<Map<String, State>> = _overrides.asStateFlow()
 
+    init {
+        // `local:` likes have no server to refetch from — hydrate from disk.
+        scope.launch {
+            settingsRepository.localLikes.first().forEach { (id, at) ->
+                _overrides.update { it + (id to State(liked = true, at = at)) }
+            }
+        }
+    }
+
     fun isLiked(trackId: String, serverStarred: Boolean?): Boolean =
         _overrides.value[trackId]?.liked ?: (serverStarred == true)
 
-    /** Optimistic like toggle. */
+    /** Optimistic like toggle. `local:` ids never reach the server (M8). */
     fun toggle(trackId: String, currentlyLiked: Boolean) {
         val next = !currentlyLiked
         _overrides.update { it + (trackId to State(next)) }
+        if (LocalMusicRepository.isLocal(trackId)) {
+            scope.launch {
+                settingsRepository.setLocalLike(trackId, next, System.currentTimeMillis())
+            }
+            return
+        }
         scope.launch {
             val repo = repository() ?: return@launch
             if (next) repo.starTrack(trackId) else repo.unstarTrack(trackId)
