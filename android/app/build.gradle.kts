@@ -17,8 +17,8 @@ android {
         targetSdk = 35
         // Versioning policy: docs/RELEASING.md
         // versionCode = 10000*MAJOR + 100*MINOR + PATCH
-        versionCode = 10400
-        versionName = "1.4.0"
+        versionCode = 10401
+        versionName = "1.4.1"
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
