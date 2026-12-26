@@ -3,7 +3,7 @@
 **English** | [简体中文](ROADMAP.zh-CN.md)
 
 > **Music, One Pixel at a Time.**
-> An arcade cabinet in your pocket that happens to play your own Navidrome library.
+> An arcade cabinet in your pocket that happens to play your own music — the Navidrome library, and the songs on the phone.
 
 This document is the single source of truth for planning. Working rhythm:
 **every feature = code + tests + pixel design review** —
@@ -58,11 +58,13 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Genres / years browsing | ✅ | M2 |
 | | Folder browsing (`getIndexes`) | 💤 | unplanned — see §7 |
 | | ♥ track likes — pixel heart, tap to fill red | ✅ | v1.1 |
+| | Local likes (`local:` persisted off-server) | ✅ | M8 |
 | | Album favorites (star `*`) | ✅ | M1 |
 | **Search** | Live search (debounced, 3 groups) | ✅ | M0 |
 | | Play from results | ✅ | M0 |
 | | Artist results open artist pages | ✅ | M2 |
 | | Search history (remember, re-run, clear) | ✅ | v1.2 |
+| | Mixed search (server + local, `LOCAL` badge) | ✅ | M8 |
 | **Playlists** | List / detail / playback | ✅ | M3 |
 | | Create / rename / delete | ✅ | M3 |
 | | Add/remove tracks, drag reorder | ✅ | M3 (drag landed in v1.2) |
@@ -247,9 +249,9 @@ check permission/platform differences per API band (11 has no notification gate,
   Surfaced by the M8 e2e work.
 
 **Known external risks**:
-- Chinese OEM installers flag `POST_NOTIFICATIONS` as a "sensitive permission" —
-  inherent to the notifications group, no lighter substitute (the media
-  notification needs it); accepted as-is
+- Chinese OEM installers flag `POST_NOTIFICATIONS` / `READ_MEDIA_AUDIO` as a "sensitive permission" —
+  inherent to the notifications/media groups, no lighter substitute (the media
+  notification and local music need them); accepted as-is
 - demo server `search3` latency ~14s (large library) — timeout & loading states handled,
   no product impact
 - Subsonic ecosystem fragmentation: **Navidrome + OpenSubsonic** first, legacy Subsonic
