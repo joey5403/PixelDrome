@@ -81,7 +81,8 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | **Settings** | Settings screen (server/ping/appearance) | ✅ | M5 |
 | | Stream quality — ORIGINAL/96/128/192/320 (`maxBitRate` + `format=raw`) | ✅ | M5 · v1.3 |
 | | Scanline/sound/language toggles | ✅ | M5 |
-| **Offline** | Album & playlist download + offline list | ✅ | M6 |
+| **Offline** | Album & playlist download + cache | ✅ | M6 |
+| | Offline marks & filtering | ✅ | M6 |
 | **Cache** | Playback cache (LRU 512MB–4GB — replay from disk, no re-streaming) | ✅ | v1.3 |
 | | Download-while-playing (track finishes caching in background) | ✅ | v1.3 |
 | | Storage pane in settings (cache usage + CLEAR) | ✅ | v1.3 |
@@ -149,7 +150,7 @@ quality — see the version plan below). Unplanned items live in their own secti
 **Test pyramid** (built and in use):
 1. **Unit (JVM, seconds)**: token auth, JSON parsing, URL building, layout math
 2. **Device e2e (`connectedDebugAndroidTest`, minutes)**: fake Navidrome with
-   real token validation + real WAV streaming — full user journey (38 steps — run in both EN and 简中)
+   real token validation + real WAV streaming — full user journey (39 steps — run in both EN and 简中)
 
 > The manual demo pass was retired on 2026-12-25 (synthetic touches are flaky on
 > real devices and the assertions carried little value). `scripts/e2e/` stays as
@@ -226,7 +227,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.1.0** | ♥ likes everywhere · LIKED screen · synced lyrics in cover · bilingual e2e | ✅ released 2026-12-24 |
 | **v1.2.0** | drag reorder · tablet two-pane · search history · dynamic color | ✅ released 2026-12-24 |
 | **v1.3.0** | playback cache · download-while-play · ORIGINAL quality (`format=raw`) · quality badge · cache capacity + storage pane | ✅ released 2026-12-25 |
-| **v1.4.0** | CJK header fonts · gapless/ReplayGain · lyrics full-width polish | 🔨 in progress |
+| **v1.4.0** | CJK header fonts · gapless/ReplayGain · lyrics panel polish (no reflow) | 🔨 in progress |
 
 ### v1.1 scope ("The Like Release") — all landed
 

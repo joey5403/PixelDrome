@@ -1,6 +1,6 @@
 # Versioning & releasing
 
-**English** | [简体中文](RELEASING.md)
+[English](RELEASING.md) | **简体中文**
 
 ## 版本号规则 (Versioning policy)
 
