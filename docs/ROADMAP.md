@@ -87,7 +87,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Download-while-playing (track finishes caching in background) | ✅ | v1.3 |
 | | Storage pane in settings (cache usage + CLEAR) | ✅ | v1.3 |
 | | Configurable cache capacity (512MB–4GB) | ✅ | v1.3 |
-| | Cache-complete mark (Now Playing `▣`) | ✅ | ad-hoc |
+| | Cache-complete mark (Now Playing `▣`) | ✅ | bonus |
 | **Platform** | Home-screen widget | ✅ | M7 |
 | | EN / 简中 i18n with switcher | ✅ | M7 |
 | | Adaptive grids + wide-screen centering | ✅ | M7 |
@@ -247,6 +247,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.3.0** | playback cache · download-while-play · ORIGINAL quality (`format=raw`) · quality badge · cache capacity + storage pane | ✅ released 2026-12-25 |
 | **v1.4.0** | CJK header fonts · gapless/ReplayGain · lyrics panel polish (no reflow) | ✅ released 2026-12-26 |
 | **v1.4.1** | fix: notification permission never requested (no media notification on 13+) | ✅ released 2026-12-26 |
+| **v1.5.0** | cache-complete mark (`▣`) · fix: hearts ignored server `starred` | ✅ released 2026-12-26 |
 
 ### v1.1 scope ("The Like Release") — all landed
 
