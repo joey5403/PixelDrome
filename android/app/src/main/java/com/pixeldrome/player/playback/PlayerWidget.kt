@@ -28,7 +28,7 @@ class PlayerWidget : AppWidgetProvider() {
             ACTION_LIKE -> {
                 val app = context.applicationContext as? com.pixeldrome.player.PixelDromeApp ?: return
                 val id = PlayerRepository.state.value.trackId ?: return
-                val liked = app.container.favourites.isLiked(id, null)
+                val liked = app.container.favourites.isLiked(id, PlayerRepository.state.value.starred)
                 app.container.favourites.toggle(id, liked)
                 render(context, PlayerRepository.state.value)
             }
@@ -64,7 +64,7 @@ class PlayerWidget : AppWidgetProvider() {
         )
         views.setTextViewText(R.id.widget_play, if (state.isPlaying) "❚❚" else "▶")
         val app = context.applicationContext as? com.pixeldrome.player.PixelDromeApp
-        val liked = state.trackId != null && app?.container?.favourites?.isLiked(state.trackId!!, null) == true
+        val liked = state.trackId != null && app?.container?.favourites?.isLiked(state.trackId!!, state.starred) == true
         views.setTextViewText(R.id.widget_like, "♥")
         views.setTextColor(R.id.widget_like, android.graphics.Color.parseColor(if (liked) "#E5484D" else "#8A87A0"))
         views.setOnClickPendingIntent(R.id.widget_like, broadcast(context, ACTION_LIKE))

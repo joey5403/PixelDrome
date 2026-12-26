@@ -50,6 +50,8 @@ data class PlayerUiState(
     val currentIndex: Int = -1,
     /** Quality badge text ("FLAC · 1411K"), null when unknowable. */
     val quality: String? = null,
+    /** Server heart truth (Subsonic `starred`); Favourites local overrides win. */
+    val starred: Boolean = false,
 )
 
 /** One queued track with resolved stream + artwork URLs. */
@@ -64,6 +66,8 @@ data class QueueItem(
     val quality: String? = null,
     /** OpenSubsonic loudness normalisation tags, null when untagged. */
     val replayGain: ReplayGain? = null,
+    /** Server heart truth (Subsonic `starred` present on the source row). */
+    val starred: Boolean = false,
 )
 
 /**
@@ -83,6 +87,7 @@ object PlayerRepository {
     private const val KEY_URI = "uri"
     private const val KEY_POSITION = "position"
     private const val KEY_QUALITY = "quality"
+    private const val KEY_STARRED = "starred"
     private const val KEY_GAINS = "gains"
 
     private var controller: MediaController? = null
@@ -174,6 +179,7 @@ object PlayerRepository {
                     .setExtras(android.os.Bundle().apply {
                         prefs.getString(KEY_QUALITY, null)?.let { putString(KEY_QUALITY, it) }
                         prefs.getString(KEY_GAINS, null)?.let { putString(KEY_GAINS, it) }
+                        putBoolean(KEY_STARRED, prefs.getBoolean(KEY_STARRED, false))
                     })
                     .build()
             )
@@ -201,6 +207,7 @@ object PlayerRepository {
             putString(KEY_URI, uri)
             putLong(KEY_POSITION, snapshot.positionMs)
             putString(KEY_QUALITY, snapshot.quality)
+            putBoolean(KEY_STARRED, snapshot.starred)
             putString(
                 KEY_GAINS,
                 controller?.currentMediaItem?.mediaMetadata?.extras?.getString(KEY_GAINS),
@@ -234,6 +241,7 @@ object PlayerRepository {
                         .setExtras(android.os.Bundle().apply {
                             item.quality?.let { putString(KEY_QUALITY, it) }
                             putString(KEY_GAINS, PlaybackGain.gainsToString(item.replayGain))
+                            putBoolean(KEY_STARRED, item.starred)
                         })
                         .build()
                 )
@@ -349,6 +357,7 @@ object PlayerRepository {
                 queue = queue,
                 currentIndex = player.currentMediaItemIndex,
                 quality = metadata?.extras?.getString(KEY_QUALITY),
+                starred = metadata?.extras?.getBoolean(KEY_STARRED) ?: false,
             )
         }
         // push a widget render when the visible state changes

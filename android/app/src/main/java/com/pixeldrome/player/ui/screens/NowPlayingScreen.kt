@@ -120,16 +120,36 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                 color = if (state.isPlaying) PixelLime else PixelTextDim,
             )
             Spacer(Modifier.width(8.dp))
+            // Playback-cache mark (▣ = stored block): the track is fully on disk.
+            val cached = remember(state.trackId, state.positionMs) {
+                state.trackId?.let {
+                    com.pixeldrome.player.playback.PlaybackCache.isCached(it)
+                } == true
+            }
+            if (cached) {
+                Text(
+                    text = "▣",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = PixelLime,
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .testTag("cache_mark"),
+                )
+            }
             val favourites = (context.applicationContext as com.pixeldrome.player.PixelDromeApp)
                 .container.favourites
             val likedMap by favourites.overrides.collectAsState()
+            // Effective heart state: local override wins, else the server's
+            // `starred` (this badge used to read overrides only — server-liked
+            // tracks rendered empty).
+            val likedNow = likedMap[state.trackId]?.liked ?: state.starred
             com.pixeldrome.player.ui.components.LikeButton(
                 trackId = state.trackId ?: "none",
-                liked = likedMap[state.trackId]?.liked == true,
+                liked = likedNow,
                 onToggle = {
                     if (state.trackId != null) {
                         com.pixeldrome.player.playback.UiSounds.play("coin")
-                        favourites.toggle(state.trackId!!, likedMap[state.trackId]?.liked == true)
+                        favourites.toggle(state.trackId!!, likedNow)
                     }
                 },
             )

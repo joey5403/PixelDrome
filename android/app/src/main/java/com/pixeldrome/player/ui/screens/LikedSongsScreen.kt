@@ -116,6 +116,7 @@ class LikedViewModel(app: Application) : AndroidViewModel(app) {
                         streamUrl = repo.streamUrl(it.id),
                         quality = com.pixeldrome.player.playback.qualityLabel(it.suffix, it.bitRate),
                         replayGain = it.replayGain,
+                        starred = true, // every row comes from getStarred2 — liked by definition
                     )
                 },
                 index,

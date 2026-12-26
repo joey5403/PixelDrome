@@ -32,5 +32,6 @@ fun SubsonicRepository.queueItems(
         streamUrl = streamUrl(song.id),
         quality = qualityLabel(song.suffix, song.bitRate),
         replayGain = song.replayGain,
+        starred = song.starred != null,
     )
 }

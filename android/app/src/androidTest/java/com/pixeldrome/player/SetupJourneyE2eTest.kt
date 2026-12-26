@@ -79,7 +79,7 @@ class SetupJourneyE2eTest {
     private val fakeNextId = java.util.concurrent.atomic.AtomicInteger(2)
 
     private val trackJson = mapOf(
-        "tr-1" to """{"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters","album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1","replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}}""",
+        "tr-1" to """{"id":"tr-1","starred":"2026-01-01T00:00:00","title":"Pixel Track One","artist":"Chip Masters","album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1","replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}}""",
         "tr-2" to """{"id":"tr-2","title":"Pixel Track Two","artist":"Chip Masters","album":"Pixel Album One","track":2,"duration":116.0,"albumId":"al-1","coverArt":"al-1","replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}}""",
     )
 
@@ -368,17 +368,20 @@ class SetupJourneyE2eTest {
         }
         assertVisible("Pixel Track One")
 
-        // --- 3b. favorites: star / unstar track + star album ---
-        composeRule.onNodeWithTag("like_tr-1").assertIsNotSelected().clickNode()
-        composeRule.waitUntil(TIMEOUT_MS) {
-            starRequests.get() >= 1 && lastStarTarget.get() == "id=tr-1"
-        }
+        // --- 3b. favorites: tr-1 renders server-liked (fixture `starred`) with
+        // zero local toggles — Now Playing regression-asserts the same badge.
+        // The like/unlike round-trip lives on tr-2 (ends liked for the LIKED screen). ---
         composeRule.onNodeWithTag("like_tr-1").assertIsSelected()
-        composeRule.onNodeWithTag("like_tr-1").clickNode() // unstar
+        composeRule.onNodeWithTag("like_tr-2").assertIsNotSelected().clickNode()
         composeRule.waitUntil(TIMEOUT_MS) {
-            unstarRequests.get() >= 1 && lastStarTarget.get() == "id=tr-1"
+            starRequests.get() >= 1 && lastStarTarget.get() == "id=tr-2"
         }
-        composeRule.onNodeWithTag("like_tr-1").assertIsNotSelected()
+        composeRule.onNodeWithTag("like_tr-2").assertIsSelected()
+        composeRule.onNodeWithTag("like_tr-2").clickNode() // unstar
+        composeRule.waitUntil(TIMEOUT_MS) {
+            unstarRequests.get() >= 1 && lastStarTarget.get() == "id=tr-2"
+        }
+        composeRule.onNodeWithTag("like_tr-2").assertIsNotSelected()
         composeRule.onNodeWithTag("star_album").assertIsNotSelected().performScrollTo().clickNode()
         composeRule.waitUntil(TIMEOUT_MS) {
             starRequests.get() >= 2 && lastStarTarget.get() == "albumId=al-1"
@@ -437,6 +440,13 @@ class SetupJourneyE2eTest {
         }
         assertVisible("Pixel Track One")
         assertShown("WAV · 1411K") // quality badge — codec · bitrate
+        // (regression: server-liked with zero local toggles must render the
+        //  filled heart — this badge used to read local overrides only)
+        composeRule.onNodeWithTag("like_tr-1").assertIsSelected()
+        // (tr-1 finished caching in step 4c — the cache mark must show)
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithTag("cache_mark").fetchSemanticsNodes().isNotEmpty()
+        }
 
         // --- 5b. shuffle & repeat toggles ---
         composeRule.onNodeWithTag("btn_shuffle").assertIsNotSelected().clickNode()
@@ -1064,7 +1074,7 @@ class SetupJourneyE2eTest {
               "id":"al-1","name":"Pixel Album One","artist":"Chip Masters","coverArt":"al-1",
               "songCount":2,"duration":213.0,"year":1994,"genre":"Chiptune",
               "song":[
-                {"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters",
+                {"id":"tr-1","starred":"2026-01-01T00:00:00","title":"Pixel Track One","artist":"Chip Masters",
                  "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1",
                  "bitRate":1411,"suffix":"wav",
                  "replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}},
@@ -1080,7 +1090,7 @@ class SetupJourneyE2eTest {
               "album":[{"id":"al-1","name":"Pixel Album One","artist":"Chip Masters",
                         "coverArt":"al-1","songCount":2,"duration":213.0}],
               "song":[
-                {"id":"tr-1","title":"Pixel Track One","artist":"Chip Masters",
+                {"id":"tr-1","starred":"2026-01-01T00:00:00","title":"Pixel Track One","artist":"Chip Masters",
                  "album":"Pixel Album One","track":1,"duration":97.0,"albumId":"al-1","coverArt":"al-1",
                  "bitRate":1411,"suffix":"wav",
                  "replayGain":{"trackGain":-6.0206,"albumGain":-3.0103,"trackPeak":1.0,"albumPeak":1.0}},

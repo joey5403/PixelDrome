@@ -55,7 +55,7 @@ class PlaybackService : MediaSessionService() {
             if (customCommand.customAction == ACTION_LIKE) {
                 val id = session.player.currentMediaItem?.mediaId
                 if (id != null) {
-                    favourites.toggle(id, favourites.isLiked(id, null))
+                    favourites.toggle(id, favourites.isLiked(id, PlayerRepository.state.value.starred))
                     com.pixeldrome.player.playback.UiSounds.play("coin")
                 }
                 updateLikeButton()

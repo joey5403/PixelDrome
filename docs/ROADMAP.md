@@ -87,6 +87,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Download-while-playing (track finishes caching in background) | ✅ | v1.3 |
 | | Storage pane in settings (cache usage + CLEAR) | ✅ | v1.3 |
 | | Configurable cache capacity (512MB–4GB) | ✅ | v1.3 |
+| | Cache-complete mark (Now Playing `▣`) | ✅ | ad-hoc |
 | **Platform** | Home-screen widget | ✅ | M7 |
 | | EN / 简中 i18n with switcher | ✅ | M7 |
 | | Adaptive grids + wide-screen centering | ✅ | M7 |
@@ -205,6 +206,11 @@ check permission/platform differences per API band (11 has no notification gate,
 - ~~🔧 **Mini-bar play/pause icon inverted** (v1.2.0)~~ — ✅ fixed: the mini bar showed
   ▶ while playing and ❚❚ while paused (condition swapped in `PixelComponents.kt`);
   the widget (`PlayerWidget.kt`) was always correct. Regression asserted in e2e step 4.
+- ~~🔧 **Now Playing heart read local overrides only** (widget & media notification too)~~
+  — ✅ fixed: server-liked tracks with no local tap rendered empty (the fake fixture
+  lacked `starred`, so tests validated the wrong assumption); `starred` now rides the
+  queue metadata to every surface and all hearts use `isLiked(id, state.starred)`.
+  Regression asserted in e2e.
 - ~~🔧 **`POST_NOTIFICATIONS` declared but never requested** (bit Android 13+ devices)~~
   — ✅ fixed (v1.4.1): the media notification silently never showed on 13+ (the
   Android 11 test device has no such gate — it hid until the install-time permission
