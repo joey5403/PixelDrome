@@ -381,7 +381,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.6.0** | local music playback (mixed library, M8) | ✅ released 2026-12-26 |
 | **v1.7.0** | FOR YOU home · random list becomes random songs | ✅ released 2026-12-26 |
 | **v1.8.0** | local library roots (M10) · local lyrics (M11) · offline gain metadata | ✅ released 2026-12-28 |
-| **v1.8.1** | fix: DSD (DSF/DFF) server playback — FLAC transcode instead of raw | 🔨 in development |
+| **v1.8.1** | fix: DSD (DSF/DFF) server playback — FLAC transcode instead of raw | ✅ released 2026-12-28 |
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | 📋 planned |
 
 ### v1.1 scope ("The Like Release") — all landed
