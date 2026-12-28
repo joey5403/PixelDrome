@@ -229,7 +229,8 @@ sidecars.
 lyric services — only what the file itself carries.
 
 **Risk note**: scoped storage makes raw sidecar paths unreadable — the `.lrc`
-must be discovered as its own MediaStore row (matched by base name), and the
+must be discovered as its own MediaStore row (matched by base-name *prefix* —
+MediaStore appends mime-enforced extensions, `.lrc` → `.lrc.txt`), and the
 journey's injection must plant it accordingly.
 
 **Remaining**: nothing — landed with v1.8.0.
@@ -269,6 +270,14 @@ protocol before writing mocks, or tests validate your own wrong assumptions.
 check permission/platform differences per API band (11 has no notification gate,
 13+ does) and don't trust a single device across OS generations.
 
+**Key lesson (v1.8.0)**: platform columns lie — probe the platform on-device
+before building on column semantics (`IS_MUSIC` is directory-derived and
+write-locked on Android 10+, which silently locked the media-folder picker to
+`Music/`); and treat MediaStore as a hostile filesystem: contributed files get
+mime-enforced renames (`.lrc` → `.lrc.txt`), pending rows are invisible to
+queries, and collections whitelist primary directories (audio rejects
+`Download/`).
+
 **Demo pass archive** (process retired 2026-12-25 — kept for reference, no longer a gate):
 - **v1.3.0 (2026-12-25)** — `demo.navidrome.org` (Navidrome 0.66.0, OpenSubsonic),
   real device: login → browse → album play → auto-advance → quality badge
@@ -289,6 +298,7 @@ check permission/platform differences per API band (11 has no notification gate,
 | ~~Two-pane tablet detail~~ | ✅ done (v1.2) | two panes at ≥ 600dp (840dp is the content-width cap) |
 | Hand-rolled DI (AppContainer) | parked | enough for now; consider Hilt if config complexity grows |
 | ~~CJK display fonts for headers~~ | ✅ done (v1.4) | display font merged like the body font (headers + widget) |
+| ~~i18n resource extraction~~ | ✅ done (M7) | copy lives in `strings.xml` + `values-zh-rCN`; CJK glyphs ride the merged pixel font `pixel_body.ttf` (VT323+Fusion Pixel, see DESIGN.md) |
 | ~~Playback cache shared with analyzer~~ | ✅ done (v1.3) | analyzer reads through the shared playback cache |
 | ~~Offline copies lack gain metadata~~ | ✅ done (v1.8) | gains now stored in the offline manifest and applied when playing offline copies |
 
@@ -385,4 +395,5 @@ clear reason. Nothing here blocks a release.
 | **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
 | **Baseline profile** + startup measurement | S | tooling wall: benchmark-macro collection requires **API 33+ or a rooted adb session (`adb root`)** — Magisk `su` doesn't count; current test device (OnePlus 6, Android 11 user build) blocks at collection (scaffolding removed; rebuild when restarting) | an Android 13+ device or an `adb root`-able test device; or decide on "generate profile on an emulator (device-independent) + measure startup on-device" |
+| **Folder granularity deeper than top-level** (per-album media folders) | S | top-level roots covered the M10 ask; deeper trees need a folder-picker UI | users start picking music from nested folders / users ask |
 | **Live spectrum wallpaper / ambient mode** | S | battery vs. polish trade-off unclear | lockscreen pixel charm gets asked for |
