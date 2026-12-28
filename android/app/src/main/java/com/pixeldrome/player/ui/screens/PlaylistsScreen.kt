@@ -330,6 +330,7 @@ class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
                         album = song.album ?: playlist.name ?: "",
                         coverArt = song.coverArt,
                         duration = song.duration,
+                        replayGain = song.replayGain,
                     ),
                     streamUrl = repo.streamUrl(song.id),
                 )

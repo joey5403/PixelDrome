@@ -15,6 +15,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.security.MessageDigest
+import com.pixeldrome.player.data.subsonic.ReplayGain
 
 /** A locally stored track (metadata kept for the offline list UI). */
 @Serializable
@@ -26,6 +27,8 @@ data class OfflineTrack(
     val albumId: String? = null,
     val coverArt: String? = null,
     val duration: Double? = null,
+    /** Loudness metadata (§5) — offline copies keep their gains, no server needed. */
+    val replayGain: ReplayGain? = null,
 )
 
 /**

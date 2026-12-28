@@ -142,6 +142,7 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
                         albumId = album.id,
                         coverArt = song.coverArt ?: album.coverArt,
                         duration = song.duration,
+                        replayGain = song.replayGain,
                     ),
                     streamUrl = repo.streamUrl(song.id),
                 )

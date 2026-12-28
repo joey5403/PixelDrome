@@ -67,6 +67,7 @@ class OfflineViewModel(app: Application) : AndroidViewModel(app) {
         album = album,
         artUrl = "",
         streamUrl = OfflineStore.localUri(id).orEmpty(),
+        replayGain = replayGain, // offline copies carry their gains (§5)
     )
 }
 
@@ -131,6 +132,7 @@ private fun OfflineRow(track: OfflineTrack, playing: Boolean, onClick: () -> Uni
         Modifier
             .fillMaxWidth()
             .background(if (playing) PixelSurfaceAlt else PixelBg)
+            .testTag("offline_row_${track.id}")
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
