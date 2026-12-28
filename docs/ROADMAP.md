@@ -79,6 +79,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Bayer-dithered cover art | ✅ | M4 |
 | | Lyrics: synced scrolling (tap cover to switch; full-width panel, no reflow) | ✅ | v1.1 · polish |
 | | Local lyrics (embedded USLT / `.lrc` sidecar) | ✅ | M11 · v1.8 |
+| | FLAC embedded lyrics (Vorbis `LYRICS`/`UNSYNCEDLYRICS`) | 📋 | v1.9 |
 | | ♥ LIKED songs screen (`getStarred2`, newest first, play all) | ✅ | v1.1 |
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
@@ -106,7 +107,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
 | | Local CI script (`scripts/ci.sh`) | ✅ | quality track — GitHub Actions explicitly out (local-only per decision) |
-| | Baseline profile + startup measurement | 💤 | unplanned — see §7 |
+| | Baseline profile + startup measurement | 📋 | M12 · v1.9 |
 
 ---
 
@@ -235,6 +236,24 @@ journey's injection must plant it accordingly.
 
 **Remaining**: nothing — landed with v1.8.0.
 
+### 📋 M12 — Startup performance (target v1.9.0)
+**Goal**: the cabinet boots like a cartridge swap. Cold start gets a baseline
+profile and a measured budget — the oldest open promise (the v0.5 β "CI +
+performance" never delivered it).
+
+| Feature | Depends on | Size | Acceptance |
+|---|---|---|---|
+| Baseline profile generation | `androidx.baselineprofile` + benchmark module | M | profile collected from scripted real journeys (login → browse → play) on an **API 34 x86_64 emulator** — the workaround path decided here (collection needs API 33+; the reference device is 11 and unrooted) — packaged into release builds |
+| Startup measurement harness | `am start -W` + macrobenchmark TTID | S | cold-start numbers on the reference device (OnePlus 6), before vs after, recorded in this document |
+| Hot-path fixes the numbers reveal | measurement | S | measurable cold-start improvement on the reference device; the 48-step journey stays green |
+
+**Tooling decision** (closes the §7 revisit trigger): generate on an emulator,
+measure on-device. Profile generation is device-independent; startup numbers
+come from real hardware only — no benchmark theater.
+
+**Boundary**: startup only — no playback/UI jank work, no optimization beyond
+what the profile and the numbers justify.
+
 ---
 
 ## 4. Quality track (runs alongside features)
@@ -357,6 +376,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.6.0** | local music playback (mixed library, M8) | ✅ released 2026-12-26 |
 | **v1.7.0** | FOR YOU home · random list becomes random songs | ✅ released 2026-12-26 |
 | **v1.8.0** | local library roots (M10) · local lyrics (M11) · offline gain metadata | ✅ released 2026-12-28 |
+| **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | 📋 planned |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -380,6 +400,13 @@ The "finish the local story" release: what M8 deliberately deferred gets done.
 | Offline gain metadata — ReplayGain gains stored in the offline manifest (§5 polish) | ✅ |
 | ~~SettingsRepository password TODO~~ (stale — Crypto already encrypts) | ✅ landed with M10 |
 
+### v1.9.0 scope ("The Daily Driver") — planned
+
+| Item | Status |
+|---|---|
+| Startup performance (M12) — baseline profile generated on an API 34 emulator (the decided §7 path), cold start measured on the reference device, numbers recorded | 📋 planned |
+| FLAC embedded lyrics — Vorbis `LYRICS`/`UNSYNCEDLYRICS` into the M11 pipeline (sidecar → USLT priority order unchanged) | 📋 planned |
+
 ---
 
 ## 7. Unplanned (未规划)
@@ -394,6 +421,5 @@ clear reason. Nothing here blocks a release.
 | **Transport gestures** (swipe mini bar / hardware keys) | S | pixel spec is buttons-first; no proven need yet | daily-use friction shows up |
 | **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
-| **Baseline profile** + startup measurement | S | tooling wall: benchmark-macro collection requires **API 33+ or a rooted adb session (`adb root`)** — Magisk `su` doesn't count; current test device (OnePlus 6, Android 11 user build) blocks at collection (scaffolding removed; rebuild when restarting) | an Android 13+ device or an `adb root`-able test device; or decide on "generate profile on an emulator (device-independent) + measure startup on-device" |
 | **Folder granularity deeper than top-level** (per-album media folders) | S | top-level roots covered the M10 ask; deeper trees need a folder-picker UI | users start picking music from nested folders / users ask |
 | **Live spectrum wallpaper / ambient mode** | S | battery vs. polish trade-off unclear | lockscreen pixel charm gets asked for |
