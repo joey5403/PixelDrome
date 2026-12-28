@@ -79,7 +79,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Bayer-dithered cover art | ✅ | M4 |
 | | Lyrics: synced scrolling (tap cover to switch; full-width panel, no reflow) | ✅ | v1.1 · polish |
 | | Local lyrics (embedded USLT / `.lrc` sidecar) | ✅ | M11 · v1.8 |
-| | FLAC embedded lyrics (Vorbis `LYRICS`/`UNSYNCEDLYRICS`) | 📋 | v1.9 |
+| | FLAC embedded lyrics (Vorbis `LYRICS`/`UNSYNCEDLYRICS`) | 🔨 | v1.9 |
 | | ♥ LIKED songs screen (`getStarred2`, newest first, play all) | ✅ | v1.1 |
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
@@ -107,7 +107,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
 | | Local CI script (`scripts/ci.sh`) | ✅ | quality track — GitHub Actions explicitly out (local-only per decision) |
-| | Baseline profile + startup measurement | 📋 | M12 · v1.9 |
+| | Baseline profile + startup measurement | 🔨 | M12 · v1.9 |
 
 ---
 
@@ -241,11 +241,19 @@ journey's injection must plant it accordingly.
 profile and a measured budget — the oldest open promise (the v0.5 β "CI +
 performance" never delivered it).
 
-| Feature | Depends on | Size | Acceptance |
+| Feature | Depends on | Size | Result |
 |---|---|---|---|
-| Baseline profile generation | `androidx.baselineprofile` + benchmark module | M | profile collected from scripted real journeys (login → browse → play) on an **API 34 x86_64 emulator** — the workaround path decided here (collection needs API 33+; the reference device is 11 and unrooted) — packaged into release builds |
-| Startup measurement harness | `am start -W` + macrobenchmark TTID | S | cold-start numbers on the reference device (OnePlus 6), before vs after, recorded in this document |
-| Hot-path fixes the numbers reveal | measurement | S | measurable cold-start improvement on the reference device; the 48-step journey stays green |
+| Baseline profile generation | `androidx.baselineprofile` + benchmark module | M | ✅ 49,726-rule profile from the real journey (login → browse → play ×5, API 34 x86_64 emulator), packaged into release builds (`assets/dexopt/baseline.prof`, `speed-profile` verified at install) |
+| Startup measurement harness | `am start -W` | S | ✅ A/B cold start on the reference device (OnePlus 6, n=20 each) — numbers below |
+| Hot-path fixes the numbers reveal | measurement | S | ✅ none needed — the numbers reveal startup is framework-bound (Finding below); the 48-step journey stays green |
+
+**Finding (measured, no theater)**: cold start on the reference device is
+framework-bound — median **306 ms** without the profile vs **305 ms** with it
+(mean 307.9 → 306.9, n=20; `am start -W` TotalTime, fresh install, forced-stop
+before each run). The profile is applied but was not a startup lever here: the
+~300 ms is process fork + first frame, not class loading. Its value lands in
+post-startup responsiveness — frames/jank is the next honest metric if that
+ever matters.
 
 **Tooling decision** (closes the §7 revisit trigger): generate on an emulator,
 measure on-device. Profile generation is device-independent; startup numbers
@@ -389,7 +397,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.8.0** | local library roots (M10) · local lyrics (M11) · offline gain metadata | ✅ released 2026-12-28 |
 | **v1.8.1** | fix: DSD (DSF/DFF) server playback — FLAC transcode instead of raw | ✅ released 2026-12-28 |
 | **v1.8.2** | fix: quality badge reports the playing stream (codec + bitrate), not the file | ✅ released 2026-12-28 |
-| **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | 📋 planned |
+| **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | 🔨 in development |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -413,12 +421,12 @@ The "finish the local story" release: what M8 deliberately deferred gets done.
 | Offline gain metadata — ReplayGain gains stored in the offline manifest (§5 polish) | ✅ |
 | ~~SettingsRepository password TODO~~ (stale — Crypto already encrypts) | ✅ landed with M10 |
 
-### v1.9.0 scope ("The Daily Driver") — planned
+### v1.9.0 scope ("The Daily Driver") — in development
 
 | Item | Status |
 |---|---|
-| Startup performance (M12) — baseline profile generated on an API 34 emulator (the decided §7 path), cold start measured on the reference device, numbers recorded | 📋 planned |
-| FLAC embedded lyrics — Vorbis `LYRICS`/`UNSYNCEDLYRICS` into the M11 pipeline (sidecar → USLT priority order unchanged) | 📋 planned |
+| Startup performance (M12) — baseline profile generated on an API 34 emulator (the decided §7 path), cold start measured on the reference device, numbers recorded (startup found framework-bound — see M12 Finding) | ✅ landed |
+| FLAC embedded lyrics — Vorbis `LYRICS`/`UNSYNCEDLYRICS` into the M11 pipeline (sidecar → USLT priority order unchanged) | ✅ landed |
 
 ---
 

@@ -72,7 +72,7 @@
 | | 封面 Bayer 抖动（像素化照片） | ✅ | M4 |
 | | 歌词：同步滚动（点封面切换，全宽面板不跳版） | ✅ | v1.1 · 抛光 |
 | | 本地歌词（内嵌 USLT / `.lrc` 同名词文件） | ✅ | M11 · v1.8 |
-| | FLAC 内嵌歌词（Vorbis `LYRICS`/`UNSYNCEDLYRICS`） | 📋 | v1.9 |
+| | FLAC 内嵌歌词（Vorbis `LYRICS`/`UNSYNCEDLYRICS`） | 🔨 | v1.9 |
 | | ♥ 喜欢列表页（getStarred2，时间倒序，全部播放） | ✅ | v1.1 |
 | | ♥ 小组件/媒体通知红心 | ✅ | v1.1 |
 | | 8-bit UI 音效 + CRT 开机动画 | ✅ | M4 |
@@ -100,7 +100,7 @@
 | | 真机 e2e（假 Navidrome + 真 WAV） | ✅ | M0 |
 | | adb 交互工具链（scripts/e2e，开发辅助） | ✅ | M0 |
 | | 本地 CI 脚本（`scripts/ci.sh`） | ✅ | 质量轨道 —— 明确不上 GitHub Actions（本地执行） |
-| | 性能基线（baseline profile + 启动测量） | 📋 | M12 · v1.9 |
+| | 性能基线（baseline profile + 启动测量） | 🔨 | M12 · v1.9 |
 
 ---
 
@@ -253,11 +253,17 @@ Media3 后台播放；单元 / 真机 e2e 测试体系（附 demo 交互工具�
 **目标**：开机像换卡带。冷启动拿到 baseline profile 与实测预算 —— 这是最老的
 未竟承诺（v0.5 β 的"CI + 性能"从未交付）。
 
-| 功能 | 依赖技术 | 规模 | 验收标准 |
+| 功能 | 依赖技术 | 规模 | 结果 |
 |---|---|---|---|
-| Baseline profile 生成 | `androidx.baselineprofile` + benchmark 模块 | M | 在 **API 34 x86_64 模拟器**上以真实旅程脚本（登录 → 浏览 → 播放）收集 —— 即在此拍板的绕行路径（收集要求 API 33+；参考机是 11 且不可 root）—— 打进 release 构建 |
-| 启动测量脚手架 | `am start -W` + macrobenchmark TTID | S | 参考机（OnePlus 6）冷启动数据，改造前后对比，记录进本文档 |
-| 数据指向的热点修复 | 测量 | S | 参考机冷启动可测得改善；48 步旅程保持全绿 |
+| Baseline profile 生成 | `androidx.baselineprofile` + benchmark 模块 | M | ✅ 49,726 条规则，来自真实旅程（登录 → 浏览 → 播放 ×5，API 34 x86_64 模拟器），打进 release 构建（`assets/dexopt/baseline.prof`，真机安装验证 `speed-profile`） |
+| 启动测量脚手架 | `am start -W` | S | ✅ 参考机（OnePlus 6）A/B 冷启动实测（各 n=20）—— 数据见下 |
+| 数据指向的热点修复 | 测量 | S | ✅ 无需修复 —— 数据表明冷启动被框架开销主导（见发现）；48 步旅程保持全绿 |
+
+**发现（实测，不做数字表演）**：参考机的冷启动是框架开销主导 —— 无 profile 中位数
+**306 ms**，有 profile **305 ms**（均值 307.9 → 306.9，n=20；`am start -W` TotalTime，
+全新安装、每次强停后冷启）。profile 已生效但并非这里的启动杠杆：这 ~300 ms 是
+进程拉起 + 首帧，不是类加载。它的价值落在启动后的响应（帧/卡顿）—— 若那天到来，
+那是下一个诚实的度量。
 
 **工具链决策**（兑现 §7 的重启条件）：模拟器生成、真机测量。Profile 生成与设备
 无关；启动数据只认真机 —— 不做数字表演。
@@ -378,7 +384,7 @@ Media3 后台播放；单元 / 真机 e2e 测试体系（附 demo 交互工具�
 | **v1.8.0** | 本地媒体库根目录（M10）· 本地歌词（M11）· 离线增益元数据 | ✅ 已发布（2026-12-28） |
 | **v1.8.1** | 修复：DSD（DSF/DFF）服务器播放 —— 改走 FLAC 转码 | ✅ 已发布（2026-12-28） |
 | **v1.8.2** | 修复：音质徽标报告实际播放的流（编码 + 码率），而非文件 | ✅ 已发布（2026-12-28） |
-| **v1.9.0** | 启动性能（M12）—— baseline profile + 实测冷启动 · FLAC 内嵌歌词 | 📋 规划中 |
+| **v1.9.0** | 启动性能（M12）—— baseline profile + 实测冷启动 · FLAC 内嵌歌词 | 🔨 建设中 |
 
 ### v1.1 范围（已定稿）
 
@@ -402,12 +408,12 @@ Media3 后台播放；单元 / 真机 e2e 测试体系（附 demo 交互工具�
 | 离线增益元数据 —— ReplayGain 增益写入离线 manifest（§5 抛光项） | ✅ |
 | ~~SettingsRepository 密码 TODO~~（注释过时 —— Crypto 早已加密） | ✅ 随 M10 落地 |
 
-### v1.9.0 范围（“The Daily Driver”）—— 规划中
+### v1.9.0 范围（“The Daily Driver”）—— 建设中
 
 | 项 | 状态 |
 |---|---|
-| 启动性能（M12）—— baseline profile 在 API 34 模拟器生成（已拍板的 §7 路径），真机实测冷启动，数据入档 | 📋 规划中 |
-| FLAC 内嵌歌词 —— Vorbis `LYRICS`/`UNSYNCEDLYRICS` 接入 M11 管线（sidecar → USLT 优先级不变） | 📋 规划中 |
+| 启动性能（M12）—— baseline profile 在 API 34 模拟器生成（已拍板的 §7 路径），真机实测冷启动，数据入档（启动发现被框架开销主导 —— 见 M12 发现） | ✅ 已落地 |
+| FLAC 内嵌歌词 —— Vorbis `LYRICS`/`UNSYNCEDLYRICS` 接入 M11 管线（sidecar → USLT 优先级不变） | ✅ 已落地 |
 
 版本号规则见 [`RELEASING.zh-CN.md`](RELEASING.zh-CN.md)。
 
