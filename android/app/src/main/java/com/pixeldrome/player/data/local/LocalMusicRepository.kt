@@ -93,6 +93,13 @@ open class LocalMusicRepository(
         internal fun inLibrary(path: String, roots: Set<String>): Boolean =
             roots.isEmpty() || topLevelRoot(path) in roots
 
+        /**
+         * System sound dirs are never in the library — they hold ringtones and
+         * alarms, not music (M10). Matched on the root folder name.
+         */
+        internal fun isSystemSoundRoot(root: String): Boolean =
+            root.substringAfterLast('/') in setOf("Alarms", "Notifications", "Ringtones")
+
         /** Segments making up the storage volume root of a `DATA` path. */
         private fun volumeSegments(segments: List<String>): Int = when {
             segments[0] == "storage" && segments.getOrNull(1) == "emulated" -> 3
@@ -174,17 +181,23 @@ open class LocalMusicRepository(
         if (!hasPermission()) return emptyList()
         val allowed = if (withinRoots) roots() else emptySet()
         val out = mutableListOf<Child>()
+        // No IS_MUSIC filter: on Android 10+ that column is directory-derived
+        // (1 for Music/, 0 for everything else) and write-locked after scan —
+        // it would silently lock the library to one folder and defeat the
+        // user-picked media folders (M10). The audio collection already holds
+        // audio rows only; system sound dirs are dropped in Kotlin instead.
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             PROJECTION,
-            "${MediaStore.Audio.Media.IS_MUSIC} = 1",
+            null,
             null,
             "${MediaStore.Audio.Media.DATE_ADDED} DESC",
         )?.use { c ->
             val i = ColumnIndex(c)
             while (c.moveToNext()) {
                 val child = i.toChild(c)
-                if (inLibrary(child.path.orEmpty(), allowed)) out.add(child)
+                val root = topLevelRoot(child.path.orEmpty())
+                if (!isSystemSoundRoot(root) && inLibrary(child.path.orEmpty(), allowed)) out.add(child)
             }
         }
         return out

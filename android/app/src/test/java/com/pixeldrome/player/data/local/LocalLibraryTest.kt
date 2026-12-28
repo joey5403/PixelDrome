@@ -85,4 +85,13 @@ class LocalLibraryTest {
         val roots = setOf("/storage/emulated/0/Music")
         assertFalse(LocalMusicRepository.inLibrary("/storage/emulated/0/Music2/a.mp3", roots))
     }
+
+    @Test
+    fun systemSoundRootsAreNeverInTheLibrary() {
+        assertTrue(LocalMusicRepository.isSystemSoundRoot("/storage/emulated/0/Ringtones"))
+        assertTrue(LocalMusicRepository.isSystemSoundRoot("/storage/ABCD-1234/Alarms"))
+        assertTrue(LocalMusicRepository.isSystemSoundRoot("/storage/emulated/0/Notifications"))
+        assertFalse(LocalMusicRepository.isSystemSoundRoot("/storage/emulated/0/Music"))
+        assertFalse(LocalMusicRepository.isSystemSoundRoot("/storage/emulated/0/Podcasts"))
+    }
 }
