@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "PixelDrome"
 include(":app")
+include(":baselineprofile")
