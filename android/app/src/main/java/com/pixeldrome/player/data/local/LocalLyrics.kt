@@ -35,11 +35,13 @@ object LocalLyrics {
             ?.takeIf { it.isNotBlank() } ?: return null
         return runCatching {
             val files = MediaStore.Files.getContentUri("external")
+            // prefix match: contributed/Downloaded sidecars may carry an extra
+            // extension ("x.lrc.txt" — MediaStore enforces mime↔extension)
             context.contentResolver.query(
                 files,
                 arrayOf(MediaStore.Files.FileColumns._ID),
-                "${MediaStore.Files.FileColumns.DISPLAY_NAME} = ?",
-                arrayOf("$name.lrc"),
+                "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ?",
+                arrayOf("$name.lrc%"),
                 null,
             )?.use { c ->
                 if (!c.moveToFirst()) return@runCatching null
