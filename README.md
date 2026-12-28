@@ -32,6 +32,8 @@ arcade cabinet.
   favorites, scrobble, sleep timer, lyrics
 - 📴 **Offline** — one-tap album/playlist download; plays with the server
   unreachable (e2e-proven)
+- 💽 **Local music** — the phone's own library joins the arcade (LOCAL tab,
+  mixed search with LOCAL badges); pick which media folders are in the library
 - 🎨 **16-bit pixel aesthetic** — merged pixel typeface incl. CJK, real FFT
   visualizer computed from the audio file, Bayer-dithered covers, CRT boot,
   8-bit UI sounds, scanlines

@@ -20,11 +20,24 @@ import kotlinx.coroutines.withContext
  * container to exercise the LOCAL gate deterministically (a real permission
  * *revoke* kills an Android process mid-run, which would take the
  * instrumentation down with it).
+ *
+ * Library roots (M10): the library holds the folders the user picked — a set
+ * of MediaStore top-level dirs ([roots], empty = every folder). The filter is
+ * path math over the rows MediaStore already returns; there is no own index.
+ * [resolve] deliberately bypasses it: likes, queue and session restore keep
+ * working for tracks whose folder was unchecked afterwards.
  */
-open class LocalMusicRepository(private val context: Context) {
+open class LocalMusicRepository(
+    private val context: Context,
+    /** Included library roots (MediaStore top-level folders); empty = all. */
+    private val roots: suspend () -> Set<String> = { emptySet() },
+) {
 
     /** One artist's worth of albums. */
     data class LocalArtist(val name: String, val albums: List<LocalAlbum>)
+
+    /** A media folder offered for the library picker, with its track count. */
+    data class LibraryFolder(val path: String, val trackCount: Int)
 
     /** One album (album + artist key) with its tracks in track order. */
     data class LocalAlbum(
@@ -62,6 +75,34 @@ open class LocalMusicRepository(private val context: Context) {
         internal fun derivedBitRate(bytes: Long, durationMs: Long): Int? =
             if (bytes > 0 && durationMs > 0) (bytes * 8 / durationMs).toInt() else null
 
+        /**
+         * The library root a device track belongs to — the first directory
+         * below its storage volume (`/storage/emulated/0/Music/Sub/a.mp3` →
+         * `/storage/emulated/0/Music`). Pure path math, JVM-tested.
+         */
+        internal fun topLevelRoot(path: String): String {
+            val segments = path.split('/').filter { it.isNotEmpty() }
+            if (segments.isEmpty()) return "/"
+            val dirs = segments.dropLast(1) // the file name
+            val volume = volumeSegments(segments)
+            val kept = if (dirs.size > volume) dirs.take(volume + 1) else dirs
+            return "/" + kept.joinToString("/")
+        }
+
+        /** In-library check: every folder when [roots] is empty (the default). */
+        internal fun inLibrary(path: String, roots: Set<String>): Boolean =
+            roots.isEmpty() || topLevelRoot(path) in roots
+
+        /** Segments making up the storage volume root of a `DATA` path. */
+        private fun volumeSegments(segments: List<String>): Int = when {
+            segments[0] == "storage" && segments.getOrNull(1) == "emulated" -> 3
+            segments[0] == "storage" && segments.getOrNull(1) == "self" -> 3
+            segments[0] == "mnt" && segments.getOrNull(1) == "media_rw" -> 3
+            segments[0] == "storage" -> 2 // SD / OTG volume ids (/storage/ABCD-1234)
+            segments[0] == "mnt" -> 2 // legacy mounts (/mnt/sdcard)
+            else -> 1 // legacy /sdcard
+        }
+
         /** Canonical album-art URI for a MediaStore album id. */
         private fun albumArtUri(albumId: Long): String =
             "content://media/external/audio/albumart/$albumId"
@@ -84,8 +125,17 @@ open class LocalMusicRepository(private val context: Context) {
             "${MediaStore.Audio.Media.EXTERNAL_CONTENT_URI}/$it"
         }
 
-    /** All device music, newest first. */
+    /** In-library device music, newest first. */
     suspend fun tracks(): List<Child> = withContext(Dispatchers.IO) { queryAll() }
+
+    /** Every folder holding device music, with counts (library picker). */
+    suspend fun folders(): List<LibraryFolder> = withContext(Dispatchers.IO) {
+        queryAll(withinRoots = false)
+            .groupingBy { topLevelRoot(it.path.orEmpty()) }
+            .eachCount()
+            .map { (path, count) -> LibraryFolder(path, count) }
+            .sortedBy { it.path }
+    }
 
     /** Album-grouped view (album + artist as one key). */
     suspend fun albums(): List<LocalAlbum> = withContext(Dispatchers.IO) {
@@ -111,14 +161,18 @@ open class LocalMusicRepository(private val context: Context) {
             .sortedBy { it.name.lowercase() }
     }
 
-    /** Resolves a single `local:` id back to its row (LIKED screen needs this). */
+    /**
+     * Resolves a single `local:` id back to its row (LIKED screen needs this).
+     * Unfiltered on purpose — history survives an unchecked folder.
+     */
     suspend fun resolve(trackId: String): Child? = withContext(Dispatchers.IO) {
         val id = mediaStoreId(trackId) ?: return@withContext null
-        queryAll().firstOrNull { mediaStoreId(it.id) == id }
+        queryAll(withinRoots = false).firstOrNull { mediaStoreId(it.id) == id }
     }
 
-    private fun queryAll(): List<Child> {
+    private suspend fun queryAll(withinRoots: Boolean = true): List<Child> {
         if (!hasPermission()) return emptyList()
+        val allowed = if (withinRoots) roots() else emptySet()
         val out = mutableListOf<Child>()
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -128,7 +182,10 @@ open class LocalMusicRepository(private val context: Context) {
             "${MediaStore.Audio.Media.DATE_ADDED} DESC",
         )?.use { c ->
             val i = ColumnIndex(c)
-            while (c.moveToNext()) out.add(i.toChild(c))
+            while (c.moveToNext()) {
+                val child = i.toChild(c)
+                if (inLibrary(child.path.orEmpty(), allowed)) out.add(child)
+            }
         }
         return out
     }

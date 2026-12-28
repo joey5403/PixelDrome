@@ -48,8 +48,8 @@ data class ServerSettings(
 private val Context.settingsDataStore by preferencesDataStore(name = "pixeldrome_settings")
 
 /**
- * Persists server credentials (Preferences DataStore).
- * TODO: move password to EncryptedSharedPreferences / Android Keystore.
+ * Persists server credentials (Preferences DataStore) — passwords are
+ * encrypted at rest via [Crypto] (Keystore AES-GCM) before they get here.
  */
 class SettingsRepository(private val context: Context) {
 
@@ -68,6 +68,7 @@ class SettingsRepository(private val context: Context) {
         val NOTIF_PROMPT_SHOWN = stringPreferencesKey("notif_prompt_shown")
         val LOCAL_LIKES = stringPreferencesKey("local_likes")
         val LOCAL_PERM_ASKED = stringPreferencesKey("local_perm_asked")
+        val LOCAL_ROOTS = stringPreferencesKey("local_roots")
     }
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
@@ -163,6 +164,22 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun markLocalPermissionAsked() {
         context.settingsDataStore.edit { prefs -> prefs[Keys.LOCAL_PERM_ASKED] = "true" }
+    }
+
+    /**
+     * Included local-library folders (M10) — MediaStore top-level dirs,
+     * `'\n'`-joined (paths can't contain newlines). Empty = every folder
+     * (the default); the UI normalizes "all picked" back to empty.
+     */
+    val localRoots: Flow<Set<String>> = context.settingsDataStore.data
+        .map { prefs ->
+            prefs[Keys.LOCAL_ROOTS]?.split('\n')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+        }
+
+    suspend fun setLocalRoots(roots: Set<String>) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.LOCAL_ROOTS] = roots.sorted().joinToString("\n")
+        }
     }
 
     /**

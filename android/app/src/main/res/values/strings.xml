@@ -115,6 +115,10 @@
     <string name="storage_hdr">STORAGE</string>
     <string name="cache_usage">CACHE %1$d / %2$d MB</string>
     <string name="cache_clear">CLEAR CACHE</string>
+    <string name="local_lib_hdr">LOCAL LIBRARY</string>
+    <string name="local_lib_hint">UNCHECKED FOLDERS STAY OUT OF THE LOCAL LIBRARY</string>
+    <string name="local_lib_none">GRANT MEDIA ACCESS ON THE LOCAL SCREEN</string>
+    <string name="local_lib_tracks">%1$d TRACKS</string>
     <string name="account_hdr">ACCOUNT</string>
     <string name="logout">LOGOUT</string>
     <string name="saved_servers">SAVED SERVERS</string>

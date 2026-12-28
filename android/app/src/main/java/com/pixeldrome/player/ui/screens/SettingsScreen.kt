@@ -38,6 +38,7 @@ import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.data.Appearance
 import com.pixeldrome.player.data.ServerProfile
 import com.pixeldrome.player.data.ServerSettings
+import com.pixeldrome.player.data.local.LocalMusicRepository
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.playback.PlaybackCache
 import com.pixeldrome.player.playback.PlayerRepository
@@ -72,6 +73,7 @@ sealed interface SettingsUiState {
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
+    private val localMusic = (app as PixelDromeApp).container.localMusic
 
     var uiState: SettingsUiState by mutableStateOf(SettingsUiState.Loading)
         private set
@@ -82,6 +84,13 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     var cacheUsedBytes by mutableStateOf(0L)
         private set
     var cacheMaxMb by mutableStateOf(512)
+        private set
+    /** Media folders for the library picker (M10) — empty without permission. */
+    var folders: List<LocalMusicRepository.LibraryFolder> by mutableStateOf(emptyList())
+        private set
+    var localRoots by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var localPermission by mutableStateOf(false)
         private set
 
     init {
@@ -98,6 +107,15 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             settingsRepository.profiles.collect { profiles = it }
         }
+        viewModelScope.launch {
+            settingsRepository.localRoots.collect { localRoots = it }
+        }
+        viewModelScope.launch {
+            localPermission = localMusic.hasPermission()
+            if (localPermission) {
+                folders = withContext(Dispatchers.IO) { localMusic.folders() }
+            }
+        }
     }
 
     fun useProfile(id: String, onSwitched: () -> Unit) {
@@ -110,6 +128,19 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteProfile(id: String) {
         viewModelScope.launch { settingsRepository.deleteProfile(id) }
+    }
+
+    /** Included folders — empty selection means every folder (the default). */
+    fun isIncluded(path: String): Boolean = localRoots.isEmpty() || path in localRoots
+
+    fun toggleFolder(path: String) {
+        val all = folders.map { it.path }.toSet()
+        val current = localRoots.ifEmpty { all }
+        val next = if (path in current) current - path else current + path
+        if (next.isEmpty()) return // the cabinet keeps at least one folder
+        val store = if (all.all { it in next }) emptySet() else next // "all picked" == default
+        localRoots = store // optimistic
+        viewModelScope.launch { settingsRepository.setLocalRoots(store) }
     }
 
     fun toggleScanlines() {
@@ -421,6 +452,61 @@ fun SettingsScreen(
                         onClick = viewModel::clearCache,
                         btnTag = "btn_clear_cache",
                     )
+
+                    Spacer(Modifier.height(16.dp))
+                    PixelSectionHeader(stringResource(R.string.local_lib_hdr))
+                    when {
+                        !viewModel.localPermission -> Text(
+                            text = stringResource(R.string.local_lib_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PixelTextDim,
+                        )
+                        viewModel.folders.isEmpty() -> Text(
+                            text = stringResource(R.string.nothing_local),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PixelTextDim,
+                        )
+                        else -> {
+                            Text(
+                                text = stringResource(R.string.local_lib_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = PixelTextDim,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            viewModel.folders.forEach { folder ->
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = folder.path,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = PixelText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.local_lib_tracks, folder.trackCount),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = PixelTextDim,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    PixelTab(
+                                        text = stringResource(
+                                            if (viewModel.isIncluded(folder.path)) R.string.on else R.string.off
+                                        ),
+                                        selected = viewModel.isIncluded(folder.path),
+                                        testTag = "tgl_folder_${folder.path}",
+                                        onClick = { viewModel.toggleFolder(folder.path) },
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     Spacer(Modifier.height(16.dp))
                     PixelSectionHeader(stringResource(R.string.account_hdr))
