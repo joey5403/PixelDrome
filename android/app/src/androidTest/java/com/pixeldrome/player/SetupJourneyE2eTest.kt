@@ -86,6 +86,9 @@ class SetupJourneyE2eTest {
 
     @Before
     fun startFakeNavidrome() {
+        // leftovers from crashed or manual sessions must not collide with this
+        // run's MediaStore contributions (dup names get "(1)" suffixes)
+        sweepInjectedMedia()
         // ABSOLUTE SILENCE during tests: playback is exercised, but the device
         // media stream is pinned to 0 for the whole run (the visualizer is
         // file-based and never needs audible output). Original volume restored
@@ -212,27 +215,47 @@ class SetupJourneyE2eTest {
         restoreMediaVolume()
         restoreUiSounds()
         // MediaStore contributions must not pollute the device between runs
+        sweepInjectedMedia()
+    }
+
+    /** Sweeps this suite's MediaStore rows by URI (before AND after a run) —
+     *  some images reject where-deletes, so rows are matched by query first. */
+    private fun sweepInjectedMedia() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         synchronized(injectedMedia) {
-            injectedMedia.forEach { context.contentResolver.delete(it, null, null) }
+            injectedMedia.forEach { runCatching { context.contentResolver.delete(it, null, null) } }
             injectedMedia.clear()
         }
         // belt-and-braces: a crashed run must not leak either — sweep by title
         // prefix (MediaStore suffixes duplicates with "(1)", "(2)" …)
-        runCatching {
-            context.contentResolver.delete(
-                android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                "${android.provider.MediaStore.Audio.Media.TITLE} LIKE ?",
-                arrayOf("Local Tune %"),
-            )
-        }
+        deleteByPrefix(
+            android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            android.provider.MediaStore.Audio.Media.TITLE,
+            "Local Tune %",
+        )
         // … and the planted `.lrc` sidecar lives in Downloads
+        deleteByPrefix(
+            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            android.provider.MediaStore.Downloads.DISPLAY_NAME,
+            "Local Tune %.lrc",
+        )
+    }
+
+    private fun deleteByPrefix(uri: android.net.Uri, column: String, prefix: String) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
         runCatching {
-            context.contentResolver.delete(
-                android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                "${android.provider.MediaStore.Downloads.DISPLAY_NAME} LIKE ?",
-                arrayOf("Local Tune %.lrc"),
-            )
+            context.contentResolver.query(uri, arrayOf("_id"), "$column LIKE ?", arrayOf(prefix), null)
+                ?.use { c ->
+                    while (c.moveToNext()) {
+                        runCatching {
+                            context.contentResolver.delete(
+                                android.content.ContentUris.withAppendedId(uri, c.getLong(0)),
+                                null,
+                                null,
+                            )
+                        }
+                    }
+                }
         }
     }
 
@@ -255,6 +278,9 @@ class SetupJourneyE2eTest {
             values,
         )!!
         context.contentResolver.openOutputStream(uri)!!.use { it.write(tinyWav()) }
+        // release pending so the row becomes visible (pending rows are hidden
+        // from queries) — with the IS_MUSIC filter gone from queryAll, scanned
+        // rows in ANY folder reach the library, not just Music/
         values.clear()
         values.put(android.provider.MediaStore.Audio.Media.IS_PENDING, 0)
         context.contentResolver.update(uri, values, null, null)
@@ -1043,8 +1069,9 @@ class SetupJourneyE2eTest {
         injectLocalWav("Local Tune One", "Music/") // a device track for the mixed
         // library (titles avoid "Pixel" so the deterministic server steps never
         // pick them up)
-        injectLocalWav("Local Tune Two", "Download/") // a second folder — the M10
-        // library-roots step unchecks it and watches it leave the LOCAL tab
+        injectLocalWav("Local Tune Two", "Podcasts/") // a second folder (the audio
+        // collection rejects Download/ — allowed dirs are Music, Podcasts, …) —
+        // the M10 library-roots step unchecks it and watches it leave LOCAL
         injectLocalLrc() // sidecar lyrics for "Local Tune One" (M11)
         // Deny state on demand: swap in a permission-denied stub. A real pm
         // revoke would kill the app process mid-run ("permissions revoked") —
@@ -1154,11 +1181,11 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithTag("tgl_folder_$mediaRoot/Music")
                 .fetchSemanticsNodes().isNotEmpty() &&
-                composeRule.onAllNodesWithTag("tgl_folder_$mediaRoot/Download")
+                composeRule.onAllNodesWithTag("tgl_folder_$mediaRoot/Podcasts")
                     .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("tgl_folder_$mediaRoot/Download")
-            .performScrollTo().clickNode() // uncheck Download
+        composeRule.onNodeWithTag("tgl_folder_$mediaRoot/Podcasts")
+            .performScrollTo().clickNode() // uncheck Podcasts
         composeRule.onNodeWithText(str(R.string.back)).clickNode() // settings -> library
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
