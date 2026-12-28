@@ -78,7 +78,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Real FFT pixel visualizer (file-based) | ✅ | M4 |
 | | Bayer-dithered cover art | ✅ | M4 |
 | | Lyrics: synced scrolling (tap cover to switch; full-width panel, no reflow) | ✅ | v1.1 · polish |
-| | Local lyrics (embedded USLT / `.lrc` sidecar) | 🔨 | M11 · v1.8 |
+| | Local lyrics (embedded USLT / `.lrc` sidecar) | ✅ | M11 · v1.8 |
 | | ♥ LIKED songs screen (`getStarred2`, newest first, play all) | ✅ | v1.1 |
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
@@ -88,7 +88,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Scanline/sound/language toggles | ✅ | M5 |
 | **Offline** | Album & playlist download + cache | ✅ | M6 |
 | | Offline marks & filtering | ✅ | M6 |
-| | ReplayGain gain metadata in the offline manifest | 🔨 | v1.8 |
+| | ReplayGain gain metadata in the offline manifest | ✅ | v1.8 |
 | **Cache** | Playback cache (LRU 512MB–4GB — replay from disk, no re-streaming) | ✅ | v1.3 |
 | | Download-while-playing (track finishes caching in background) | ✅ | v1.3 |
 | | Storage pane in settings (cache usage + CLEAR) | ✅ | v1.3 |
@@ -101,7 +101,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Dynamic color from system theme (optional mode) | ✅ | v1.2 |
 | | Android Auto | 💤 | unplanned — see §7 |
 | **Local** | Device music playback (MediaStore mixed library, `local:` ids) | ✅ | M8 · v1.6 |
-| | Media library roots — user-picked folders over MediaStore | 🔨 | M10 · v1.8 |
+| | Media library roots — user-picked folders over MediaStore | ✅ | M10 · v1.8 |
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
@@ -188,7 +188,7 @@ RE-ROLL that deals again).
 **Boundary**: no personalised profiling/telemetry (privacy default) — the picks
 come from server-side stats (recent) and true randomness only.
 
-### 🔨 M10 — Local library roots (target v1.8.0)
+### ✅ M10 — Local library roots
 **Goal**: the LOCAL tab holds *the user's* music. A media library whose folders
 the user picks — MediaStore stays the single source (metadata, album art and
 `local:` ids keep working untouched); "the library" is just a set of included
@@ -205,10 +205,9 @@ top-level folders, one toggle per folder, defaulting to everything.
 file index — folders MediaStore doesn't index stay invisible (same as v1.6);
 folder granularity deeper than top-level is a revisit item.
 
-**Remaining**: `./scripts/ci.sh --device` (unit + bilingual journey with step 26)
-· pixel design review at sw384dp/sw480dp · release.
+**Remaining**: nothing — landed with v1.8.0.
 
-### 🔨 M11 — Local lyrics (target v1.8.0)
+### ✅ M11 — Local lyrics
 **Goal**: local tracks sing along too. The v1.1 synced-lyrics pipeline (cover
 area, position-driven) serves `local:` tracks from embedded USLT and `.lrc`
 sidecars.
@@ -227,8 +226,7 @@ lyric services — only what the file itself carries.
 must be discovered as its own MediaStore row (matched by base name), and the
 journey's injection must plant it accordingly.
 
-**Remaining**: `./scripts/ci.sh --device` (unit + bilingual journey with step 27)
-· pixel design review at sw384dp/sw480dp · release.
+**Remaining**: nothing — landed with v1.8.0.
 
 ---
 
@@ -342,7 +340,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.5.0** | cache-complete mark (`▣`) · fix: hearts ignored server `starred` | ✅ released 2026-12-26 |
 | **v1.6.0** | local music playback (mixed library, M8) | ✅ released 2026-12-26 |
 | **v1.7.0** | FOR YOU home · random list becomes random songs | ✅ released 2026-12-26 |
-| **v1.8.0** | local library roots (M10) · local lyrics (M11) · offline gain metadata | 🔨 in development |
+| **v1.8.0** | local library roots (M10) · local lyrics (M11) · offline gain metadata | ✅ released 2026-12-28 |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -355,15 +353,15 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | Heart on widget / media notification | ✅ |
 | ~~Playlist drag reorder · tablet two-pane · search history~~ | → moved to **v1.2** |
 
-### v1.8.0 scope ("The Media Cabinet") — in development
+### v1.8.0 scope ("The Media Cabinet") — released 2026-12-28
 
 The "finish the local story" release: what M8 deliberately deferred gets done.
 
 | Item | Status |
 |---|---|
-| Media library roots (M10) — folder picker with counts · include/exclude toggles · `topLevelRoot()` path filter · e2e step 26 | ✅ landed — pending `./scripts/ci.sh --device` |
-| Local lyrics (M11) — embedded USLT + `.lrc` sidecar into the v1.1 sync pipeline | ✅ landed — pending `./scripts/ci.sh --device` |
-| Offline gain metadata — ReplayGain gains stored in the offline manifest (§5 polish) | ✅ landed — pending `./scripts/ci.sh --device` |
+| Media library roots (M10) — folder picker with counts · include/exclude toggles · `topLevelRoot()` path filter · e2e step 26 | ✅ |
+| Local lyrics (M11) — embedded USLT + `.lrc` sidecar into the v1.1 sync pipeline | ✅ |
+| Offline gain metadata — ReplayGain gains stored in the offline manifest (§5 polish) | ✅ |
 | ~~SettingsRepository password TODO~~ (stale — Crypto already encrypts) | ✅ landed with M10 |
 
 ---
