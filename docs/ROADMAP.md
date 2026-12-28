@@ -199,11 +199,17 @@ top-level folders, one toggle per folder, defaulting to everything.
 | Library folders picker (top-level MediaStore dirs + track counts) | MediaStore scan | S | settings gains a `LOCAL LIBRARY` pane listing every folder holding device music with its count |
 | Folder include/exclude toggles | DataStore `local_roots` | S | unchecking a folder drops its tracks from LOCAL browse + mixed search; empty selection = all folders (default); at least one folder always stays on |
 | Path filter over the `Child` rows | `topLevelRoot()` path math | S | JVM tests cover internal / SD / OTG / legacy path shapes; `resolve()` stays unfiltered — likes, queue and session restore keep playing from an unchecked folder |
-| e2e journey step 26 | MediaStore injection in two folders | S | two injected folders offered with counts → uncheck `Download` → its track vanishes from LOCAL, the `Music` track stays |
+| e2e journey step 26 | MediaStore injection in two folders | S | two injected folders offered with counts → uncheck `Podcasts` → its track vanishes from LOCAL, the `Music` track stays |
 
 **Boundary** (the "based on MediaStore" decision): no SAF custom trees, no own
 file index — folders MediaStore doesn't index stay invisible (same as v1.6);
 folder granularity deeper than top-level is a revisit item.
+
+**Query note** (found by the journey): the library reads the audio rows
+*without* the `IS_MUSIC` flag — on Android 10+ that column is directory-derived
+(1 only for `Music/`, 0 elsewhere) and write-locked after scan, so it would
+silently lock the library to one folder and defeat the whole picker. System
+sound dirs (`Alarms`/`Notifications`/`Ringtones`) are never in, in Kotlin.
 
 **Remaining**: nothing — landed with v1.8.0.
 
