@@ -29,7 +29,7 @@ fun SubsonicRepository.queueItems(
         artist = song.artist ?: fallbackArtist ?: "UNKNOWN",
         album = song.album ?: fallbackAlbum ?: "",
         artUrl = coverArtUrl(song.coverArt),
-        streamUrl = streamUrl(song.id),
+        streamUrl = streamUrl(song.id, suffix = song.suffix),
         quality = qualityLabel(song.suffix, song.bitRate),
         replayGain = song.replayGain,
         starred = song.starred != null,

@@ -47,6 +47,30 @@ class SubsonicRepositoryTest {
     }
 
     @Test
+    fun dsdOriginalQualityAsksForFlacTranscode() {
+        // Media3 ships no DSD decoder: raw DSF dies silently. The server's
+        // lossless FLAC transcode plays (verified against Navidrome).
+        val url = repo(maxBitRate = 0).streamUrl("tr-1", suffix = "dsf")
+        assertTrue(url.contains("maxBitRate=0&format=flac"))
+    }
+
+    @Test
+    fun dsdFamilyIsCaseInsensitiveAndCoversDff() {
+        assertTrue(repo().streamUrl("t", suffix = "DSF").contains("format=flac"))
+        assertTrue(repo().streamUrl("t", suffix = "dff").contains("format=flac"))
+        assertFalse(repo().streamUrl("t", suffix = "flac").contains("format=flac"))
+        assertFalse(repo().streamUrl("t", suffix = null).contains("format=flac"))
+    }
+
+    @Test
+    fun cappedQualityStillTranscodesDsdServerSide() {
+        // a bitrate cap already forces a server-side transcode — don't override
+        // the server's format choice, just never hand it raw DSD at ORIGINAL
+        val url = repo(maxBitRate = 128).streamUrl("tr-1", suffix = "dsf")
+        assertFalse(url.contains("format=flac"))
+    }
+
+    @Test
     fun coverArtUrlsAreStableAcrossCalls() {
         // Regression: URLs used to mint a fresh salt per call, which broke
         // Coil caching and starved the main thread during playback.

@@ -322,6 +322,11 @@ queries, and collections whitelist primary directories (audio rejects
 | ~~Offline copies lack gain metadata~~ | ✅ done (v1.8) | gains now stored in the offline manifest and applied when playing offline copies |
 
 **Known bugs**:
+- ~~🔧 **DSD (DSF/DFF) server tracks couldn't play** (≤ v1.8.0)~~ — ✅ fixed (v1.8.1):
+  ORIGINAL quality requested `format=raw`, handing raw DSD to Media3 (which ships no
+  DSD decoder) and dying with no error UI. DSD-family sources now request the server's
+  lossless FLAC transcode (`format=flac`, verified against Navidrome) — including
+  offline downloads of those tracks. Local DSD files stay out of scope for now (§7).
 - ~~🔧 **Mini-bar play/pause icon inverted** (v1.2.0)~~ — ✅ fixed: the mini bar showed
   ▶ while playing and ❚❚ while paused (condition swapped in `PixelComponents.kt`);
   the widget (`PlayerWidget.kt`) was always correct. Regression asserted in e2e step 4.
@@ -376,6 +381,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.6.0** | local music playback (mixed library, M8) | ✅ released 2026-12-26 |
 | **v1.7.0** | FOR YOU home · random list becomes random songs | ✅ released 2026-12-26 |
 | **v1.8.0** | local library roots (M10) · local lyrics (M11) · offline gain metadata | ✅ released 2026-12-28 |
+| **v1.8.1** | fix: DSD (DSF/DFF) server playback — FLAC transcode instead of raw | 🔨 in development |
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | 📋 planned |
 
 ### v1.1 scope ("The Like Release") — all landed
@@ -423,3 +429,4 @@ clear reason. Nothing here blocks a release.
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
 | **Folder granularity deeper than top-level** (per-album media folders) | S | top-level roots covered the M10 ask; deeper trees need a folder-picker UI | users start picking music from nested folders / users ask |
 | **Live spectrum wallpaper / ambient mode** | S | battery vs. polish trade-off unclear | lockscreen pixel charm gets asked for |
+| **Local DSD playback** (DSF/DFF via a DSD→PCM decoder behind a Media3 renderer) | L | needs a dsd2pcm-style decoder + DSP/battery verification on the reference device; server DSD streams already transcode to FLAC (v1.8.1) | users want their DSD rips offline / users ask |

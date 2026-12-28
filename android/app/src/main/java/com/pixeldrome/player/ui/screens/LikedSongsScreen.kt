@@ -123,7 +123,7 @@ class LikedViewModel(app: Application) : AndroidViewModel(app) {
                         artist = it.artist ?: "UNKNOWN",
                         album = it.album ?: "",
                         artUrl = if (local) it.coverArt.orEmpty() else repo.coverArtUrl(it.coverArt),
-                        streamUrl = if (local) localMusic.contentUri(it.id).orEmpty() else repo.streamUrl(it.id),
+                        streamUrl = if (local) localMusic.contentUri(it.id).orEmpty() else repo.streamUrl(it.id, suffix = it.suffix),
                         quality = com.pixeldrome.player.playback.qualityLabel(it.suffix, it.bitRate),
                         replayGain = it.replayGain,
                         starred = true, // every row is liked by definition

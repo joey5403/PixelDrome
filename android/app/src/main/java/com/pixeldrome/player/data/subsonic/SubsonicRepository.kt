@@ -203,14 +203,25 @@ class SubsonicRepository(val settings: ServerSettings) {
     fun coverArtUrl(coverArtId: String?, size: Int = 480): String =
         "${settings.restUrl}getCoverArt?id=${coverArtId.orEmpty()}&size=$size&$authQuery"
 
+    /** DSD-family sources Media3 can't decode raw (it ships no DSD decoder). */
+    private val dsdSuffixes = setOf("dsf", "dff", "dsd")
+
     /**
      * maxBitRate = 0 is ORIGINAL quality — force `format=raw` so no server-side
      * transcode can slip in; capped values let the server pick its transcode
      * format (the cap is a ceiling, not a target).
+     *
+     * DSD exception (v1.8.1): raw DSF/DFF cannot be decoded by Media3, so
+     * ORIGINAL asks for the server's lossless FLAC transcode instead — verified
+     * against Navidrome (`format=flac` → `audio/flac`, its ffmpeg transcoder).
      */
-    fun streamUrl(id: String, maxBitRate: Int = settings.maxBitRate): String {
-        val raw = if (maxBitRate == 0) "&format=raw" else ""
-        return "${settings.restUrl}stream?id=$id&maxBitRate=$maxBitRate$raw&$authQuery"
+    fun streamUrl(id: String, maxBitRate: Int = settings.maxBitRate, suffix: String? = null): String {
+        val format = when {
+            maxBitRate != 0 -> ""
+            suffix?.lowercase() in dsdSuffixes -> "&format=flac"
+            else -> "&format=raw"
+        }
+        return "${settings.restUrl}stream?id=$id&maxBitRate=$maxBitRate$format&$authQuery"
     }
 
     }

@@ -144,7 +144,7 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
                         duration = song.duration,
                         replayGain = song.replayGain,
                     ),
-                    streamUrl = repo.streamUrl(song.id),
+                    streamUrl = repo.streamUrl(song.id, suffix = song.suffix),
                 )
             }
             offlineState = if (album.song.all { com.pixeldrome.player.data.offline.OfflineStore.isDownloaded(it.id) }) {
