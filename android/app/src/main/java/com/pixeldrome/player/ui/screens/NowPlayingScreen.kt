@@ -43,6 +43,8 @@ import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.playback.RepeatMode
 import com.pixeldrome.player.playback.SleepTimer
 import com.pixeldrome.player.PixelDromeApp
+import com.pixeldrome.player.data.local.LocalLyrics
+import com.pixeldrome.player.data.local.LocalMusicRepository
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelProgress
@@ -357,6 +359,20 @@ class LyricsViewModel(app: Application) : AndroidViewModel(app) {
         if (trackId.isEmpty()) return
         loading = true
         viewModelScope.launch {
+            // `local:` tracks sing from their own file (M11) — sidecar / USLT,
+            // never the server
+            if (LocalMusicRepository.isLocal(trackId)) {
+                val local = (getApplication() as PixelDromeApp).container.localMusic
+                val data = local.resolve(trackId)?.let { child ->
+                    local.contentUri(trackId)?.let { uri ->
+                        LocalLyrics.lyrics(getApplication(), child, uri)
+                    }
+                }
+                lines = data?.lines.orEmpty()
+                synced = data?.synced ?: false
+                loading = false
+                return@launch
+            }
             val settings = settingsRepository.settings.first() ?: run {
                 loading = false
                 return@launch
