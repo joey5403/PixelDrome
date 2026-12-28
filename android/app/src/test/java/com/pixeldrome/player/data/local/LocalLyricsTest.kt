@@ -108,6 +108,46 @@ class LocalLyricsTest {
         assertNull(LocalLyrics.usltText(ByteArray(4)))
     }
 
+    /* ----------------------- FLAC Vorbis comments (v1.9) -------------------- */
+
+    @Test
+    fun flacVorbisUnsyncedLyrics() {
+        val flac = flac(streamInfo(), vorbis("UNSYNCEDLYRICS" to "hello\nworld"))
+        assertEquals("hello\nworld", LocalLyrics.flacVorbisLyrics(flac))
+    }
+
+    @Test
+    fun flacVorbisPrefersPlainLyricsTag() {
+        val flac = flac(streamInfo(), vorbis("UNSYNCEDLYRICS" to "other", "LYRICS" to "preferred"))
+        assertEquals("preferred", LocalLyrics.flacVorbisLyrics(flac))
+    }
+
+    @Test
+    fun flacVorbisBase64Variant() {
+        val b64 = java.util.Base64.getEncoder().encodeToString("from base64".toByteArray())
+        val flac = flac(streamInfo(), vorbis("LYRICS_BASE64" to b64))
+        assertEquals("from base64", LocalLyrics.flacVorbisLyrics(flac))
+    }
+
+    @Test
+    fun flacVorbisSkipsPictureBlocks() {
+        val flac = flac(
+            streamInfo(),
+            block(6, ByteArray(64) { it.toByte() }), // PICTURE
+            vorbis("LYRICS" to "late"),
+        )
+        assertEquals("late", LocalLyrics.flacVorbisLyrics(flac))
+    }
+
+    @Test
+    fun flacWithoutLyricsIsNull() {
+        assertNull(LocalLyrics.flacVorbisLyrics(flac(streamInfo(last = true))))
+        assertNull(LocalLyrics.flacVorbisLyrics(flac(streamInfo(), vorbis("ARTIST" to "nobody"))))
+        assertNull(LocalLyrics.flacVorbisLyrics("not a flac file".toByteArray()))
+        assertNull(LocalLyrics.flacVorbisLyrics(byteArrayOf(0x66, 0x4C, 0x61, 0x43))) // truncated
+        assertNull(LocalLyrics.flacVorbisLyrics(flac(streamInfo(), block(4, ByteArray(10))))) // junk block
+    }
+
     /* ------------------------------- tag builders ---------------------------- */
 
     private fun usltFrame(encoding: Int, descriptor: ByteArray, text: ByteArray): ByteArray =
@@ -134,4 +174,41 @@ class LocalLyricsTest {
 
     private fun be24(v: Int): ByteArray =
         byteArrayOf((v shr 16).toByte(), (v shr 8).toByte(), v.toByte())
+
+    /* ------------------------------ FLAC builders ---------------------------- */
+
+    private fun block(type: Int, payload: ByteArray, last: Boolean = false): ByteArray {
+        val header = byteArrayOf(
+            ((if (last) 0x80 else 0) or type).toByte(),
+            ((payload.size shr 16) and 0xFF).toByte(),
+            ((payload.size shr 8) and 0xFF).toByte(),
+            (payload.size and 0xFF).toByte(),
+        )
+        return header + payload
+    }
+
+    private fun streamInfo(last: Boolean = false): ByteArray = block(0, ByteArray(34), last)
+
+    private fun vorbis(vararg entries: Pair<String, String>): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        fun u32(v: Int) = out.write(
+            byteArrayOf(
+                (v and 0xFF).toByte(), ((v shr 8) and 0xFF).toByte(),
+                ((v shr 16) and 0xFF).toByte(), ((v shr 24) and 0xFF).toByte(),
+            ),
+        )
+        val vendor = "PixelDromeTest".toByteArray()
+        u32(vendor.size)
+        out.write(vendor)
+        u32(entries.size)
+        entries.forEach { (k, v) ->
+            val e = "$k=$v".toByteArray()
+            u32(e.size)
+            out.write(e)
+        }
+        return block(4, out.toByteArray())
+    }
+
+    private fun flac(vararg blocks: ByteArray): ByteArray =
+        "fLaC".toByteArray() + blocks.fold(ByteArray(0)) { acc, b -> acc + b }
 }

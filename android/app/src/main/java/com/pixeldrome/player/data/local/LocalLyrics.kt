@@ -21,11 +21,19 @@ import kotlinx.coroutines.withContext
  */
 object LocalLyrics {
 
-    /** Sidecar first (better formatting usually), embedded USLT second. */
+    /** Sidecar first (better formatting usually), embedded words second. */
     suspend fun lyrics(context: Context, track: Child, contentUri: String):
         SubsonicRepository.LyricsData? = withContext(Dispatchers.IO) {
         sidecar(context, track)?.let { return@withContext it }
-        uslt(context, contentUri)
+        val head = embeddedHead(context, contentUri) ?: return@withContext null
+        embedded(head)?.let { text ->
+            val lines = text.lines().map { it.trim() }.filter { it.isNotBlank() }
+            if (lines.isEmpty()) null
+            else SubsonicRepository.LyricsData(
+                lines = lines.map { null to it },
+                synced = false,
+            )
+        }
     }
 
     /* ------------------------------ .lrc sidecar ------------------------------ */
@@ -98,21 +106,94 @@ object LocalLyrics {
         else -> frac.take(3).toLong()
     }
 
-    /* --------------------------- embedded ID3 USLT --------------------------- */
+    /* --------------------------- embedded lyrics ---------------------------- */
 
-    private fun uslt(context: Context, contentUri: String): SubsonicRepository.LyricsData? =
+    /** Metadata lives at the head — bounded read (album art must not come along). */
+    private const val EMBEDDED_HEAD_BYTES = 512 * 1024
+
+    private fun embeddedHead(context: Context, contentUri: String): ByteArray? =
         runCatching {
-            val bytes = context.contentResolver.openInputStream(Uri.parse(contentUri))
-                ?.use { it.readBytes() } ?: return@runCatching null
-            usltText(bytes)?.let { text ->
-                val lines = text.lines().map { it.trim() }.filter { it.isNotBlank() }
-                if (lines.isEmpty()) null
-                else SubsonicRepository.LyricsData(
-                    lines = lines.map { null to it },
-                    synced = false,
-                )
+            context.contentResolver.openInputStream(Uri.parse(contentUri))?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8 * 1024)
+                while (out.size() < EMBEDDED_HEAD_BYTES) {
+                    val n = input.read(buf, 0, minOf(buf.size, EMBEDDED_HEAD_BYTES - out.size()))
+                    if (n <= 0) break
+                    out.write(buf, 0, n)
+                }
+                out.toByteArray()
             }
         }.getOrNull()
+
+    /** FLAC Vorbis comments first (v1.9), then ID3v2 `USLT` (v1.8/M11). */
+    private fun embedded(bytes: ByteArray): String? =
+        flacVorbisLyrics(bytes)?.takeIf { it.isNotBlank() }
+            ?: usltText(bytes)?.takeIf { it.isNotBlank() }
+
+    /**
+     * FLAC Vorbis-comment lyrics — `LYRICS`/`UNSYNCEDLYRICS` (plain) or the
+     * `LYRICS_BASE64` variant some taggers write. The comment block lives near
+     * the head; pure byte math, JVM-tested.
+     */
+    internal fun flacVorbisLyrics(bytes: ByteArray): String? {
+        if (bytes.size < 8 || bytes.decodeToString(0, 4) != "fLaC") return null
+        var pos = 4
+        while (pos + 4 <= bytes.size) {
+            val isLast = (bytes[pos].toInt() and 0x80) != 0
+            val type = bytes[pos].toInt() and 0x7F
+            val len = ((bytes[pos + 1].toInt() and 0xFF) shl 16) or
+                ((bytes[pos + 2].toInt() and 0xFF) shl 8) or (bytes[pos + 3].toInt() and 0xFF)
+            pos += 4
+            if (pos + len > bytes.size) return null // truncated head
+            if (type == 4) return vorbisCommentLyrics(bytes, pos, pos + len)
+            pos += len
+            if (isLast) return null
+        }
+        return null
+    }
+
+    /** One VORBIS_COMMENT block: vendor string + `KEY=value` entries. */
+    private fun vorbisCommentLyrics(b: ByteArray, start: Int, end: Int): String? {
+        var pos = start
+        fun u32(): Int {
+            if (pos + 4 > end) return -1
+            val v = (b[pos].toInt() and 0xFF) or ((b[pos + 1].toInt() and 0xFF) shl 8) or
+                ((b[pos + 2].toInt() and 0xFF) shl 16) or ((b[pos + 3].toInt() and 0xFF) shl 24)
+            pos += 4
+            return v
+        }
+        val vendorLen = u32()
+        if (vendorLen < 0) return null
+        pos += vendorLen
+        if (pos > end) return null
+        val count = u32()
+        if (count < 0) return null
+        var best: Pair<Int, String>? = null // priority → text
+        repeat(count.coerceIn(0, 4096)) {
+            val len = u32()
+            if (len < 0 || pos + len > end) return best?.second
+            val entry = b.decodeToString(pos, pos + len)
+            pos += len
+            val key = entry.substringBefore('=').trim().uppercase()
+            val value = entry.substringAfter('=', "").trim()
+            val prio = when (key) {
+                "LYRICS" -> 0
+                "UNSYNCEDLYRICS" -> 1
+                "LYRICS_BASE64" -> 2
+                else -> -1
+            }
+            val text = if (key == "LYRICS_BASE64") decodeBase64(value) else value
+            if (prio >= 0 && text.isNotBlank() && prio < (best?.first ?: Int.MAX_VALUE)) {
+                best = prio to text
+            }
+        }
+        return best?.second
+    }
+
+    private fun decodeBase64(value: String): String =
+        runCatching { String(java.util.Base64.getDecoder().decode(value)) }.getOrDefault("")
+
+    /* --------------------------- ID3v2 USLT (MP3) --------------------------- */
 
     /**
      * ID3v2.2/2.3/2.4 `USLT` frame text (unsynced lyrics live in the tag).
