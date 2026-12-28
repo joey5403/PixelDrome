@@ -223,22 +223,32 @@ class SetupJourneyE2eTest {
             context.contentResolver.delete(
                 android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 "${android.provider.MediaStore.Audio.Media.TITLE} LIKE ?",
-                arrayOf("Local Tune One%"),
+                arrayOf("Local Tune %"),
+            )
+        }
+        // … and the planted `.lrc` sidecar lives in Downloads
+        runCatching {
+            context.contentResolver.delete(
+                android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                "${android.provider.MediaStore.Downloads.DISPLAY_NAME} LIKE ?",
+                arrayOf("Local Tune %.lrc"),
             )
         }
     }
 
-    /** Contributes a tiny WAV to MediaStore — a `local:` track for the M8 journey. */
-    private fun injectLocalWav() {
+    /** Contributes a tiny WAV to MediaStore — a `local:` track for the M8 journey.
+     *  [dir] is the volume-relative folder (M10: library roots are folder picks). */
+    private fun injectLocalWav(title: String, dir: String) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val values = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Audio.Media.DISPLAY_NAME, "Local Tune One.wav")
-            put(android.provider.MediaStore.Audio.Media.TITLE, "Local Tune One")
+            put(android.provider.MediaStore.Audio.Media.DISPLAY_NAME, "$title.wav")
+            put(android.provider.MediaStore.Audio.Media.TITLE, title)
             put(android.provider.MediaStore.Audio.Media.ARTIST, "Local Master")
             put(android.provider.MediaStore.Audio.Media.ALBUM, "Local Album One")
             put(android.provider.MediaStore.Audio.Media.MIME_TYPE, "audio/wav")
             put(android.provider.MediaStore.Audio.Media.IS_MUSIC, 1)
             put(android.provider.MediaStore.Audio.Media.IS_PENDING, 1)
+            put(android.provider.MediaStore.Audio.Media.RELATIVE_PATH, dir)
         }
         val uri = context.contentResolver.insert(
             android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -247,6 +257,26 @@ class SetupJourneyE2eTest {
         context.contentResolver.openOutputStream(uri)!!.use { it.write(tinyWav()) }
         values.clear()
         values.put(android.provider.MediaStore.Audio.Media.IS_PENDING, 0)
+        context.contentResolver.update(uri, values, null, null)
+        injectedMedia.add(uri)
+    }
+
+    /** Plants a `.lrc` sidecar for the local journey (M11) — contributed via
+     *  Downloads (the proven MediaStore path in this suite; raw paths are
+     *  unreadable under scoped storage), matched by base name. */
+    private fun injectLocalLrc() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val values = android.content.ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, "Local Tune One.lrc")
+            put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+        context.contentResolver.openOutputStream(uri)!!.use {
+            it.write("[00:00.10]LOCAL LYRIC ONE\n[00:02.00]LOCAL LYRIC TWO\n".toByteArray())
+        }
+        values.clear()
+        values.put(MediaStore.Downloads.IS_PENDING, 0)
         context.contentResolver.update(uri, values, null, null)
         injectedMedia.add(uri)
     }
@@ -933,6 +963,28 @@ class SetupJourneyE2eTest {
             composeRule.onAllNodesWithText("Chip Masters · Pixel Album One")
                 .fetchSemanticsNodes().size == 2
         }
+        // offline copies carry their ReplayGain gains (§5) — loudness
+        // normalisation must survive playing off the manifest, no server
+        composeRule.waitUntil(TIMEOUT_MS) {
+            com.pixeldrome.player.data.offline.OfflineStore.tracks.value
+                .firstOrNull { it.id == "tr-1" }?.replayGain != null
+        }
+        composeRule.onNodeWithTag("offline_row_tr-1").performScrollTo().clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            val s = PlayerRepository.state.value
+            s.trackId == "tr-1" && s.isPlaying
+        }
+        com.pixeldrome.player.playback.PlaybackGain.setMode(
+            com.pixeldrome.player.playback.PlaybackGain.Mode.TRACK
+        )
+        composeRule.waitUntil(TIMEOUT_MS) {
+            kotlin.math.abs(
+                com.pixeldrome.player.playback.PlaybackGain.volume.value - 0.5f
+            ) < 0.05f
+        }
+        com.pixeldrome.player.playback.PlaybackGain.setMode(
+            com.pixeldrome.player.playback.PlaybackGain.Mode.OFF
+        )
 
         // --- 22. v1.1: LIKED songs — heart a track, list it, play all, unlike ---
         composeRule.onNodeWithText(str(R.string.back)).clickNode() // offline -> library
@@ -988,8 +1040,12 @@ class SetupJourneyE2eTest {
         assertShown(str(R.string.type_search))
 
         // --- 24. v1.6 M8: local music — permission gate, playback, likes, search ---
-        injectLocalWav() // a device track for the mixed library (title avoids
-        // "Pixel" so the deterministic server steps never pick it up)
+        injectLocalWav("Local Tune One", "Music/") // a device track for the mixed
+        // library (titles avoid "Pixel" so the deterministic server steps never
+        // pick them up)
+        injectLocalWav("Local Tune Two", "Download/") // a second folder — the M10
+        // library-roots step unchecks it and watches it leave the LOCAL tab
+        injectLocalLrc() // sidecar lyrics for "Local Tune One" (M11)
         // Deny state on demand: swap in a permission-denied stub. A real pm
         // revoke would kill the app process mid-run ("permissions revoked") —
         // and the instrumentation runs inside it.
@@ -1081,6 +1137,53 @@ class SetupJourneyE2eTest {
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText("Pixel Track One").fetchSemanticsNodes().isNotEmpty()
         }
+
+        // --- 26. v1.8 M10: media folders — the local library is the user's pick ---
+        composeRule.onNodeWithTag("nav_local").performScrollTo().clickNode()
+        waitTag("hdr_local")
+        assertShown("Local Tune One") // both injected folders are in the library …
+        assertShown("Local Tune Two")
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // local -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_settings").performScrollTo().clickNode()
+        waitTag("hdr_settings")
+        val mediaRoot = android.os.Environment.getExternalStorageDirectory().absolutePath
+        // both folders are offered in the picker, each with its track count
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithTag("tgl_folder_$mediaRoot/Music")
+                .fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithTag("tgl_folder_$mediaRoot/Download")
+                    .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("tgl_folder_$mediaRoot/Download")
+            .performScrollTo().clickNode() // uncheck Download
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // settings -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_local").performScrollTo().clickNode()
+        waitTag("hdr_local")
+        assertShown("Local Tune One") // the checked folder stays …
+        composeRule.waitUntil(TIMEOUT_MS) { // … and the unchecked one leaves
+            composeRule.onAllNodesWithText("Local Tune Two").fetchSemanticsNodes().isEmpty()
+        }
+
+        // --- 27. v1.8 M11: local lyrics — the file's own words, never fetched ---
+        // (the planted `.lrc` sidecar wins over any embedded USLT)
+        composeRule.onNodeWithText("Local Tune One").clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.trackId?.startsWith("local:") == true
+        }
+        composeRule.onNodeWithTag("now_playing_bar").clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.footer), substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("cover_area").clickNode() // cover -> lyrics
+        assertShown("LOCAL LYRIC ONE", substring = true)
+        assertShown("LOCAL LYRIC TWO", substring = true)
     }
 
     // --- helpers ---
