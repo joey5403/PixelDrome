@@ -14,6 +14,46 @@ fun qualityLabel(suffix: String?, bitRate: Int?): String? {
     }
 }
 
+/** Codec name of the *stream* the decoder receives — truth-badge (v1.8.2). */
+fun streamCodecName(contentType: String?, sampleMimeType: String?): String? {
+    val mime = (contentType ?: sampleMimeType)
+        ?.substringBefore(';')?.trim()?.lowercase() ?: return null
+    return when (mime) {
+        "audio/mpeg", "audio/mp3" -> "MP3"
+        "audio/flac", "audio/x-flac" -> "FLAC"
+        "audio/ogg", "audio/vorbis", "audio/x-vorbis" -> "OGG"
+        "audio/opus", "audio/x-opus" -> "OPUS"
+        "audio/mp4", "audio/aac", "audio/aacp", "audio/x-aac" -> "AAC"
+        "audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave" -> "WAV"
+        else -> null
+    }
+}
+
+/**
+ * Truth-badge for Now Playing: codec + bitrate of what the decoder actually
+ * receives — a transcoded stream (DSD→FLAC, capped quality) differs from the
+ * catalog metadata the badge used to show. The rate comes from the stream's
+ * Format when known, else Content-Length ÷ duration; [fallback] (the catalog
+ * label) survives when the stream can't be named.
+ */
+fun streamQualityLabel(
+    contentType: String?,
+    sampleMimeType: String?,
+    formatBitrate: Int,
+    contentLength: Long?,
+    durationMs: Long,
+    fallback: String?,
+): String? {
+    val codec = streamCodecName(contentType, sampleMimeType) ?: return fallback
+    val kbps = when {
+        formatBitrate > 0 -> formatBitrate / 1000
+        contentLength != null && contentLength > 0 && durationMs > 0 ->
+            (contentLength * 8 / durationMs).toInt() // bytes*8/ms = kbit/s
+        else -> null
+    }
+    return if (kbps != null && kbps > 0) "$codec · ${kbps}K" else codec
+}
+
 /**
  * Maps Subsonic tracks to playback queue items with resolved stream/art URLs.
  * Shared by album playback and search playback.

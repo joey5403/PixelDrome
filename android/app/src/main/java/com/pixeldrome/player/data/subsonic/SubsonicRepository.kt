@@ -221,7 +221,9 @@ class SubsonicRepository(val settings: ServerSettings) {
             suffix?.lowercase() in dsdSuffixes -> "&format=flac"
             else -> "&format=raw"
         }
-        return "${settings.restUrl}stream?id=$id&maxBitRate=$maxBitRate$format&$authQuery"
+        // estimateContentLength: the response carries Content-Length so the
+        // quality badge can report the stream's real bitrate (v1.8.2)
+        return "${settings.restUrl}stream?id=$id&maxBitRate=$maxBitRate$format&estimateContentLength=true&$authQuery"
     }
 
     }

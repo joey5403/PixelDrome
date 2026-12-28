@@ -558,7 +558,9 @@ class SetupJourneyE2eTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         assertVisible("Pixel Track One")
-        assertShown("WAV · 1411K") // quality badge — codec · bitrate
+        assertShown("WAV · 128K") // truth-badge (v1.8.2): the *stream* is 128K —
+        // the catalog claims 1411K (the source file's rate); Now Playing
+        // reports what the decoder actually receives
         // (regression: server-liked with zero local toggles must render the
         //  filled heart — this badge used to read local overrides only)
         composeRule.onNodeWithTag("like_tr-1").assertIsSelected()

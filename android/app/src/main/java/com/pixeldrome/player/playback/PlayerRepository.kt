@@ -100,6 +100,13 @@ object PlayerRepository {
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
+    /**
+     * Stream-truth quality badges per track (v1.8.2): what the decoder actually
+     * receives — these win over the catalog labels in the metadata, which
+     * [publish] would otherwise copy back on every state tick. Main-thread only.
+     */
+    private val streamTruth = mutableMapOf<String, String>()
+
     /** Fired whenever a new track starts (trackId changes). Used for scrobbling. */
     var onTrackStarted: ((String) -> Unit)? = null
 
@@ -258,6 +265,33 @@ object PlayerRepository {
         controller?.let { if (it.isPlaying) it.pause() else it.play() }
     }
 
+    /**
+     * Quality-badge truth (v1.8.2): codec + bitrate of the stream the decoder
+     * actually receives — called from PlaybackService's analytics listener,
+     * which sees the response headers and the extracted Format. Streams that
+     * can't be named keep their catalog label (fallback), so local files and
+     * odd containers stay unchanged.
+     */
+    fun onStreamInfo(
+        mediaId: String,
+        contentType: String?,
+        sampleMimeType: String?,
+        formatBitrate: Int,
+        contentLength: Long?,
+        durationMs: Long,
+    ) {
+        val current = _state.value
+        if (mediaId != current.trackId) return // stale load from a previous track
+        val label = streamQualityLabel(
+            contentType, sampleMimeType, formatBitrate, contentLength,
+            durationMs.takeIf { it > 0 } ?: current.durationMs, current.quality,
+        ) ?: return
+        if (label != current.quality) {
+            streamTruth[mediaId] = label
+            _state.update { it.copy(quality = label) }
+        }
+    }
+
     fun pause() {
         controller?.pause()
     }
@@ -356,7 +390,7 @@ object PlayerRepository {
                 },
                 queue = queue,
                 currentIndex = player.currentMediaItemIndex,
-                quality = metadata?.extras?.getString(KEY_QUALITY),
+                quality = streamTruth[item?.mediaId] ?: metadata?.extras?.getString(KEY_QUALITY),
                 starred = metadata?.extras?.getBoolean(KEY_STARRED) ?: false,
             )
         }

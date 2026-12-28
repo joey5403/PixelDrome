@@ -33,6 +33,34 @@ class PlaybackService : MediaSessionService() {
                 )
             )
             .build()
+        // Quality-badge truth (v1.8.2): report the stream the decoder actually
+        // receives — transcoded streams (DSD→FLAC, capped quality) differ from
+        // the catalog metadata. Response Content-Type + the extracted Format /
+        // Content-Length give the real codec and bitrate.
+        player.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            override fun onLoadCompleted(
+                eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo,
+                mediaLoadData: androidx.media3.exoplayer.source.MediaLoadData,
+            ) {
+                // no trackType guard: progressive loads report TRACK_TYPE_UNKNOWN
+                // and this player is audio-only anyway
+                val mediaId = player.currentMediaItem?.mediaId ?: return
+                PlayerRepository.onStreamInfo(
+                    mediaId = mediaId,
+                    contentType = loadEventInfo.responseHeaders["Content-Type"]?.firstOrNull()
+                        ?: loadEventInfo.responseHeaders["content-type"]?.firstOrNull(),
+                    sampleMimeType = mediaLoadData.trackFormat?.sampleMimeType,
+                    formatBitrate = mediaLoadData.trackFormat?.bitrate ?: -1,
+                    contentLength = loadEventInfo.responseHeaders["Content-Length"]?.firstOrNull()
+                        ?.toLongOrNull() ?: loadEventInfo.bytesLoaded.takeIf { it > 0 },
+                    // media-time span of the load = full duration for a complete
+                    // read (state.durationMs may still be unset this early)
+                    durationMs = (mediaLoadData.mediaEndTimeMs - mediaLoadData.mediaStartTimeMs)
+                        .takeIf { it > 0 } ?: PlayerRepository.state.value.durationMs,
+                )
+            }
+        })
         mediaSession = MediaSession.Builder(this, player)
             .setShowPlayButtonIfPlaybackIsSuppressed(true)
             .setCallback(likeCallback)

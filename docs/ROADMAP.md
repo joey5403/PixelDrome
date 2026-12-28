@@ -327,6 +327,12 @@ queries, and collections whitelist primary directories (audio rejects
   DSD decoder) and dying with no error UI. DSD-family sources now request the server's
   lossless FLAC transcode (`format=flac`, verified against Navidrome) — including
   offline downloads of those tracks. Local DSD files stay out of scope for now (§7).
+- ~~🔧 **The quality badge showed the file, not the stream** (≤ v1.8.1)~~ — ✅ fixed (v1.8.2):
+  Now Playing printed the catalog metadata (the *file's* codec and bitrate), so a DSF
+  played as a FLAC transcode kept saying `DSF · 5645K` and capped streams showed the
+  source rate. The badge now reports what the decoder actually receives — codec from
+  the response Content-Type, rate from the stream Format or Content-Length ÷ duration —
+  with the catalog label surviving when the stream can't be named (local files).
 - ~~🔧 **Mini-bar play/pause icon inverted** (v1.2.0)~~ — ✅ fixed: the mini bar showed
   ▶ while playing and ❚❚ while paused (condition swapped in `PixelComponents.kt`);
   the widget (`PlayerWidget.kt`) was always correct. Regression asserted in e2e step 4.
@@ -382,6 +388,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.7.0** | FOR YOU home · random list becomes random songs | ✅ released 2026-12-26 |
 | **v1.8.0** | local library roots (M10) · local lyrics (M11) · offline gain metadata | ✅ released 2026-12-28 |
 | **v1.8.1** | fix: DSD (DSF/DFF) server playback — FLAC transcode instead of raw | ✅ released 2026-12-28 |
+| **v1.8.2** | fix: quality badge reports the playing stream (codec + bitrate), not the file | ✅ released 2026-12-28 |
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | 📋 planned |
 
 ### v1.1 scope ("The Like Release") — all landed
