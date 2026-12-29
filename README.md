@@ -36,8 +36,8 @@ arcade cabinet.
   mixed search with LOCAL badges); pick which media folders are in the library
 - 🎨 **16-bit pixel aesthetic** — merged pixel typeface incl. CJK, real FFT
   visualizer computed from the audio file, Bayer-dithered covers, CRT boot,
-  8-bit UI sounds, scanlines, live spectrum wallpaper (16-band pixel bars on
-  the launcher)
+  8-bit UI sounds, scanlines, and a live spectrum wallpaper (16-band pixel
+  bars on the launcher)
 - 🌍 **Languages** — English / 简体中文, switchable in settings
 - 📱 **Home-screen widget** + adaptive tablet layouts
 
