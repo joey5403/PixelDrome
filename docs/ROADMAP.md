@@ -109,6 +109,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
 | | Local CI script (`scripts/ci.sh`) | ✅ | quality track — GitHub Actions explicitly out (local-only per decision) |
 | | Baseline profile + startup measurement | ✅ | M12 · v1.9 |
+| | Post-startup responsiveness (frame/jank measurement + justified fixes) | 📋 | M14 |
 
 ---
 
@@ -322,6 +323,27 @@ switch.
 
 ---
 
+### 📋 M14 — Post-startup responsiveness
+**Goal**: the cabinet never stutters. M12 found startup framework-bound and
+named frames/jank "the next honest metric if that ever matters" — it matters:
+this milestone measures frame times on the reference device and fixes only
+what the numbers condemn.
+
+| Feature | Depends on | Size | Result |
+|---|---|---|---|
+| Frame-time measurement harness | `dumpsys gfxinfo` / JankStats over scripted journeys (grid fling, FOR YOU scroll, queue drag) | S | 📋 |
+| Scroll & recomposition hot paths (album grid, FOR YOU home, queue drag) | measurements | M | 📋 |
+| Playback-path frames (Now Playing: visualizer + synced lyrics while decoding/FFT) | measurements | S | 📋 |
+| Finding recorded (M12 style — numbers first, no theater) | all of the above | S | 📋 |
+
+**Boundary**: startup is done (M12) and stays done — post-startup
+responsiveness only. No optimization the numbers don't justify, no feature
+work; the pixel spec is untouched (hard edges stay hard).
+
+**Status**: 📋 planned for v1.11.0.
+
+---
+
 ## 4. Quality track (runs alongside features)
 
 **Test pyramid** (built and in use):
@@ -362,6 +384,11 @@ write-locked on Android 10+, which silently locked the media-folder picker to
 mime-enforced renames (`.lrc` → `.lrc.txt`), pending rows are invisible to
 queries, and collections whitelist primary directories (audio rejects
 `Download/`).
+
+**Key lesson (v1.10.0)**: hand-maintained parallel numbers drift — the first
+1.10.0 upload hand-computed `versionCode` as `10100` (below 1.8.1's `10801`) and
+Android blocked the "downgrade". `versionCode` now derives from `versionName` in
+the build file; two numbers that must agree need one of them to be derived.
 
 **Demo pass archive** (process retired 2026-12-25 — kept for reference, no longer a gate):
 - **v1.3.0 (2026-12-25)** — `demo.navidrome.org` (Navidrome 0.66.0, OpenSubsonic),
@@ -457,6 +484,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.8.2** | fix: quality badge reports the playing stream (codec + bitrate), not the file | ✅ released 2026-12-28 |
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | ✅ released 2026-12-29 |
 | **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
+| **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | 📋 planned |
 
 ### v1.1 scope ("The Like Release") — all landed
 
