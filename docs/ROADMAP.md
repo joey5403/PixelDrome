@@ -45,7 +45,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Encrypted credentials / logout / multi-server switching | ✅ | M5 |
 | **Playback** | Album/track/search playback, background service, notification | ✅ | M0 |
 | | Now Playing (progress, timer, transport, visualizer) | ✅ | M0 |
-| | Quality badge (codec · bitrate) | ✅ | v1.3 |
+| | Quality badge (codec · bitrate — stream-truth since v1.8) | ✅ | v1.3 · v1.8 |
 | | Mini now-playing bar | ✅ | M0 |
 | | Queue screen (jump/reorder/remove/clear) | ✅ | M1 |
 | | Shuffle / repeat (one/all/off) | ✅ | M1 |
