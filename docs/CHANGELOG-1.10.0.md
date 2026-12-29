@@ -26,6 +26,11 @@
 
 - Drop-in. To see the charm: **Settings → Wallpaper → Live wallpapers →
   PixelDrome Spectrum**, then play something.
+- **Same-day re-release (2026-12-29)**: the first upload of 1.10.0 carried a
+  hand-computed `versionCode 10100` — below 1.8.1's 10801 — so Android
+  refused to upgrade from 1.8.x/1.9.x. The re-uploaded APK derives its
+  versionCode (11000) from the version name and upgrades over any earlier
+  release, including the first 1.10.0 upload.
 
 ---
 
@@ -49,3 +54,7 @@
 ## 升级说明
 
 - 即装即用。想看魅力：**设置 → 壁纸 → 动态壁纸 → 像素频谱**，然后放首歌。
+- **当日重传（2026-12-29）**：1.10.0 首次上传的包 `versionCode` 手算成了
+  `10100`——低于 1.8.1 的 10801——Android 因此拒绝从 1.8.x/1.9.x 升级。
+  重传的 APK 由版本名自动推导 versionCode（11000），可从任意旧版覆盖升级，
+  包括首次上传的 1.10.0。

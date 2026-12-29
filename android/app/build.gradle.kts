@@ -12,14 +12,20 @@ android {
     namespace = "com.pixeldrome.player"
     compileSdk = 35
 
+    // Versioning policy: docs/RELEASING.md — versionName is the single source
+    // of truth; versionCode (10000*MAJOR + 100*MINOR + PATCH) derives from it.
+    // Never hand-compute: the first v1.10.0 upload carried a hand-computed
+    // 10100 (below v1.8.1's 10801) and Android refused the "downgrade".
+    val appVersionName = "1.10.0"
+
     defaultConfig {
         applicationId = "com.pixeldrome.player"
         minSdk = 26
         targetSdk = 35
-        // Versioning policy: docs/RELEASING.md
-        // versionCode = 10000*MAJOR + 100*MINOR + PATCH
-        versionCode = 10100
-        versionName = "1.10.0"
+        versionCode = appVersionName.substringBefore('-').split(".")
+            .map { it.toInt() }
+            .let { (maj, min, patch) -> 10000 * maj + 100 * min + patch }
+        versionName = appVersionName
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
