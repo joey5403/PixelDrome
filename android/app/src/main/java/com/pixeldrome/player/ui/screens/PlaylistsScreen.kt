@@ -386,7 +386,7 @@ fun PlaylistDetailScreen(
     viewModel: PlaylistViewModel = viewModel(),
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val playerState by PlayerRepository.state.collectAsState()
+    val playingId by PlayerRepository.currentTrackId.collectAsState()
 
     LaunchedEffect(playlistId) { viewModel.load(playlistId) }
 
@@ -468,7 +468,7 @@ fun PlaylistDetailScreen(
                                 trackId = song.id,
                                 title = song.title ?: "UNTITLED",
                                 artist = song.artist ?: "UNKNOWN",
-                                playing = song.id == playerState.trackId,
+                                playing = song.id == playingId,
                                 dragging = dragging,
                                 onPlay = { viewModel.playFrom(context, index) },
                                 onRemove = { viewModel.removeTrack(playlistId, index) },

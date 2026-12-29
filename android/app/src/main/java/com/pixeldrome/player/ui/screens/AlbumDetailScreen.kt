@@ -208,7 +208,7 @@ fun AlbumDetailScreen(
     viewModel: AlbumViewModel = viewModel(),
 ) {
     val context = LocalContext.current
-    val playerState by PlayerRepository.state.collectAsState()
+    val playingId by PlayerRepository.currentTrackId.collectAsState()
     val favourites = (context.applicationContext as com.pixeldrome.player.PixelDromeApp)
         .container.favourites
     val likedOverride by favourites.overrides.collectAsState()
@@ -242,7 +242,7 @@ fun AlbumDetailScreen(
             is AlbumUiState.Content -> AlbumDetailContent(
                 album = state.album,
                 coverUrl = viewModel.coverArtUrl(state.album),
-                playingTrackId = playerState.trackId,
+                playingTrackId = playingId,
                 likedOverride = likedOverride,
                 albumStarred = viewModel.albumStarred,
                 onBack = onBack,

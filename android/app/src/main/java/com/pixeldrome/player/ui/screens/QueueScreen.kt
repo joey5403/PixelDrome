@@ -59,7 +59,7 @@ import kotlinx.coroutines.launch
 /** UP NEXT — the playback queue: jump to, reorder, remove, clear, save. */
 @Composable
 fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
-    val state by PlayerRepository.state.collectAsState()
+    val view by PlayerRepository.viewState.collectAsState()
 
     Column(
         Modifier
@@ -91,18 +91,18 @@ fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
             Spacer(Modifier.width(48.dp))
         }
 
-        if (state.queue.isEmpty()) {
+        if (view.queue.isEmpty()) {
             PixelEmptyState(stringResource(R.string.queue_empty))
         } else {
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
-                itemsIndexed(state.queue) { index, track ->
+                itemsIndexed(view.queue) { index, track ->
                     QueueRow(
                         index = index,
                         track = track,
-                        current = index == state.currentIndex,
+                        current = index == view.currentIndex,
                         onPlay = { PlayerRepository.playAt(index) },
                         onUp = { PlayerRepository.moveUp(index) },
                         onDown = { PlayerRepository.moveDown(index) },
@@ -120,7 +120,7 @@ fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
                             text = stringResource(R.string.save_queue),
                             onClick = {
                                 viewModel.saveQueue(
-                                    state.queue.map { it.id },
+                                    view.queue.map { it.id },
                                     name = "$queueLabel " +
                                         java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
                                             .format(java.util.Date()),

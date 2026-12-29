@@ -87,9 +87,9 @@ private fun NotificationPermissionPrompt() {
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { /* denial is fine — nothing to undo */ }
-    val state by PlayerRepository.state.collectAsState()
-    LaunchedEffect(state.trackId) {
-        if (state.trackId == null) return@LaunchedEffect
+    val trackId by PlayerRepository.currentTrackId.collectAsState()
+    LaunchedEffect(trackId) {
+        if (trackId == null) return@LaunchedEffect
         if (settings.notifPromptShown.first()) return@LaunchedEffect
         settings.markNotifPromptShown()
         val granted = ContextCompat.checkSelfPermission(

@@ -81,7 +81,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
     val context = LocalContext.current
-    val state by PlayerRepository.state.collectAsState()
+    val view by PlayerRepository.viewState.collectAsState()
     val sleepMinutes by SleepTimer.minutes.collectAsState()
     val lyricsViewModel: LyricsViewModel = viewModel()
     var showLyrics by remember { mutableStateOf(false) }
@@ -89,8 +89,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
     LaunchedEffect(Unit) {
         PlayerRepository.connect(context.applicationContext)
     }
-    LaunchedEffect(state.trackId) {
-        lyricsViewModel.load(state.trackId.orEmpty(), state.artist, state.title)
+    LaunchedEffect(view.trackId) {
+        lyricsViewModel.load(view.trackId.orEmpty(), view.artist, view.title)
     }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -117,41 +117,27 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             )
             Spacer(Modifier.weight(1f))
             Text(
-                text = if (state.isPlaying) stringResource(R.string.now_playing) else stringResource(R.string.paused),
+                text = if (view.isPlaying) stringResource(R.string.now_playing) else stringResource(R.string.paused),
                 style = MaterialTheme.typography.titleMedium,
-                color = if (state.isPlaying) PixelLime else PixelTextDim,
+                color = if (view.isPlaying) PixelLime else PixelTextDim,
             )
             Spacer(Modifier.width(8.dp))
             // Playback-cache mark (▣ = stored block): the track is fully on disk.
-            val cached = remember(state.trackId, state.positionMs) {
-                state.trackId?.let {
-                    com.pixeldrome.player.playback.PlaybackCache.isCached(it)
-                } == true
-            }
-            if (cached) {
-                Text(
-                    text = "▣",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = PixelLime,
-                    modifier = Modifier
-                        .padding(end = 4.dp)
-                        .testTag("cache_mark"),
-                )
-            }
+            CacheMark()
             val favourites = (context.applicationContext as com.pixeldrome.player.PixelDromeApp)
                 .container.favourites
             val likedMap by favourites.overrides.collectAsState()
             // Effective heart state: local override wins, else the server's
             // `starred` (this badge used to read overrides only — server-liked
             // tracks rendered empty).
-            val likedNow = likedMap[state.trackId]?.liked ?: state.starred
+            val likedNow = likedMap[view.trackId]?.liked ?: view.starred
             com.pixeldrome.player.ui.components.LikeButton(
-                trackId = state.trackId ?: "none",
+                trackId = view.trackId ?: "none",
                 liked = likedNow,
                 onToggle = {
-                    if (state.trackId != null) {
+                    if (view.trackId != null) {
                         com.pixeldrome.player.playback.UiSounds.play("coin")
-                        favourites.toggle(state.trackId!!, likedNow)
+                        favourites.toggle(view.trackId!!, likedNow)
                     }
                 },
             )
@@ -185,11 +171,10 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                         lines = lyricsViewModel.lines,
                         synced = lyricsViewModel.synced,
                         loading = lyricsViewModel.loading,
-                        positionMs = state.positionMs,
                     )
                 } else {
                     PixelImage(
-                        model = state.artUrl,
+                        model = view.artUrl,
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -201,7 +186,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 
         // --- Title / artist ---
         Text(
-            text = state.title.ifEmpty { stringResource(R.string.no_track) },
+            text = view.title.ifEmpty { stringResource(R.string.no_track) },
             style = MaterialTheme.typography.headlineSmall,
             color = PixelText,
             textAlign = TextAlign.Center,
@@ -210,7 +195,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = listOf(state.artist, state.album)
+            text = listOf(view.artist, view.album)
                 .filter { it.isNotBlank() }
                 .joinToString(" · ")
                 .ifEmpty { stringResource(R.string.insert_coin) },
@@ -222,7 +207,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
         )
 
         // --- Quality badge (codec · bitrate) ---
-        state.quality?.let { quality ->
+        view.quality?.let { quality ->
             Spacer(Modifier.height(8.dp))
             Box(
                 Modifier
@@ -243,7 +228,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 
         // --- Visualizer ---
         PixelVisualizer(
-            active = state.isPlaying,
+            active = view.isPlaying,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(72.dp),
@@ -251,28 +236,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 
         Spacer(Modifier.height(16.dp))
 
-        // --- Timer ---
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                text = formatMillis(state.positionMs),
-                style = MaterialTheme.typography.displaySmall,
-                color = PixelAmber,
-            )
-            Text(
-                text = "-" + formatMillis((state.durationMs - state.positionMs).coerceAtLeast(0)),
-                style = MaterialTheme.typography.displaySmall,
-                color = PixelTextDim,
-            )
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        // --- Progress ---
-        PixelProgress(
-            progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f,
-            onSeek = PlayerRepository::seekTo,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // --- Timer + seek bar: the screen's per-tick scope (M14) ---
+        ProgressBlock()
 
         Spacer(Modifier.height(24.dp))
 
@@ -283,8 +248,8 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
         ) {
             PixelButton(text = stringResource(R.string.prev), onClick = PlayerRepository::previous)
             PixelButton(
-                text = if (state.isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                color = if (state.isPlaying) PixelCyan else PixelAmber,
+                text = if (view.isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
+                color = if (view.isPlaying) PixelCyan else PixelAmber,
                 shadowColor = PixelAmberDark,
                 onClick = PlayerRepository::togglePlayPause,
             )
@@ -300,13 +265,13 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
         ) {
             PixelTab(
                 text = stringResource(R.string.shuf),
-                selected = state.shuffle,
+                selected = view.shuffle,
                 testTag = "btn_shuffle",
                 onClick = PlayerRepository::toggleShuffle,
             )
             PixelTab(
-                text = if (state.repeatMode == RepeatMode.ONE) stringResource(R.string.rpt1) else stringResource(R.string.rpt),
-                selected = state.repeatMode != RepeatMode.OFF,
+                text = if (view.repeatMode == RepeatMode.ONE) stringResource(R.string.rpt1) else stringResource(R.string.rpt),
+                selected = view.repeatMode != RepeatMode.OFF,
                 testTag = "btn_repeat",
                 onClick = PlayerRepository::cycleRepeatMode,
             )
@@ -339,6 +304,64 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 private fun formatMillis(ms: Long): String {
     val total = (ms / 1000).toInt().coerceAtLeast(0)
     return "%d:%02d".format(total / 60, total % 60)
+}
+
+/* --------------------------------- progress ------------------------------- */
+
+/**
+ * ▣ = the track is fully cached on disk. Reads the ticking progress only so
+ * the mark appears the moment download-while-playing fills the cache — the
+ * header's single per-tick consumer, isolated in its own tiny scope (M14).
+ */
+@Composable
+private fun CacheMark() {
+    val view by PlayerRepository.viewState.collectAsState()
+    val tick by PlayerRepository.progress.collectAsState()
+    val cached = remember(view.trackId, tick.positionMs) {
+        view.trackId?.let {
+            com.pixeldrome.player.playback.PlaybackCache.isCached(it)
+        } == true
+    }
+    if (cached) {
+        Text(
+            text = "▣",
+            style = MaterialTheme.typography.titleMedium,
+            color = PixelLime,
+            modifier = Modifier
+                .padding(end = 4.dp)
+                .testTag("cache_mark"),
+        )
+    }
+}
+
+/**
+ * Timer + seek bar — everything that follows the playback position lives in
+ * this one scope (M14), so a 500ms tick recomposes this block and nothing
+ * else on the screen.
+ */
+@Composable
+private fun ProgressBlock() {
+    val p by PlayerRepository.progress.collectAsState()
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(
+            text = formatMillis(p.positionMs),
+            style = MaterialTheme.typography.displaySmall,
+            color = PixelAmber,
+        )
+        Text(
+            text = "-" + formatMillis((p.durationMs - p.positionMs).coerceAtLeast(0)),
+            style = MaterialTheme.typography.displaySmall,
+            color = PixelTextDim,
+        )
+    }
+
+    Spacer(Modifier.height(8.dp))
+
+    PixelProgress(
+        progress = if (p.durationMs > 0) p.positionMs.toFloat() / p.durationMs else 0f,
+        onSeek = PlayerRepository::seekTo,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /* --------------------------------- lyrics --------------------------------- */
@@ -401,7 +424,6 @@ private fun LyricsPanel(
     lines: List<Pair<Long?, String>>,
     synced: Boolean,
     loading: Boolean,
-    positionMs: Long,
 ) {
     when {
         loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -415,8 +437,11 @@ private fun LyricsPanel(
             )
         }
         else -> {
+            // Position-driven by design — this panel IS the sync. Collected in
+            // its own scope so the tick stays out of the rest of the screen.
+            val p by PlayerRepository.progress.collectAsState()
             val activeIndex = if (synced) {
-                lines.indexOfLast { (it.first ?: 0L) <= positionMs }
+                lines.indexOfLast { (it.first ?: 0L) <= p.positionMs }
             } else -1
             val listState = rememberLazyListState()
             LaunchedEffect(activeIndex) {

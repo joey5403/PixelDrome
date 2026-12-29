@@ -54,7 +54,9 @@ class PixelWallpaperService : WallpaperService() {
             super.onCreate(surfaceHolder)
             setTouchEventsEnabled(false)
             scope.launch {
-                PlayerRepository.state.collect { state ->
+                // viewState (M14): the engine only cares about isPlaying — the
+                // ticking position must not wake it 2× a second.
+                PlayerRepository.viewState.collect { state ->
                     if (!visible) return@collect
                     if (state.isPlaying) startTicker() else {
                         stopTicker()

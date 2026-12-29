@@ -199,7 +199,7 @@ fun SearchScreen(
 ) {
     val context = LocalContext.current
     val state = viewModel.uiState
-    val playerState by PlayerRepository.state.collectAsState()
+    val playingId by PlayerRepository.currentTrackId.collectAsState()
 
     Box(
         Modifier
@@ -320,7 +320,7 @@ fun SearchScreen(
                             albums = s.albums,
                             songs = s.songs,
                             coverArtUrl = viewModel::coverArtUrl,
-                            playingTrackId = playerState.trackId,
+                            playingTrackId = playingId,
                             onAlbumClick = onAlbumClick,
                             onArtistClick = onArtistClick,
                             onPlaySong = { index -> viewModel.playSong(context, s.songs, index) },

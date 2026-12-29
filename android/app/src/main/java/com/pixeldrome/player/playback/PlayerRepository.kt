@@ -18,8 +18,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -29,6 +33,9 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 enum class RepeatMode { OFF, ALL, ONE }
+
+/** Position/duration — the only fields that change per tick (M14). */
+data class PlayerProgress(val positionMs: Long, val durationMs: Long)
 
 /** One entry of the playback queue. */
 data class QueueTrack(val id: String, val title: String, val artist: String)
@@ -76,7 +83,14 @@ data class QueueItem(
  */
 object PlayerRepository {
 
-    private const val POSITION_TICK_MS = 500L
+    /**
+     * Position tick. 100ms is the visualizer's own frame cadence
+     * ([com.pixeldrome.player.playback.Spectrum.FRAME_MS]) — at the old 500ms
+     * the pixel bars crawled at 2fps instead of their designed 10 (M14).
+     * The per-tick surface is small now: [progress] + [viewState] masking
+     * keeps the churn inside the progress scopes.
+     */
+    private const val POSITION_TICK_MS = 100L
     private const val PERSIST_THROTTLE_MS = 5_000L
     private const val PREFS_NAME = "pixeldrome_player_state"
     private const val KEY_ID = "id"
@@ -101,6 +115,38 @@ object PlayerRepository {
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
     /**
+     * Track-change-only view of the state (M14). The full [PlayerUiState]
+     * changes on every position tick (500ms) — screens that only highlight the
+     * playing row must subscribe to THIS instead, or their whole content
+     * (every visible row included) recomposes twice a second while music plays.
+     */
+    val currentTrackId: StateFlow<String?> = _state
+        .map { it.trackId }
+        .distinctUntilChanged()
+        .stateIn(scope, SharingStarted.Eagerly, _state.value.trackId)
+
+    /**
+     * Progress-only view (M14): position/duration, ticking every 500ms while
+     * playing. Only progress UI (timer, seek bar, synced lyrics) subscribes
+     * here — in one small scope each.
+     */
+    val progress: StateFlow<PlayerProgress> = _state
+        .map { PlayerProgress(it.positionMs, it.durationMs) }
+        .stateIn(scope, SharingStarted.Eagerly, PlayerProgress(0, 0))
+
+    /**
+     * Everything EXCEPT the position tick (M14) — emits only on real changes
+     * (the ticking positionMs is masked out before comparison). Without the
+     * split, every 500ms tick recomposed whole screens; measured on the
+     * reference device that was 68-80% janky frames on Now Playing. Never
+     * read positionMs/durationMs from this — use [progress].
+     */
+    val viewState: StateFlow<PlayerUiState> = _state
+        .map { it.copy(positionMs = 0L) }
+        .distinctUntilChanged()
+        .stateIn(scope, SharingStarted.Eagerly, _state.value.copy(positionMs = 0L))
+
+    /**
      * Stream-truth quality badges per track (v1.8.2): what the decoder actually
      * receives — these win over the catalog labels in the metadata, which
      * [publish] would otherwise copy back on every state tick. Main-thread only.
@@ -112,9 +158,11 @@ object PlayerRepository {
 
     private var progressJob: Job? = null
 
+    private var cachedQueue: List<QueueTrack> = emptyList()
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
-            publish(player)
+            publish(player, queueDirty = events.contains(Player.EVENT_TIMELINE_CHANGED))
             scheduleProgress(player.isPlaying)
         }
     }
@@ -364,17 +412,25 @@ object PlayerRepository {
         appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit { clear() }
     }
 
-    private fun publish(player: Player) {
+    /**
+     * [queueDirty] rebuilds the queue mirror — O(queue) allocations, so the
+     * 500ms position tick passes false and only timeline changes pay it (M14).
+     */
+    private fun publish(player: Player, queueDirty: Boolean = true) {
         val item = player.currentMediaItem
         val metadata = item?.mediaMetadata
         val previousTrackId = _state.value.trackId
-        val queue = (0 until player.mediaItemCount).map { i ->
-            val mediaItem = player.getMediaItemAt(i)
-            QueueTrack(
-                id = mediaItem.mediaId,
-                title = mediaItem.mediaMetadata.title?.toString().orEmpty(),
-                artist = mediaItem.mediaMetadata.artist?.toString().orEmpty(),
-            )
+        val queue = if (queueDirty) {
+            (0 until player.mediaItemCount).map { i ->
+                val mediaItem = player.getMediaItemAt(i)
+                QueueTrack(
+                    id = mediaItem.mediaId,
+                    title = mediaItem.mediaMetadata.title?.toString().orEmpty(),
+                    artist = mediaItem.mediaMetadata.artist?.toString().orEmpty(),
+                )
+            }.also { cachedQueue = it }
+        } else {
+            cachedQueue
         }
         _state.update {
             it.copy(
@@ -434,7 +490,7 @@ object PlayerRepository {
         if (playing && progressJob?.isActive != true) {
             progressJob = scope.launch {
                 while (isActive) {
-                    controller?.let { publish(it) }
+                    controller?.let { publish(it, queueDirty = false) }
                     delay(POSITION_TICK_MS)
                 }
             }

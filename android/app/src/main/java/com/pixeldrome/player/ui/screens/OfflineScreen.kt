@@ -79,7 +79,7 @@ fun OfflineScreen(
     viewModel: OfflineViewModel = viewModel(),
 ) {
     val tracks by viewModel.tracks.collectAsState()
-    val playerState by PlayerRepository.state.collectAsState()
+    val playingId by PlayerRepository.currentTrackId.collectAsState()
 
     Box(
         Modifier
@@ -108,7 +108,7 @@ fun OfflineScreen(
                     itemsIndexed(tracks) { index, track ->
                         OfflineRow(
                             track = track,
-                            playing = track.id == playerState.trackId,
+                            playing = track.id == playingId,
                             onClick = { viewModel.play(index) },
                         )
                     }

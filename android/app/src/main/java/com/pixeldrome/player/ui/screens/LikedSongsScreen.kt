@@ -148,7 +148,7 @@ fun LikedScreen(
     val context = LocalContext.current
     val favourites = (context.applicationContext as PixelDromeApp).container.favourites
     val likedMap by favourites.overrides.collectAsState()
-    val playerState by PlayerRepository.state.collectAsState()
+    val playingId by PlayerRepository.currentTrackId.collectAsState()
     val state = viewModel.uiState
 
     Box(
@@ -191,7 +191,7 @@ fun LikedScreen(
                             itemsIndexed(visible) { index, song ->
                                 LikedRow(
                                     song = song,
-                                    playing = song.id == playerState.trackId,
+                                    playing = song.id == playingId,
                                     onPlay = {
                                         // keep indices aligned with the visible list
                                         viewModel.play(visible.indexOf(song))

@@ -128,7 +128,7 @@ fun LocalScreen(
     val tracks by viewModel.tracks.collectAsState()
     val albums by viewModel.albums.collectAsState()
     val artists by viewModel.artists.collectAsState()
-    val playerState by PlayerRepository.state.collectAsState()
+    val playingId by PlayerRepository.currentTrackId.collectAsState()
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -214,7 +214,7 @@ fun LocalScreen(
                         LocalView.TRACKS -> itemsIndexed(tracks, key = { _, s -> s.id }) { index, song ->
                             LocalRow(
                                 song = song,
-                                playing = song.id == playerState.trackId,
+                                playing = song.id == playingId,
                                 onClick = { viewModel.play(tracks, index) },
                             )
                         }
@@ -225,7 +225,7 @@ fun LocalScreen(
                             itemsIndexed(album.songs, key = { _, s -> s.id }) { index, song ->
                                 LocalRow(
                                     song = song,
-                                    playing = song.id == playerState.trackId,
+                                    playing = song.id == playingId,
                                     onClick = { viewModel.play(album.songs, index) },
                                 )
                             }
@@ -241,7 +241,7 @@ fun LocalScreen(
                                 itemsIndexed(album.songs, key = { _, s -> s.id }) { index, song ->
                                     LocalRow(
                                         song = song,
-                                        playing = song.id == playerState.trackId,
+                                        playing = song.id == playingId,
                                         onClick = { viewModel.play(album.songs, index) },
                                     )
                                 }

@@ -178,7 +178,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = viewModel(),
 ) {
     val state = viewModel.uiState
-    val playerState by PlayerRepository.state.collectAsState()
+    val playingId by PlayerRepository.currentTrackId.collectAsState()
 
     Box(
         Modifier
@@ -345,7 +345,7 @@ fun LibraryScreen(
                     itemsIndexed(state.randomSongs, key = { _, s -> s.id }) { index, song ->
                         SongRow(
                             song = song,
-                            playing = song.id == playerState.trackId,
+                            playing = song.id == playingId,
                             onClick = { viewModel.playSongs(state.randomSongs, index) },
                         )
                     }
@@ -370,7 +370,7 @@ fun LibraryScreen(
                             itemsIndexed(state.songs, key = { _, s -> s.id }) { index, song ->
                                 SongRow(
                                     song = song,
-                                    playing = song.id == playerState.trackId,
+                                    playing = song.id == playingId,
                                     onClick = { viewModel.playSongs(state.songs, index) },
                                 )
                             }

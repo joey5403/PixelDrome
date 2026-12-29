@@ -31,10 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -264,21 +266,35 @@ fun PixelEmptyState(text: String, modifier: Modifier = Modifier) {
 }
 
 /** CRT scanline overlay — pure decoration. */
+/**
+ * Static scanline sheet, rasterised ONCE per size (M14): replaying ~135
+ * drawRect ops every frame was pure RenderThread tax on every screen — now
+ * one cached bitmap and one blit per frame. Pixels are unchanged.
+ */
 @Composable
 fun ScanlineOverlay(modifier: Modifier = Modifier) {
-    Canvas(modifier.fillMaxSize()) {
-        val step = 6.dp.toPx()
-        val line = step / 2f
-        var y = 0f
-        while (y < size.height) {
-            drawRect(
-                color = Color.Black.copy(alpha = 0.05f),
-                topLeft = Offset(0f, y),
-                size = Size(size.width, line),
-            )
-            y += step
-        }
-    }
+    Box(
+        modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val step = 6.dp.toPx()
+                val line = step / 2f
+                val sheet = androidx.compose.ui.graphics.ImageBitmap(
+                    size.width.toInt().coerceAtLeast(1),
+                    size.height.toInt().coerceAtLeast(1),
+                )
+                val canvas = androidx.compose.ui.graphics.Canvas(sheet)
+                val paint = androidx.compose.ui.graphics.Paint().apply {
+                    color = Color.Black.copy(alpha = 0.05f)
+                }
+                var y = 0f
+                while (y < size.height) {
+                    canvas.drawRect(0f, y, size.width, y + line, paint)
+                    y += step
+                }
+                onDrawBehind { drawImage(sheet) }
+            }
+    )
 }
 
 /* ------------------------------------------------------------------ */
@@ -387,8 +403,8 @@ fun NowPlayingBar(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val state by PlayerRepository.state.collectAsState()
-    if (state.trackId == null) return
+    val view by PlayerRepository.viewState.collectAsState()
+    if (view.trackId == null) return
 
     Row(
         modifier = modifier
@@ -409,21 +425,21 @@ fun NowPlayingBar(
                 .border(2.dp, PixelOutline)
         ) {
             PixelImage(
-                model = state.artUrl,
+                model = view.artUrl,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
             )
         }
         Column(Modifier.weight(1f)) {
             Text(
-                text = state.title.ifEmpty { "NO TRACK" },
+                text = view.title.ifEmpty { "NO TRACK" },
                 style = MaterialTheme.typography.bodyMedium,
                 color = PixelText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = state.artist.ifEmpty { "—" },
+                text = view.artist.ifEmpty { "—" },
                 style = MaterialTheme.typography.bodyMedium,
                 color = PixelTextDim,
                 maxLines = 1,
@@ -431,9 +447,9 @@ fun NowPlayingBar(
             )
         }
         Text(
-            text = if (state.isPlaying) "❚❚" else "▶",
+            text = if (view.isPlaying) "❚❚" else "▶",
             style = MaterialTheme.typography.titleMedium,
-            color = if (state.isPlaying) PixelLime else PixelTextDim,
+            color = if (view.isPlaying) PixelLime else PixelTextDim,
             modifier = Modifier
                 .clickable { PlayerRepository.togglePlayPause() }
                 .padding(8.dp),
@@ -459,29 +475,42 @@ fun PixelVisualizer(
 ) {
     val bands by com.pixeldrome.player.playback.Spectrum.bands.collectAsState()
 
+    // One Path per colour instead of up to 240 separate drawRect calls (M14):
+    // the RenderThread was spending 2.6× the grid's replay time on the op
+    // count alone. Same rectangles, same pixels.
     Canvas(modifier) {
         val columns = bands.size
         if (columns == 0) return@Canvas
         val cellWidth = size.width / columns
         val blockHeight = size.height / 16f
+        val idleColor = barColor.copy(alpha = 0.35f)
+        val idlePath = Path()
+        val barPath = Path()
+        val peakPath = Path()
         bands.forEachIndexed { index, height ->
             if (height <= 0 || !active) {
                 // idle: a single dim block at the floor
-                drawRect(
-                    color = barColor.copy(alpha = 0.35f),
-                    topLeft = Offset(index * cellWidth, size.height - blockHeight),
-                    size = Size(cellWidth * 0.8f, blockHeight * 0.8f),
+                idlePath.addRect(
+                    androidx.compose.ui.geometry.Rect(
+                        Offset(index * cellWidth, size.height - blockHeight),
+                        Size(cellWidth * 0.8f, blockHeight * 0.8f),
+                    )
                 )
             } else {
                 repeat(height) { level ->
-                    drawRect(
-                        color = if (level == height - 1) peakColor else barColor,
-                        topLeft = Offset(index * cellWidth, size.height - (level + 1) * blockHeight),
-                        size = Size(cellWidth * 0.8f, blockHeight * 0.8f),
+                    val target = if (level == height - 1) peakPath else barPath
+                    target.addRect(
+                        androidx.compose.ui.geometry.Rect(
+                            Offset(index * cellWidth, size.height - (level + 1) * blockHeight),
+                            Size(cellWidth * 0.8f, blockHeight * 0.8f),
+                        )
                     )
                 }
             }
         }
+        drawPath(idlePath, color = idleColor)
+        drawPath(barPath, color = barColor)
+        drawPath(peakPath, color = peakColor)
     }
 }
 
