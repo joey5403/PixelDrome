@@ -79,7 +79,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Bayer-dithered cover art | ✅ | M4 |
 | | Lyrics: synced scrolling (tap cover to switch; full-width panel, no reflow) | ✅ | v1.1 · polish |
 | | Local lyrics (embedded USLT / `.lrc` sidecar) | ✅ | M11 · v1.8 |
-| | FLAC embedded lyrics (Vorbis `LYRICS`/`UNSYNCEDLYRICS`) | 🔨 | v1.9 |
+| | FLAC embedded lyrics (Vorbis `LYRICS`/`UNSYNCEDLYRICS`) | ✅ | v1.9 |
 | | ♥ LIKED songs screen (`getStarred2`, newest first, play all) | ✅ | v1.1 |
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
@@ -107,7 +107,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
 | | Local CI script (`scripts/ci.sh`) | ✅ | quality track — GitHub Actions explicitly out (local-only per decision) |
-| | Baseline profile + startup measurement | 🔨 | M12 · v1.9 |
+| | Baseline profile + startup measurement | ✅ | M12 · v1.9 |
 
 ---
 
@@ -236,7 +236,7 @@ journey's injection must plant it accordingly.
 
 **Remaining**: nothing — landed with v1.8.0.
 
-### 📋 M12 — Startup performance (target v1.9.0)
+### ✅ M12 — Startup performance
 **Goal**: the cabinet boots like a cartridge swap. Cold start gets a baseline
 profile and a measured budget — the oldest open promise (the v0.5 β "CI +
 performance" never delivered it).
@@ -397,7 +397,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.8.0** | local library roots (M10) · local lyrics (M11) · offline gain metadata | ✅ released 2026-12-28 |
 | **v1.8.1** | fix: DSD (DSF/DFF) server playback — FLAC transcode instead of raw | ✅ released 2026-12-28 |
 | **v1.8.2** | fix: quality badge reports the playing stream (codec + bitrate), not the file | ✅ released 2026-12-28 |
-| **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | 🔨 in development |
+| **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | ✅ released 2026-12-29 |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -421,7 +421,7 @@ The "finish the local story" release: what M8 deliberately deferred gets done.
 | Offline gain metadata — ReplayGain gains stored in the offline manifest (§5 polish) | ✅ |
 | ~~SettingsRepository password TODO~~ (stale — Crypto already encrypts) | ✅ landed with M10 |
 
-### v1.9.0 scope ("The Daily Driver") — in development
+### v1.9.0 scope ("The Daily Driver") — released 2026-12-29
 
 | Item | Status |
 |---|---|
