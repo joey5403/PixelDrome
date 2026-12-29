@@ -80,7 +80,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Lyrics: synced scrolling (tap cover to switch; full-width panel, no reflow) | ✅ | v1.1 · polish |
 | | Local lyrics (embedded USLT / `.lrc` sidecar) | ✅ | M11 · v1.8 |
 | | FLAC embedded lyrics (Vorbis `LYRICS`/`UNSYNCEDLYRICS`) | ✅ | v1.9 |
-| | Live spectrum wallpaper (16-band pixel bars on the launcher) | 🔨 | M13 · v1.10 |
+| | Live spectrum wallpaper (16-band pixel bars on the launcher) | ✅ | M13 · v1.10 |
 | | ♥ LIKED songs screen (`getStarred2`, newest first, SHUF ALL) | ✅ | v1.1 · v1.10 |
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
@@ -248,7 +248,7 @@ performance" never delivered it).
 | Startup measurement harness | `am start -W` | S | ✅ A/B cold start on the reference device (OnePlus 6, n=20 each) — numbers below |
 | Hot-path fixes the numbers reveal | measurement | S | ✅ none needed — the numbers reveal startup is framework-bound (Finding below); the 48-step journey stays green |
 
-### 🔨 M13 — Spectrum wallpaper (target v1.10.0)
+### ✅ M13 — Spectrum wallpaper
 **Goal**: the cabinet's soul reaches the launcher — the 16-band pixel spectrum
 of what's playing, drawn as a live wallpaper in the app's own palette. The
 charm item parked since the v1.3 brainstorm ("the lockscreen pixel vibe gets
@@ -265,7 +265,7 @@ territory (AOD wallpaper support varies) — the wallpaper covers the lockscreen
 vibe wherever the OEM shows it. No in-app toggle: the system picker is the
 switch.
 
-**Remaining**: `./scripts/ci.sh --device` + a human eye on the dancing bars · release.
+**Remaining**: nothing — landed with v1.10.0.
 
 **Finding (measured, no theater)**: cold start on the reference device is
 framework-bound — median **306 ms** without the profile vs **305 ms** with it
@@ -418,7 +418,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.8.1** | fix: DSD (DSF/DFF) server playback — FLAC transcode instead of raw | ✅ released 2026-12-28 |
 | **v1.8.2** | fix: quality badge reports the playing stream (codec + bitrate), not the file | ✅ released 2026-12-28 |
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | ✅ released 2026-12-29 |
-| **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | 🔨 in development |
+| **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
 
 ### v1.1 scope ("The Like Release") — all landed
 
