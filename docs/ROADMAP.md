@@ -392,7 +392,7 @@ queries, and collections whitelist primary directories (audio rejects
   ORIGINAL quality requested `format=raw`, handing raw DSD to Media3 (which ships no
   DSD decoder) and dying with no error UI. DSD-family sources now request the server's
   lossless FLAC transcode (`format=flac`, verified against Navidrome) — including
-  offline downloads of those tracks. Local DSD files stay out of scope for now (§7).
+  offline downloads of those tracks. Local DSD files stay out of scope.
 - ~~🔧 **The quality badge showed the file, not the stream** (≤ v1.8.1)~~ — ✅ fixed (v1.8.2):
   Now Playing printed the catalog metadata (the *file's* codec and bitrate), so a DSF
   played as a FLAC transcode kept saying `DSF · 5645K` and capped streams showed the
@@ -502,4 +502,3 @@ clear reason. Nothing here blocks a release.
 | **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
 | **Folder granularity deeper than top-level** (per-album media folders) | S | top-level roots covered the M10 ask; deeper trees need a folder-picker UI | users start picking music from nested folders / users ask |
-| **Local DSD playback** (DSF/DFF via a DSD→PCM decoder behind a Media3 renderer) | L | needs a dsd2pcm-style decoder + DSP/battery verification on the reference device; server DSD streams already transcode to FLAC (v1.8.1) | users want their DSD rips offline / users ask |
