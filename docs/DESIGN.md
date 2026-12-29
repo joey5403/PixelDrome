@@ -41,7 +41,7 @@ Dark-first. Colors are flat fills only — **no gradients, no blur shadows, no t
 Rule: one accent per screen region. Amber is the default; cyan/magenta/lime are
 *state* colors, never decoration.
 
-*Planned (v1.2): an optional **Dynamic Color** mode that recolors the palette
+*Since v1.2: an optional **Dynamic Color** mode that recolors the palette
 from the system theme (Material You / monet). The pixel grid, hard borders and
 type stay untouched — only the palette follows the system; the canonical
 PixelDrome palette above remains the default.*
