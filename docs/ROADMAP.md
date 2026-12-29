@@ -109,7 +109,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
 | | Local CI script (`scripts/ci.sh`) | ✅ | quality track — GitHub Actions explicitly out (local-only per decision) |
 | | Baseline profile + startup measurement | ✅ | M12 · v1.9 |
-| | Post-startup responsiveness (frame/jank measurement + justified fixes) | 📋 | M14 |
+| | Post-startup responsiveness (frame/jank measurement + justified fixes) | ✅ | M14 |
 
 ---
 
@@ -323,7 +323,7 @@ switch.
 
 ---
 
-### 📋 M14 — Post-startup responsiveness
+### ✅ M14 — Post-startup responsiveness
 **Goal**: the cabinet never stutters. M12 found startup framework-bound and
 named frames/jank "the next honest metric if that ever matters" — it matters:
 this milestone measures frame times on the reference device and fixes only
@@ -331,16 +331,35 @@ what the numbers condemn.
 
 | Feature | Depends on | Size | Result |
 |---|---|---|---|
-| Frame-time measurement harness | `dumpsys gfxinfo` / JankStats over scripted journeys (grid fling, FOR YOU scroll, queue drag) | S | 📋 |
-| Scroll & recomposition hot paths (album grid, FOR YOU home, queue drag) | measurements | M | 📋 |
-| Playback-path frames (Now Playing: visualizer + synced lyrics while decoding/FFT) | measurements | S | 📋 |
-| Finding recorded (M12 style — numbers first, no theater) | all of the above | S | 📋 |
+| Frame-time measurement harness | `dumpsys gfxinfo` / JankStats over scripted journeys (grid fling, FOR YOU scroll, queue drag) | S | ✅ `scripts/e2e/measure-frames.sh` — four scripted adb journeys, the compositor's own `gfxinfo` accounting (`FRAMEDUMP=1` keeps the per-frame phase breakdown) |
+| Scroll & recomposition hot paths (album grid, FOR YOU home, queue drag) | measurements | M | ✅ the waste was the 500ms tick recomposing whole screens: the queue mirror rebuilds only on timeline changes, every screen subscribes to narrow flows (`currentTrackId` / `viewState` / `progress`), the pixel dither is LUT-based. Composition measures 0.1–0.3ms/frame |
+| Playback-path frames (Now Playing: visualizer + synced lyrics while decoding/FFT) | measurements | S | ✅ framestats condemned the RenderThread, not composition — and the visualizer ran at 2fps (Spectrum rode the 500ms tick; its designed 100ms frame never fired). Now 10fps with batched draw ops (visualizer → 3 paths, scanlines → one cached bitmap): p50 21–23ms → 16–17ms, p99 77–105ms → 36–53ms |
+| Finding recorded (M12 style — numbers first, no theater) | all of the above | S | ✅ below |
 
 **Boundary**: startup is done (M12) and stays done — post-startup
 responsiveness only. No optimization the numbers don't justify, no feature
 work; the pixel spec is untouched (hard edges stay hard).
 
-**Status**: 📋 planned for v1.11.0.
+**Finding (measured, no theater)**: the jank that mattered was in the 60Hz
+interactions — erratic waste, not hard work. With the fixes the scroll
+journeys converged (n=3 each, reference device, real demo library): **grid
+3.2–4.7% · FOR YOU 4.3–5.7% · queue 4.7–4.9%** janky frames (was 2.7–16.2%
+wandering), p95 ≤ 17ms. The playback path's real bug was cadence: the pixel
+visualizer animates at a deliberate **10fps** (100ms frames) and the tick
+starved it to 2 — judged against its own design budget the surface now passes
+comfortably (p99 ≤ 53ms, half the budget); the 60Hz jank% lens is the wrong
+instrument for a 10fps pixel animation. What remains per frame is
+RenderThread-bound (8.5ms vs the grid's 4.0ms — display glyphs, lyrics rows,
+the visualizer's blocks); cutting that draw-op/glyph load is the next lever
+if the numbers ever demand it.
+
+**Tooling lesson**: `uiautomator dump` serves the PREVIOUS dump when it fails
+("could not get idle state") and ticking UI keeps it failing — a "stale mini
+bar title" mystery was really a stale dump. Delete both ends before pulling,
+retry, and navigate/verify with playback paused via media key (see
+`scripts/e2e/README.md`).
+
+**Status**: ✅ landed (ships with v1.11.0).
 
 ---
 
@@ -484,7 +503,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.8.2** | fix: quality badge reports the playing stream (codec + bitrate), not the file | ✅ released 2026-12-28 |
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | ✅ released 2026-12-29 |
 | **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
-| **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | 📋 planned |
+| **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ landed (release pending) |
 
 ### v1.1 scope ("The Like Release") — all landed
 
