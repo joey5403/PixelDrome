@@ -73,7 +73,7 @@
 | | 歌词：同步滚动（点封面切换，全宽面板不跳版） | ✅ | v1.1 · 抛光 |
 | | 本地歌词（内嵌 USLT / `.lrc` 同名词文件） | ✅ | M11 · v1.8 |
 | | FLAC 内嵌歌词（Vorbis `LYRICS`/`UNSYNCEDLYRICS`） | ✅ | v1.9 |
-| | ♥ 喜欢列表页（getStarred2，时间倒序，全部播放） | ✅ | v1.1 |
+| | ♥ 喜欢列表页（getStarred2，时间倒序，SHUF ALL 随机全放） | ✅ | v1.1 · v1.10 |
 | | ♥ 小组件/媒体通知红心 | ✅ | v1.1 |
 | | 8-bit UI 音效 + CRT 开机动画 | ✅ | M4 |
 | | 无缝播放 / ReplayGain（OpenSubsonic `replayGain`） | ✅ | v1.4 |

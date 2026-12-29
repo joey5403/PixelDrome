@@ -133,7 +133,7 @@
     <string name="br_320">320K</string>
     <string name="liked_hdr">LIKED</string>
     <string name="no_likes">NO LIKES YET — TAP SOME HEARTS</string>
-    <string name="play_all_liked">▶ PLAY ALL</string>
+    <string name="shuf_all_liked">SHUF ALL</string>
     <string name="recent_searches">RECENT SEARCHES</string>
     <string name="clear">CLEAR</string>
 </resources>

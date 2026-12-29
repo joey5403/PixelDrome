@@ -80,7 +80,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Lyrics: synced scrolling (tap cover to switch; full-width panel, no reflow) | ✅ | v1.1 · polish |
 | | Local lyrics (embedded USLT / `.lrc` sidecar) | ✅ | M11 · v1.8 |
 | | FLAC embedded lyrics (Vorbis `LYRICS`/`UNSYNCEDLYRICS`) | ✅ | v1.9 |
-| | ♥ LIKED songs screen (`getStarred2`, newest first, play all) | ✅ | v1.1 |
+| | ♥ LIKED songs screen (`getStarred2`, newest first, SHUF ALL) | ✅ | v1.1 · v1.10 |
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
 | | Gapless playback / ReplayGain (OpenSubsonic `replayGain`) | ✅ | v1.4 |

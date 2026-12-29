@@ -107,15 +107,17 @@ class LikedViewModel(app: Application) : AndroidViewModel(app) {
             )
     }
 
-    fun play(index: Int) {
+    fun play(index: Int, shuffled: Boolean = false) {
         val songs = (uiState as? LikedUiState.Content)?.songs ?: return
+        // SHUF ALL deals the likes in a fresh order and leaves shuffle on
+        val ordered = if (shuffled) songs.shuffled() else songs
         viewModelScope.launch {
             val settings = settingsRepository.settings.first() ?: return@launch
             val repo = SubsonicRepository(settings)
             UiSounds.play("blip")
             PlayerRepository.play(
                 getApplication(),
-                songs.map {
+                ordered.map {
                     val local = LocalMusicRepository.isLocal(it.id)
                     QueueItem(
                         id = it.id,
@@ -129,8 +131,9 @@ class LikedViewModel(app: Application) : AndroidViewModel(app) {
                         starred = true, // every row is liked by definition
                     )
                 },
-                index,
+                if (shuffled) 0 else index,
             )
+            if (shuffled) PlayerRepository.setShuffle(true)
         }
     }
 }
@@ -163,9 +166,9 @@ fun LikedScreen(
                 modifier = Modifier.padding(horizontal = 16.dp),
             ) {
                 PixelButton(
-                    text = stringResource(R.string.play_all_liked),
-                    onClick = { viewModel.play(0) },
-                    btnTag = "btn_play_all_liked",
+                    text = stringResource(R.string.shuf_all_liked),
+                    onClick = { viewModel.play(0, shuffled = true) },
+                    btnTag = "btn_shuf_all_liked",
                 )
                 PixelHeart(liked = true, size = 28.dp)
             }

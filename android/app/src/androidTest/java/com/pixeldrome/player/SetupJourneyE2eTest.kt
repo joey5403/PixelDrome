@@ -1022,10 +1022,12 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithTag("nav_liked").performScrollTo().clickNode()
         waitTag("hdr_liked")
         assertVisible("Pixel Track Two") // liked in step 3b
-        // playing from LIKED works even with streams blocked (offline files win)
-        composeRule.onNodeWithTag("btn_play_all_liked").clickNode()
+        // playing from LIKED works even with streams blocked (offline files win);
+        // SHUF ALL deals one liked track deterministically and leaves shuffle on
+        composeRule.onNodeWithTag("btn_shuf_all_liked").clickNode()
         composeRule.waitUntil(TIMEOUT_MS) {
-            PlayerRepository.state.value.trackId == "tr-2"
+            val s = PlayerRepository.state.value
+            s.trackId == "tr-2" && s.shuffle
         }
         // unlike it -> row disappears (assert on the row's unique subtitle —
         // the mini bar keeps showing the track title of what's playing)

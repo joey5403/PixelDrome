@@ -317,6 +317,11 @@ object PlayerRepository {
         controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
     }
 
+    /** SHUF ALL: leave shuffle on after dealing the queue (v1.10). */
+    fun setShuffle(enabled: Boolean) {
+        controller?.let { it.shuffleModeEnabled = enabled }
+    }
+
     /** Cycles OFF → ALL → ONE → OFF. */
     fun cycleRepeatMode() {
         controller?.let {
