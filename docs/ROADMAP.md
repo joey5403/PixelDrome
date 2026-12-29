@@ -118,36 +118,74 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 
 ### ✅ M0 — Foundation
 Login → library → album → play → search → Now Playing; pixel design system +
-real pixel fonts; Media3 background playback; unit + device e2e test suite.
+real pixel fonts; Media3 background playback; unit + device e2e test suite (plus the
+interactive demo tooling).
 
 ### ✅ M1 — Playback complete ("daily driver")
-Queue screen · shuffle/repeat · scrobble · star/unstar · session restore after
-process death.
+**Goal**: the playback half of a music app must have no weak spots — that was
+the v0.1 bar.
+
+| Feature | Depends on | Size | Acceptance |
+|---|---|---|---|
+| Queue screen (UP NEXT) | local MediaController | ✅ | done: jump / move up-down / remove / clear; e2e verifies reorder + auto-advance |
+| Shuffle / repeat | MediaController | ✅ | done: SHUF/RPT pixel toggles + RPT1 repeat-one; e2e verified |
+| Scrobble reporting | `scrobble` | ✅ | done: reported at track start (playback-layer hook); e2e verifies the request arrives |
+| Favorites (track/album) | `star` / `unstar` | ✅ | done: `*` glyph on tracks + STAR toggle on albums (optimistic update); e2e verified |
+| Session restore | local | ✅ | done: track + position persisted, rebuilt after process death (paused); e2e verified |
 
 ### ✅ M2 — Library complete
-Artists index + artist pages · genres · years · search results navigate to artists.
+**Goal**: browsing dimensions at 80% parity with Navidrome Web.
+
+| Feature | Depends on | Size | Acceptance |
+|---|---|---|---|
+| Artists index + artist pages | `getArtists` / `getArtist` | ✅ | done: letter-grouped index + album grid on artist pages + tappable search results; e2e verified |
+| Genres browsing | `getGenres` + `byGenre` | ✅ | done: genre list (with counts) → album grid; e2e verified |
+| Years browsing | `byYear` | ✅ | done: decade list (1950s–2020s) → album grid; e2e verified |
+| Folder browsing | `getIndexes` `getMusicFolders` | S | 💤 **unplanned** — see §7 (do it when power users ask) |
 
 ### ✅ M3 — Playlists
-Full CRUD with pixel dialogs · add-to-playlist picker · queue "SAVE" ·
-remove tracks · drag reorder (v1.2).
+**Goal**: bring your own curation into the arcade.
+
+| Feature | Depends on | Size | Acceptance |
+|---|---|---|---|
+| Playlist screen + detail | `getPlaylists` / `getPlaylist` | ✅ | done: pixel list/detail + PLAY ALL/single; e2e verified |
+| Create / rename / delete | `createPlaylist` / `updatePlaylist` / `deletePlaylist` | ✅ | done: pixel-dialog CRUD; e2e verified (delete-confirm polish followed later) |
+| Add/remove tracks + order | `updatePlaylist(songIds)` | ✅ | done: track removal + album→playlist picker + queue SAVE; e2e verified (drag reorder landed in v1.2) |
 
 ### ✅ M4 — Deep listening
-Real FFT pixel visualizer (precomputed from the audio file — zero permissions) ·
-Bayer 4×4 dithering · lyrics (later upgraded to cover-area sync) · sleep timer · CRT boot ·
-synthesized 8-bit UI sounds.
+**Goal**: the moments that make people go "wow" all belong to the pixel
+aesthetic.
+
+| Feature | Depends on | Size | Acceptance |
+|---|---|---|---|
+| Real FFT visualizer | file analysis (decode → FFT → bar cache) | ✅ | done: analyzes the playing file itself (zero permissions, silent-friendly); e2e verified |
+| Cover Bayer 4×4 dithering | image processing (Coil transformation) | ✅ | done: photo covers pixelated, flat/pixel covers unharmed; e2e verified |
+| Lyrics | `getLyricsBySongId` / `getLyrics` | ✅ | done: plain lyrics dialog first, upgraded in v1.1 to synced scrolling in the cover area |
+| 8-bit UI sounds | SoundPool + WAV assets | ✅ | done: synthesized chip blip/coin/error/click; toggleable in settings; media-volume channel (tests mute it) |
+| CRT boot animation | Compose animation | ✅ | done: white line expands, ~400 ms |
+| Sleep timer | local | ✅ | done: Zz cycles OFF→15→30→60, pauses at zero; e2e verified |
 
 ### ✅ M5 — Settings & account
-Settings screen (server info, ping latency, appearance, language) · stream
-quality (ORIGINAL + caps) · logout · multi-server profiles with one-tap
-switching · **Keystore-encrypted credentials** (e2e asserts no plaintext at rest).
+| Feature | Depends on | Size | Acceptance |
+|---|---|---|---|
+| Settings screen | — | ✅ | done: server info + TEST PING latency + stream quality + logout + appearance/language toggles + storage pane (cache); e2e verified |
+| Stream quality | `stream?maxBitRate&format` | ✅ | done: ORIGINAL/96/128/192/320 tiers; the 0 tier adds `format=raw` for lossless passthrough; unit + e2e verified |
+| Encrypted credentials + logout | Keystore / EncryptedSharedPreferences | ✅ | done: AES-GCM (Keystore) ciphertext storage + logout; e2e asserts no plaintext |
+| Multi-server profiles | — | ✅ | done: profiles created on login, USE one-tap switch / ✕ delete; e2e verified |
 
 ### ✅ M6 — Offline
-One-tap album/playlist download · offline-first playback (e2e proves playback
-with all streams failing) · offline track markers · OFFLINE screen.
+| Feature | Depends on | Size | Acceptance |
+|---|---|---|---|
+| Album/playlist download | local storage + manifest | ✅ | done: one-tap ↓ SAVE download; e2e proves local playback with all streams failing |
+| Offline marks & filtering | local | ✅ | done: ↓ marks on tracks + OFFLINE library screen; e2e verified |
 
 ### ✅ M7 — Platform expansion
-Home-screen widget ✅ · EN/简中 i18n with switcher ✅ · adaptive grids ✅ ·
-wide-screen centering ✅ · two-pane detail (v1.2) ✅ · Android Auto (unplanned).
+| Feature | Size | Acceptance |
+|---|---|---|
+| Home-screen widget (now playing) | ✅ | done: pixel styling (embedded pixel font) + transport buttons; e2e verifies player↔widget interplay |
+| EN / 简中 i18n | ✅ | done: all copy extracted (strings.xml + values-zh-rCN) + Simplified Chinese translation + language switcher (AUTO/EN/中文); e2e verifies switching |
+| Adaptive tablet layouts | ✅ | done: grid column count adapts (unit-tested) + wide-screen centering + v1.2 two-pane album detail (≥600dp); layout matrix verified |
+| Android Auto | M | 💤 **unplanned** — see §7 |
 
 **Remaining**: nothing — M7 closed with v1.2 (two-pane, drag reorder, search
 history, dynamic color). Post-1.0 releases live in the version plan below;
