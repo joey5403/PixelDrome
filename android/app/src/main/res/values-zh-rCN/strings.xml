@@ -132,6 +132,8 @@
     <string name="br_192">192K</string>
     <string name="br_320">320K</string>
     <string name="liked_hdr">喜欢</string>
+    <string name="wallpaper_label">像素频谱</string>
+    <string name="wallpaper_desc">正在播放的 16 段像素频谱</string>
     <string name="no_likes">还没有喜欢 —— 快去点红心</string>
     <string name="shuf_all_liked">随机全部播放</string>
     <string name="recent_searches">最近搜索</string>

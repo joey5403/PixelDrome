@@ -132,6 +132,8 @@
     <string name="br_192">192K</string>
     <string name="br_320">320K</string>
     <string name="liked_hdr">LIKED</string>
+    <string name="wallpaper_label">PIXELDROME SPECTRUM</string>
+    <string name="wallpaper_desc">THE 16-BAND PIXEL SPECTRUM OF WHAT IS PLAYING</string>
     <string name="no_likes">NO LIKES YET — TAP SOME HEARTS</string>
     <string name="shuf_all_liked">SHUF ALL</string>
     <string name="recent_searches">RECENT SEARCHES</string>

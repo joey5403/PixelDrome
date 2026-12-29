@@ -80,6 +80,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Lyrics: synced scrolling (tap cover to switch; full-width panel, no reflow) | ✅ | v1.1 · polish |
 | | Local lyrics (embedded USLT / `.lrc` sidecar) | ✅ | M11 · v1.8 |
 | | FLAC embedded lyrics (Vorbis `LYRICS`/`UNSYNCEDLYRICS`) | ✅ | v1.9 |
+| | Live spectrum wallpaper (16-band pixel bars on the launcher) | 🔨 | M13 · v1.10 |
 | | ♥ LIKED songs screen (`getStarred2`, newest first, SHUF ALL) | ✅ | v1.1 · v1.10 |
 | | ♥ like from widget & media notification | ✅ | v1.1 |
 | | 8-bit UI sounds + CRT boot | ✅ | M4 |
@@ -247,6 +248,25 @@ performance" never delivered it).
 | Startup measurement harness | `am start -W` | S | ✅ A/B cold start on the reference device (OnePlus 6, n=20 each) — numbers below |
 | Hot-path fixes the numbers reveal | measurement | S | ✅ none needed — the numbers reveal startup is framework-bound (Finding below); the 48-step journey stays green |
 
+### 🔨 M13 — Spectrum wallpaper (target v1.10.0)
+**Goal**: the cabinet's soul reaches the launcher — the 16-band pixel spectrum
+of what's playing, drawn as a live wallpaper in the app's own palette. The
+charm item parked since the v1.3 brainstorm ("the lockscreen pixel vibe gets
+asked for") gets its shot.
+
+| Feature | Depends on | Size | Result |
+|---|---|---|---|
+| PixelWallpaperService | `WallpaperService` + `Spectrum` frames | S | ✅ engine draws the 16 bands (alternating amber/cyan, 8px grid, hard edges) straight from the playback spectrum; registered with `BIND_WALLPAPER` (verified on-device) |
+| Battery-first rendering | engine visibility hooks | S | ✅ draws only while visible, animates only while playing (~10 fps, one layer), one static frame when idle; OLED-near-black ground |
+| Preview + apply | `res/xml/wallpaper` + flat-color thumbnail | S | ✅ appears in the system live-wallpaper picker (PIXELDROME SPECTRUM / 像素频谱) |
+
+**Boundary**: the ambient/always-on half of the old parked item is OEM
+territory (AOD wallpaper support varies) — the wallpaper covers the lockscreen
+vibe wherever the OEM shows it. No in-app toggle: the system picker is the
+switch.
+
+**Remaining**: `./scripts/ci.sh --device` + a human eye on the dancing bars · release.
+
 **Finding (measured, no theater)**: cold start on the reference device is
 framework-bound — median **306 ms** without the profile vs **305 ms** with it
 (mean 307.9 → 306.9, n=20; `am start -W` TotalTime, fresh install, forced-stop
@@ -398,6 +418,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.8.1** | fix: DSD (DSF/DFF) server playback — FLAC transcode instead of raw | ✅ released 2026-12-28 |
 | **v1.8.2** | fix: quality badge reports the playing stream (codec + bitrate), not the file | ✅ released 2026-12-28 |
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | ✅ released 2026-12-29 |
+| **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | 🔨 in development |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -443,5 +464,4 @@ clear reason. Nothing here blocks a release.
 | **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
 | **Folder granularity deeper than top-level** (per-album media folders) | S | top-level roots covered the M10 ask; deeper trees need a folder-picker UI | users start picking music from nested folders / users ask |
-| **Live spectrum wallpaper / ambient mode** | S | battery vs. polish trade-off unclear | lockscreen pixel charm gets asked for |
 | **Local DSD playback** (DSF/DFF via a DSD→PCM decoder behind a Media3 renderer) | L | needs a dsd2pcm-style decoder + DSP/battery verification on the reference device; server DSD streams already transcode to FLAC (v1.8.1) | users want their DSD rips offline / users ask |

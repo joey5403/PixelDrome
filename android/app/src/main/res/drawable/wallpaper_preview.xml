@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flat-color preview per the pixel spec: near-black ground, amber bars,
+     hard edges only — no gradients, no blur. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="192dp"
+    android:viewportWidth="108"
+    android:viewportHeight="192">
+    <path android:fillColor="#14161F" android:pathData="M0,0h108v192h-108z" />
+    <path android:fillColor="#FFCB6B" android:pathData="M8,152h8v24h-8z" />
+    <path android:fillColor="#7FE7E0" android:pathData="M20,136h8v40h-8z" />
+    <path android:fillColor="#FFCB6B" android:pathData="M32,120h8v56h-8z" />
+    <path android:fillColor="#7FE7E0" android:pathData="M44,144h8v32h-8z" />
+    <path android:fillColor="#FFCB6B" android:pathData="M56,104h8v72h-8z" />
+    <path android:fillColor="#7FE7E0" android:pathData="M68,128h8v48h-8z" />
+    <path android:fillColor="#FFCB6B" android:pathData="M80,152h8v24h-8z" />
+    <path android:fillColor="#7FE7E0" android:pathData="M92,168h8v8h-8z" />
+    <path android:fillColor="#2A2E3D" android:pathData="M0,188h108v4h-108z" />
+</vector>
