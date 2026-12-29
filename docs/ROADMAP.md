@@ -45,7 +45,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Encrypted credentials / logout / multi-server switching | ✅ | M5 |
 | **Playback** | Album/track/search playback, background service, notification | ✅ | M0 |
 | | Now Playing (progress, timer, transport, visualizer) | ✅ | M0 |
-| | Quality badge (codec · bitrate) | ✅ | v1.3 |
+| | Quality badge — reports the playing stream (codec · bitrate), not the file | ✅ | v1.3 · v1.8.2 |
 | | Mini now-playing bar | ✅ | M0 |
 | | Queue screen (jump/reorder/remove/clear) | ✅ | M1 |
 | | Shuffle / repeat (one/all/off) | ✅ | M1 |
@@ -248,6 +248,21 @@ performance" never delivered it).
 | Startup measurement harness | `am start -W` | S | ✅ A/B cold start on the reference device (OnePlus 6, n=20 each) — numbers below |
 | Hot-path fixes the numbers reveal | measurement | S | ✅ none needed — the numbers reveal startup is framework-bound (Finding below); the 48-step journey stays green |
 
+**Finding (measured, no theater)**: cold start on the reference device is
+framework-bound — median **306 ms** without the profile vs **305 ms** with it
+(mean 307.9 → 306.9, n=20; `am start -W` TotalTime, fresh install, forced-stop
+before each run). The profile is applied but was not a startup lever here: the
+~300 ms is process fork + first frame, not class loading. Its value lands in
+post-startup responsiveness — frames/jank is the next honest metric if that
+ever matters.
+
+**Tooling decision** (closes the §7 revisit trigger): generate on an emulator,
+measure on-device. Profile generation is device-independent; startup numbers
+come from real hardware only — no benchmark theater.
+
+**Boundary**: startup only — no playback/UI jank work, no optimization beyond
+what the profile and the numbers justify.
+
 ### ✅ M13 — Spectrum wallpaper
 **Goal**: the cabinet's soul reaches the launcher — the 16-band pixel spectrum
 of what's playing, drawn as a live wallpaper in the app's own palette. The
@@ -266,21 +281,6 @@ vibe wherever the OEM shows it. No in-app toggle: the system picker is the
 switch.
 
 **Remaining**: nothing — landed with v1.10.0.
-
-**Finding (measured, no theater)**: cold start on the reference device is
-framework-bound — median **306 ms** without the profile vs **305 ms** with it
-(mean 307.9 → 306.9, n=20; `am start -W` TotalTime, fresh install, forced-stop
-before each run). The profile is applied but was not a startup lever here: the
-~300 ms is process fork + first frame, not class loading. Its value lands in
-post-startup responsiveness — frames/jank is the next honest metric if that
-ever matters.
-
-**Tooling decision** (closes the §7 revisit trigger): generate on an emulator,
-measure on-device. Profile generation is device-independent; startup numbers
-come from real hardware only — no benchmark theater.
-
-**Boundary**: startup only — no playback/UI jank work, no optimization beyond
-what the profile and the numbers justify.
 
 ---
 

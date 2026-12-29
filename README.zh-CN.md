@@ -31,7 +31,7 @@ PixelDrome 是一个 Android 平台的 **Navidrome / Subsonic 客户端** ——
 - 💽 **本地音乐** —— 手机里的音乐进街机（LOCAL 页，搜索双源合并带 LOCAL 徽标）；
   媒体文件夹由用户自选
 - 🎨 **16-bit 像素美学** —— 含 CJK 的合并像素字库、真实频谱可视化（文件分析）、
-  Bayer 抖动封面、CRT 开机、8-bit 音效、扫描线
+  Bayer 抖动封面、CRT 开机、8-bit 音效、扫描线、桌面频谱壁纸（16 段像素频谱）
 - 🌍 **多语言** —— English / 简体中文，设置内切换
 - 📱 **桌面小组件** + 平板自适应布局
 
@@ -60,7 +60,7 @@ gradle wrapper --gradle-version 8.10.2   # 首次：生成 wrapper
 
 ```bash
 ./gradlew :app:testDebugUnitTest          # JVM 单元测试
-./gradlew connectedDebugAndroidTest       # 真机 e2e（38 步旅程）
+./gradlew connectedDebugAndroidTest       # 真机 e2e（48 步旅程）
 ```
 
 e2e 套件跑在进程内的假 Navidrome 上（真实 token 校验、真实 WAV 流），
