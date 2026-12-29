@@ -35,11 +35,22 @@ UI 音效刻意走 **MEDIA 音量通道**，仅靠机制 1 即可静音；可视
 测试对着我们自己的错误假设全绿，真实服务器却解析为空。**新增端点前先 curl
 真实 demo 服务器**，把真实 JSON 形状抄进 fixture。
 
+## uiautomator dump 会撒谎（M14 教训）
+
+dump 失败时（报 "could not get idle state"）**把旧文件留在设备上**，pull 下来
+就是幽灵节点树 —— 一次“迷你条标题卡死”的谜案其实只是读了旧 dump（不设防要
+多付一小时排查）。`tap.sh` 现在删除两端文件后重试拉新；任何新的 dump 工具都
+必须这么做。
+
 ## 附加工具
 
 - `scripts/e2e/tap.sh [--last] <文本>` —— uiautomator 定位节点 + 长按式点击
   （本设备丢弃约半数瞬时合成触摸，务必用长按）
 - `scripts/e2e/login-demo.sh <url> <user> <pass>` —— **焦点校验式** UI 登录：
-  逐字段确认 `focused` 属性后才打字，根治"字打进别的输入框"问题
+  逐字段确认 `focused` 属性后才打字，根治“字打进别的输入框”问题
+- `scripts/e2e/measure-frames.sh [grid|foryou|queue|nowplaying]` —— M14 帧耗时
+  测量：adb 驱动脚本化旅程 + `dumpsys gfxinfo` 取数（合成器自己的账，不插桩、
+  不表演）；输出帧数 / 卡顿% / 慢 UI 线程数 / p50-p99，数字进 roadmap 的 M14
+  结论块（同 M12 的 `am start -W` 方法论）
 - CJK 截图存 MediaStore 用唯一文件名（`verify_cjk_<时间戳>.png`）—— 同名堆积会
   触发部分 OEM 的 `createUniqueFile` 怪癖

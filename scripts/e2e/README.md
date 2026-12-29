@@ -33,6 +33,11 @@ Three layers, from fast to thorough:
    (`state=3` = playing, `position` should advance).
 5. **Screenshots lie if taken mid-transition** — sleep ≥2s and verify with
    `uiautomator dump` text before concluding a click "failed".
+6. **`uiautomator dump` lies when it fails** — it errors with "could not get
+   idle state" and leaves the PREVIOUS dump on the device; pulling that stale
+   file serves ghost nodes (a "stale mini bar title" mystery that was really a
+   stale dump — costs an hour if unguarded). `tap.sh` deletes both ends before
+   dumping and retries; any new dumper must too.
 
 ## Bug found & fixed by e2e
 
@@ -69,6 +74,22 @@ frames at 10fps, cached to disk). This is the classic Winamp-style approach:
   a shared playback cache will remove this when offline support lands)
 
 e2e asserts `Spectrum.bands` becomes non-zero after playback starts.
+
+## Frame measurement (M14)
+
+`scripts/e2e/measure-frames.sh [grid|foryou|queue|nowplaying]` measures
+post-startup responsiveness on a real device: scripted journeys driven through
+adb, frame times taken from `dumpsys gfxinfo` (the compositor's own accounting —
+no instrumentation, no benchmark theater). Per run it reports total frames,
+jank %, slow-UI-thread count and p50/p90/p95/p99.
+
+- `grid` — album grid fling (NEWEST tab) · `foryou` — FOR YOU strips scroll
+- `queue` — queue drag-reorder · `nowplaying` — visualizer + synced lyrics, 25s
+- Prereq: logged in, library reachable (`RUNS=N` repeats each journey). The
+  journeys start playback themselves (a FOR YOU song row) and open Now Playing
+  via the mini bar's play/pause glyph (bottom-right anchor — no title matching).
+
+The numbers feed the roadmap's M14 Finding the way `am start -W` fed M12's.
 
 ## Mocks must mirror reality
 

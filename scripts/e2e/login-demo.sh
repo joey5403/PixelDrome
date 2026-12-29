@@ -8,12 +8,24 @@ set -u
 URL=${1:?url} USER=${2:?user} PASS=${3:?pass} BTN=${4:-开始游戏}
 
 python3 - "$URL" "$USER" "$PASS" << 'PYEOF'
-import re, subprocess, sys, time
+import os, re, subprocess, sys, time
 
 def dump():
-    subprocess.run(['adb','shell','uiautomator','dump','/sdcard/win.xml'], capture_output=True)
-    subprocess.run(['adb','pull','/sdcard/win.xml','/tmp/win.xml'], capture_output=True)
-    return open('/tmp/win.xml', encoding='utf-8').read()
+    # uiautomator dump fails intermittently ("could not get idle state") and a
+    # failed dump leaves the PREVIOUS file behind — stale nodes = taps on
+    # ghosts. Delete both ends first, retry, and never accept a local file that
+    # wasn't just pulled.
+    for _ in range(12):
+        subprocess.run(['adb','shell','rm','-f','/sdcard/win.xml'], capture_output=True)
+        r = subprocess.run(['adb','shell','uiautomator','dump','/sdcard/win.xml'], capture_output=True)
+        if r.returncode == 0:
+            if os.path.exists('/tmp/win.xml'):
+                os.remove('/tmp/win.xml')
+            subprocess.run(['adb','pull','/sdcard/win.xml','/tmp/win.xml'], capture_output=True)
+            if os.path.exists('/tmp/win.xml') and os.path.getsize('/tmp/win.xml') > 0:
+                return open('/tmp/win.xml', encoding='utf-8').read()
+        time.sleep(1)
+    raise SystemExit('DUMP FAILED')
 
 def nodes(xml):
     out = []

@@ -20,8 +20,21 @@ MODE=first
 if [ "${1:-}" = "--last" ]; then MODE=last; shift; fi
 PAT="${1:?usage: tap.sh [--last] <text-pattern>}"
 
-adb shell uiautomator dump /sdcard/win.xml >/dev/null 2>&1
-adb pull /sdcard/win.xml /tmp/win.xml >/dev/null 2>&1
+adb shell rm -f /sdcard/win.xml >/dev/null 2>&1
+# uiautomator dump fails intermittently ("could not get idle state") and a
+# failed dump used to leave the PREVIOUS file behind — served as fresh nodes,
+# taps landed on ghosts (this cost an hour once: a "stale mini bar title" that
+# was really a stale dump). Delete both ends first, retry, and never accept a
+# local file that wasn't just pulled.
+DUMP_OK=0
+rm -f /tmp/win.xml
+for _ in $(seq 1 12); do
+  if adb shell uiautomator dump /sdcard/win.xml >/dev/null 2>&1 \
+     && adb pull /sdcard/win.xml /tmp/win.xml >/dev/null 2>&1 \
+     && [ -s /tmp/win.xml ]; then DUMP_OK=1; break; fi
+  sleep 1
+done
+[ "$DUMP_OK" = 1 ] || { echo "DUMP FAILED"; exit 1; }
 
 MODE="$MODE" python3 - "$PAT" << 'PYEOF'
 import os, re, subprocess, sys
