@@ -405,7 +405,7 @@ artist-page drill-down is the UI). Navidrome/OpenSubsonic folder semantics
 first, legacy Subsonic tolerated (lenient parsing per policy). Tag-based
 browsing stays primary.
 
-**Status**: ✅ landed (ships with v1.13.0).
+**Status**: ✅ landed with v1.13.0 (2026-12-30).
 
 ---
 
@@ -552,7 +552,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
 | **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-30) |
 | **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ released (2026-12-30) |
-| **v1.13.0** | M16 — the folder story (server folder browsing · nested local roots) | ✅ landed (release pending) |
+| **v1.13.0** | M16 — the folder story (server folder browsing · nested local roots) | ✅ released (2026-12-30) |
 
 ### v1.1 scope ("The Like Release") — all landed
 

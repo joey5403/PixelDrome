@@ -16,7 +16,7 @@ android {
     // of truth; versionCode (10000*MAJOR + 100*MINOR + PATCH) derives from it.
     // Never hand-compute: the first v1.10.0 upload carried a hand-computed
     // 10100 (below v1.8.1's 10801) and Android refused the "downgrade".
-    val appVersionName = "1.12.0"
+    val appVersionName = "1.13.0"
 
     defaultConfig {
         applicationId = "com.pixeldrome.player"
