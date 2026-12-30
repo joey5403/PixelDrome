@@ -48,8 +48,8 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Quality badge — reports the playing stream (codec · bitrate), not the file | ✅ | v1.3 · v1.8.2 |
 | | Mini now-playing bar | ✅ | M0 |
 | | Queue screen (jump/reorder/remove/clear) | ✅ | M1 |
-| | Queue insert — play next / add to queue (never replaces the live queue) | 📋 | M15 |
-| | Mini-bar transport gesture (swipe prev/next — invisible; buttons stay) | 📋 | M15 |
+| | Queue insert — play next / add to queue (never replaces the live queue) | ✅ | M15 |
+| | Mini-bar transport gesture (swipe prev/next — invisible; buttons stay) | ✅ | M15 |
 | | Shuffle / repeat (one/all/off) | ✅ | M1 |
 | | Scrobble reporting | ✅ | M1 |
 | | Sleep timer | ✅ | M4 |
@@ -372,10 +372,10 @@ that don't exist yet. Skipping is a button-press away but not a thumb-swipe.
 
 | Feature | Depends on | Size | Result |
 |---|---|---|---|
-| Play next / add to queue — insert into the live queue, never replace it | Media3 `addMediaItem` at index; M14's queue mirror | M | 📋 |
-| Row entry points for both actions | `docs/DESIGN.md` pixel review — buttons-first, no new chrome | S | 📋 |
-| Mini-bar transport gesture — swipe left/right for prev/next | gesture handling on `NowPlayingBar` | S | 📋 |
-| e2e coverage (insert + gesture), bilingual journey stays green | — | S | 📋 |
+| Play next / add to queue — insert into the live queue, never replace it | Media3 `addMediaItem` at index; M14's queue mirror | M | ✅ `PlayerRepository.playNext` / `addToQueue` — insert after the current track / append; with nothing loaded they just play. Every song row feeds them |
+| Row entry points for both actions | `docs/DESIGN.md` pixel review — buttons-first, no new chrome | S | ✅ the spec's own "3-dot menu" (TrackRow): hand-plotted sprite + hard-edged pixel popup. The bilingual journey caught the popup resolving labels in the DEVICE locale (the forced language was ignored in Popup windows) — labels now resolve in the parent composition |
+| Mini-bar transport gesture — swipe left/right for prev/next | gesture handling on `NowPlayingBar` | S | ✅ 96dp drag threshold, invisible by design; a tap still opens Now Playing |
+| e2e coverage (insert + gesture), bilingual journey stays green | — | S | ✅ journey step 28: PLAY NEXT lands right after the current track, the swipe-left lands on exactly that insert, swipe-right steps back, ADD TO QUEUE appends |
 
 **Boundary**: gestures are invisible affordances — the pixel spec is untouched
 (no new visuals, buttons stay first-class). No lockscreen/edge gestures, no
@@ -383,7 +383,7 @@ crossfade. Media/hardware keys already dispatch (M14 drove the player through
 them); volume-rocker remapping stays out until someone asks. Queue semantics:
 "play next" inserts right after the current track, "add to queue" appends.
 
-**Status**: 📋 planned for v1.12.0.
+**Status**: ✅ landed (ships with v1.12.0).
 
 ---
 
@@ -528,7 +528,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | ✅ released 2026-12-29 |
 | **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
 | **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-29) |
-| **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | 📋 planned |
+| **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ landed (release pending) |
 
 ### v1.1 scope ("The Like Release") — all landed
 
