@@ -25,8 +25,8 @@ PixelDrome 是一个 Android 平台的 **Navidrome / Subsonic 客户端** ——
   Android Keystore 加密存储
 - 📚 **曲库** —— 专辑网格（最近/最新/A–Z/热门/随机/收藏）、艺术家、流派、年份
 - 🔎 **实时搜索** —— 防抖 `search3`，结果按 艺术家/专辑/曲目 分组，可直接播放
-- ▶ **播放** —— 后台播放（Media3）、队列页、随机/循环、收藏、scrobble、
-  睡眠定时器、歌词
+- ▶ **播放** —— 后台播放（Media3）、队列页（播下一首 / 加入队列，曲目行三点菜单）、
+  随机/循环、收藏、scrobble、睡眠定时器、歌词；滑动迷你条切歌
 - 📴 **离线** —— 专辑/播放列表一键下载；断网也能播（e2e 断流验证）
 - 💽 **本地音乐** —— 手机里的音乐进街机（LOCAL 页，搜索双源合并带 LOCAL 徽标）；
   媒体文件夹由用户自选
@@ -61,7 +61,7 @@ gradle wrapper --gradle-version 8.10.2   # 首次：生成 wrapper
 
 ```bash
 ./gradlew :app:testDebugUnitTest          # JVM 单元测试
-./gradlew connectedDebugAndroidTest       # 真机 e2e（48 步旅程）
+./gradlew connectedDebugAndroidTest       # 真机 e2e（49 步旅程）
 ```
 
 e2e 套件跑在进程内的假 Navidrome 上（真实 token 校验、真实 WAV 流），

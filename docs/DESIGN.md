@@ -82,7 +82,7 @@ wrap. Body sizes sit on the 12px pixel grid (24sp = 2×, 18sp = 1.5×).
 - **Scanline overlay:** 2px horizontal lines, `#000` at 5% opacity, drawn over the whole app
   window (purely decorative, `pointerEvents`-transparent).
 - **Icons:** custom pixel sprites on a 24×24 grid — play ▶, pause ⏸, skip ⏮⏭, shuffle, repeat,
-  heart, playlist, equalizer. Drawn as blocky vector paths, never Material rounded icons.
+  heart, playlist, equalizer, the 3-dot menu. Drawn as blocky vector paths, never Material rounded icons.
 
 ## 4. Components
 
@@ -93,8 +93,8 @@ drop the shadow (arcade button press).
 
 ### TrackRow
 64px tall (8 grid rows). Left: 48×48 pixel album-art well with 2px border. Middle:
-track name (`PixelText`) over artist · album (`PixelTextDim`). Right: duration + a 3-dot
-menu. Playing row: `PixelSurfaceAlt` fill + `PixelLime` ▶ glyph + amber left edge (4px).
+track name (`PixelText`) over artist · album (`PixelTextDim`). Right: duration, the heart,
+and the 3-dot menu (queue moves: play next / add to queue). Playing row: `PixelSurfaceAlt` fill + `PixelLime` ▶ glyph + amber left edge (4px).
 
 ### PixelProgress
 16px tall well (`PixelSurfaceAlt`) filled with `PixelAmber` blocks in 8px segments,

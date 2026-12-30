@@ -28,8 +28,9 @@ arcade cabinet.
   genres, years
 - 🔎 **Live search** — debounced `search3`, results grouped
   ARTISTS / ALBUMS / TRACKS, play straight from results
-- ▶ **Playback** — background playback (Media3), queue screen, shuffle/repeat,
-  favorites, scrobble, sleep timer, lyrics
+- ▶ **Playback** — background playback (Media3), queue screen with play next /
+  add to queue (row's 3-dot menu), shuffle/repeat, favorites, scrobble,
+  sleep timer, lyrics; swipe the mini bar to skip
 - 📴 **Offline** — one-tap album/playlist download; plays with the server
   unreachable (e2e-proven)
 - 💽 **Local music** — the phone's own library joins the arcade (LOCAL tab,
@@ -66,7 +67,7 @@ Notes:
 
 ```bash
 ./gradlew :app:testDebugUnitTest          # JVM unit tests
-./gradlew connectedDebugAndroidTest       # device e2e (48-step journey)
+./gradlew connectedDebugAndroidTest       # device e2e (49-step journey)
 ```
 
 The e2e suite runs against an in-process fake Navidrome (real token validation,

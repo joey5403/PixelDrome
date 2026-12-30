@@ -288,7 +288,7 @@ performance" never delivered it).
 |---|---|---|---|
 | Baseline profile generation | `androidx.baselineprofile` + benchmark module | M | ✅ 49,726-rule profile from the real journey (login → browse → play ×5, API 34 x86_64 emulator), packaged into release builds (`assets/dexopt/baseline.prof`, `speed-profile` verified at install) |
 | Startup measurement harness | `am start -W` | S | ✅ A/B cold start on the reference device (OnePlus 6, n=20 each) — numbers below |
-| Hot-path fixes the numbers reveal | measurement | S | ✅ none needed — the numbers reveal startup is framework-bound (Finding below); the 48-step journey stays green |
+| Hot-path fixes the numbers reveal | measurement | S | ✅ none needed — the numbers reveal startup is framework-bound (Finding below); the bilingual journey stays green |
 
 **Finding (measured, no theater)**: cold start on the reference device is
 framework-bound — median **306 ms** without the profile vs **305 ms** with it
@@ -362,7 +362,7 @@ bar title" mystery was really a stale dump. Delete both ends before pulling,
 retry, and navigate/verify with playback paused via media key (see
 `scripts/e2e/README.md`).
 
-**Status**: ✅ landed with v1.11.0 (2026-12-29).
+**Status**: ✅ landed with v1.11.0 (2026-12-30).
 
 ---
 
@@ -414,7 +414,8 @@ browsing stays primary.
 **Test pyramid** (built and in use):
 1. **Unit (JVM, seconds)**: token auth, JSON parsing, URL building, layout math
 2. **Device e2e (`connectedDebugAndroidTest`, minutes)**: fake Navidrome with
-   real token validation + real WAV streaming — full user journey (48 steps — run in both EN and 简中)
+   real token validation + real WAV streaming — full user journey (currently
+   49 steps — run in both EN and 简中)
 
 > The manual demo pass was retired on 2026-12-25 (synthetic touches are flaky on
 > real devices and the assertions carried little value). `scripts/e2e/` stays as
@@ -549,7 +550,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.8.2** | fix: quality badge reports the playing stream (codec + bitrate), not the file | ✅ released 2026-12-28 |
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | ✅ released 2026-12-29 |
 | **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
-| **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-29) |
+| **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-30) |
 | **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ released (2026-12-30) |
 | **v1.13.0** | M16 — the folder story (server folder browsing · nested local roots) | 📋 planned |
 
