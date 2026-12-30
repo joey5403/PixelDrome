@@ -359,7 +359,7 @@ bar title" mystery was really a stale dump. Delete both ends before pulling,
 retry, and navigate/verify with playback paused via media key (see
 `scripts/e2e/README.md`).
 
-**Status**: ✅ landed (ships with v1.11.0).
+**Status**: ✅ landed with v1.11.0 (2026-12-29).
 
 ---
 
@@ -503,7 +503,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.8.2** | fix: quality badge reports the playing stream (codec + bitrate), not the file | ✅ released 2026-12-28 |
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | ✅ released 2026-12-29 |
 | **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
-| **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ landed (release pending) |
+| **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-29) |
 
 ### v1.1 scope ("The Like Release") — all landed
 
