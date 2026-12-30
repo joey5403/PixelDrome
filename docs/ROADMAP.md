@@ -60,7 +60,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Album detail + track list | ✅ | M0 |
 | | Artists (index + artist pages) | ✅ | M2 |
 | | Genres / years browsing | ✅ | M2 |
-| | Folder browsing (`getIndexes`) | 💤 | unplanned — see §7 |
+| | Folder browsing (server folder tree) | 📋 | M16 |
 | | ♥ track likes — pixel heart, tap to fill red | ✅ | v1.1 |
 | | Local likes (`local:` persisted off-server) | ✅ | M8 |
 | | Album favorites (star `*`) | ✅ | M1 |
@@ -106,6 +106,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Android Auto | 💤 | unplanned — see §7 |
 | **Local** | Device music playback (MediaStore mixed library, `local:` ids) | ✅ | M8 · v1.6 |
 | | Media library roots — user-picked folders over MediaStore | ✅ | M10 · v1.8 |
+| | Nested media roots (per-album folders, not just top level) | 📋 | M16 |
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
@@ -144,7 +145,7 @@ the v0.1 bar.
 | Artists index + artist pages | `getArtists` / `getArtist` | ✅ | done: letter-grouped index + album grid on artist pages + tappable search results; e2e verified |
 | Genres browsing | `getGenres` + `byGenre` | ✅ | done: genre list (with counts) → album grid; e2e verified |
 | Years browsing | `byYear` | ✅ | done: decade list (1950s–2020s) → album grid; e2e verified |
-| Folder browsing | `getIndexes` `getMusicFolders` | S | 💤 **unplanned** — see §7 (do it when power users ask) |
+| Folder browsing | `getIndexes` `getMusicFolders` | S | → moved to M16 (the folder story) |
 
 ### ✅ M3 — Playlists
 **Goal**: bring your own curation into the arcade.
@@ -387,6 +388,27 @@ them); volume-rocker remapping stays out until someone asks. Queue semantics:
 
 ---
 
+### 📋 M16 — The folder story
+**Goal**: folders are how people shelve their music, and the cabinet can't see
+a single one. The server's folder tree is invisible (browsing is tags-only),
+and local media roots stop at the top level. This milestone gives folders
+their place — an additional door into the library, not a new organising model.
+
+| Feature | Depends on | Size | Result |
+|---|---|---|---|
+| Server folder browsing — `getMusicFolders` / `getIndexes` / `getMusicDirectory` drill-down as a library view; play/shuffle a folder, M15's queue moves on its rows | Subsonic folder endpoints; `docs/DESIGN.md` tree-UI review (artist-page drill-down pattern) | M | 📋 |
+| Nested local media roots — the M10 picker grows a drill-down so per-album folders can be picked, not just top level | M10 folder picker | S | 📋 |
+| e2e coverage (server drill-down + nested root), bilingual journey stays green | — | S | 📋 |
+
+**Boundary**: read-only — no rename/move/delete, no breadcrumb chrome (the
+artist-page drill-down is the UI). Navidrome/OpenSubsonic folder semantics
+first, legacy Subsonic tolerated (lenient parsing per policy). Tag-based
+browsing stays primary.
+
+**Status**: 📋 planned for v1.13.0.
+
+---
+
 ## 4. Quality track (runs alongside features)
 
 **Test pyramid** (built and in use):
@@ -529,6 +551,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
 | **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-29) |
 | **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ released (2026-12-30) |
+| **v1.13.0** | M16 — the folder story (server folder browsing · nested local roots) | 📋 planned |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -569,7 +592,5 @@ clear reason. Nothing here blocks a release.
 | Item | Size | Why it's parked | Revisit trigger |
 |---|---|---|---|
 | **Android Auto** | M | needs a car/DHU to verify; niche for a pixel-art client | users ask / a test car appears |
-| **Folder browsing** (`getIndexes`) | S | power-user nicety, covered by search + artists | power users ask |
 | **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
-| **Folder granularity deeper than top-level** (per-album media folders) | S | top-level roots covered the M10 ask; deeper trees need a folder-picker UI | users start picking music from nested folders / users ask |
