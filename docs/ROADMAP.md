@@ -48,6 +48,8 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Quality badge — reports the playing stream (codec · bitrate), not the file | ✅ | v1.3 · v1.8.2 |
 | | Mini now-playing bar | ✅ | M0 |
 | | Queue screen (jump/reorder/remove/clear) | ✅ | M1 |
+| | Queue insert — play next / add to queue (never replaces the live queue) | 📋 | M15 |
+| | Mini-bar transport gesture (swipe prev/next — invisible; buttons stay) | 📋 | M15 |
 | | Shuffle / repeat (one/all/off) | ✅ | M1 |
 | | Scrobble reporting | ✅ | M1 |
 | | Sleep timer | ✅ | M4 |
@@ -363,6 +365,28 @@ retry, and navigate/verify with playback paused via media key (see
 
 ---
 
+### 📋 M15 — Queue-first interaction
+**Goal**: the queue is yours mid-song. Tapping a song replaces the whole queue
+today — "put this on next" and "add to the end" are the everyday jukebox moves
+that don't exist yet. Skipping is a button-press away but not a thumb-swipe.
+
+| Feature | Depends on | Size | Result |
+|---|---|---|---|
+| Play next / add to queue — insert into the live queue, never replace it | Media3 `addMediaItem` at index; M14's queue mirror | M | 📋 |
+| Row entry points for both actions | `docs/DESIGN.md` pixel review — buttons-first, no new chrome | S | 📋 |
+| Mini-bar transport gesture — swipe left/right for prev/next | gesture handling on `NowPlayingBar` | S | 📋 |
+| e2e coverage (insert + gesture), bilingual journey stays green | — | S | 📋 |
+
+**Boundary**: gestures are invisible affordances — the pixel spec is untouched
+(no new visuals, buttons stay first-class). No lockscreen/edge gestures, no
+crossfade. Media/hardware keys already dispatch (M14 drove the player through
+them); volume-rocker remapping stays out until someone asks. Queue semantics:
+"play next" inserts right after the current track, "add to queue" appends.
+
+**Status**: 📋 planned for v1.12.0.
+
+---
+
 ## 4. Quality track (runs alongside features)
 
 **Test pyramid** (built and in use):
@@ -504,6 +528,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | ✅ released 2026-12-29 |
 | **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
 | **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-29) |
+| **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | 📋 planned |
 
 ### v1.1 scope ("The Like Release") — all landed
 
@@ -545,7 +570,6 @@ clear reason. Nothing here blocks a release.
 |---|---|---|---|
 | **Android Auto** | M | needs a car/DHU to verify; niche for a pixel-art client | users ask / a test car appears |
 | **Folder browsing** (`getIndexes`) | S | power-user nicety, covered by search + artists | power users ask |
-| **Transport gestures** (swipe mini bar / hardware keys) | S | pixel spec is buttons-first; no proven need yet | daily-use friction shows up |
 | **Cast support** (Chromecast / AirPlay) | M | contradicts local-first; pixel aesthetic doesn't travel to a TV — currently a stated non-goal | multi-listener moments at home / users ask |
 | **Wear OS companion** (remote-control tile) | M | no daily wearable use right now | wearable returns to daily use |
 | **Folder granularity deeper than top-level** (per-album media folders) | S | top-level roots covered the M10 ask; deeper trees need a folder-picker UI | users start picking music from nested folders / users ask |
