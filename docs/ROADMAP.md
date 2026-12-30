@@ -60,7 +60,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Album detail + track list | ✅ | M0 |
 | | Artists (index + artist pages) | ✅ | M2 |
 | | Genres / years browsing | ✅ | M2 |
-| | Folder browsing (server folder tree) | 📋 | M16 |
+| | Folder browsing (server folder tree) | ✅ | M16 |
 | | ♥ track likes — pixel heart, tap to fill red | ✅ | v1.1 |
 | | Local likes (`local:` persisted off-server) | ✅ | M8 |
 | | Album favorites (star `*`) | ✅ | M1 |
@@ -106,7 +106,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Android Auto | 💤 | unplanned — see §7 |
 | **Local** | Device music playback (MediaStore mixed library, `local:` ids) | ✅ | M8 · v1.6 |
 | | Media library roots — user-picked folders over MediaStore | ✅ | M10 · v1.8 |
-| | Nested media roots (per-album folders, not just top level) | 📋 | M16 |
+| | Nested media roots (per-album folders, not just top level) | ✅ | M16 |
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
@@ -396,16 +396,16 @@ their place — an additional door into the library, not a new organising model.
 
 | Feature | Depends on | Size | Result |
 |---|---|---|---|
-| Server folder browsing — `getMusicFolders` / `getIndexes` / `getMusicDirectory` drill-down as a library view; play/shuffle a folder, M15's queue moves on its rows | Subsonic folder endpoints; `docs/DESIGN.md` tree-UI review (artist-page drill-down pattern) | M | 📋 |
-| Nested local media roots — the M10 picker grows a drill-down so per-album folders can be picked, not just top level | M10 folder picker | S | 📋 |
-| e2e coverage (server drill-down + nested root), bilingual journey stays green | — | S | 📋 |
+| Server folder browsing — `getMusicFolders` / `getIndexes` / `getMusicDirectory` drill-down as a library view; play/shuffle a folder, M15's queue moves on its rows | Subsonic folder endpoints; `docs/DESIGN.md` tree-UI review (artist-page drill-down pattern) | M | ✅ generic directory drill-down (▸ rows, artist-page pattern); PLAY ALL / SHUF ALL deal a folder's songs depth-first and dir rows carry the queue moves (recursive subtree). Probe finding: Navidrome's directory model IS its ID3 tree — `getIndexes` serves artists (no shortcuts) and `getMusicDirectory(artist)` serves albums; real filesystem folders only exist on classic Subsonic/Airsonic, which serve shortcuts. Lenient parsing takes both |
+| Nested local media roots — the M10 picker grows a drill-down so per-album folders can be picked, not just top level | M10 folder picker | S | ✅ the picker drills (▸/▾, `exp_folder_*`): roots are subtrees at any depth and unchecking a nested folder splits its covering root into the branches that stay (unit-tested; files sitting DIRECTLY in a split folder fall out — libraries are folder-shaped) |
+| e2e coverage (server drill-down + nested root), bilingual journey stays green | — | S | ✅ journey step 29: drill → the dir menu inserts the whole subtree → PLAY ALL deals depth-first; 29b picks a nested album folder and the LOCAL screen proves the prefix semantics (51 steps × EN/简中) |
 
 **Boundary**: read-only — no rename/move/delete, no breadcrumb chrome (the
 artist-page drill-down is the UI). Navidrome/OpenSubsonic folder semantics
 first, legacy Subsonic tolerated (lenient parsing per policy). Tag-based
 browsing stays primary.
 
-**Status**: 📋 planned for v1.13.0.
+**Status**: ✅ landed (ships with v1.13.0).
 
 ---
 
@@ -415,7 +415,7 @@ browsing stays primary.
 1. **Unit (JVM, seconds)**: token auth, JSON parsing, URL building, layout math
 2. **Device e2e (`connectedDebugAndroidTest`, minutes)**: fake Navidrome with
    real token validation + real WAV streaming — full user journey (currently
-   49 steps — run in both EN and 简中)
+   51 steps — run in both EN and 简中)
 
 > The manual demo pass was retired on 2026-12-25 (synthetic touches are flaky on
 > real devices and the assertions carried little value). `scripts/e2e/` stays as
@@ -552,7 +552,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
 | **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-30) |
 | **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ released (2026-12-30) |
-| **v1.13.0** | M16 — the folder story (server folder browsing · nested local roots) | 📋 planned |
+| **v1.13.0** | M16 — the folder story (server folder browsing · nested local roots) | ✅ landed (release pending) |
 
 ### v1.1 scope ("The Like Release") — all landed
 
