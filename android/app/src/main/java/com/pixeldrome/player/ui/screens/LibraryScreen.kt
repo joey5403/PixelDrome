@@ -183,6 +183,7 @@ fun LibraryScreen(
     onAlbumClick: (String) -> Unit,
     onSearchClick: () -> Unit,
     onArtistsClick: () -> Unit,
+    onFoldersClick: () -> Unit,
     onGenresClick: () -> Unit,
     onYearsClick: () -> Unit,
     onPlaylistsClick: () -> Unit,
@@ -262,6 +263,12 @@ fun LibraryScreen(
                     selected = false,
                     testTag = "nav_artists",
                     onClick = onArtistsClick,
+                )
+                PixelTab(
+                    text = stringResource(R.string.folders),
+                    selected = false,
+                    testTag = "nav_folders",
+                    onClick = onFoldersClick,
                 )
                 PixelTab(
                     text = stringResource(R.string.nav_genres),

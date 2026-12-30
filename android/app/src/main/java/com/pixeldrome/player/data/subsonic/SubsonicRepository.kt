@@ -81,6 +81,42 @@ class SubsonicRepository(val settings: ServerSettings) {
         response.artist ?: throw SubsonicException("ARTIST NOT FOUND")
     }
 
+    /**
+     * Folder tree roots (M16) — `getIndexes`: shortcuts + index entries, both
+     * just directory entries to drill into. Navidrome serves its ID3 artists
+     * here; classic Subsonic/Airsonic serve real folder shortcuts.
+     */
+    suspend fun folderRoots(): Result<List<IndexEntry>> = apiRun {
+        val response = service.getIndexes().response
+        ensureOk(response)
+        val idx = response.indexes ?: throw SubsonicException("NO FOLDER INDEX")
+        idx.shortcut + idx.index.flatMap { it.entry }
+    }
+
+    /** One directory level — `getMusicDirectory` (dirs + songs). */
+    suspend fun directory(id: String): Result<Directory> = apiRun {
+        val response = service.getMusicDirectory(id).response
+        ensureOk(response)
+        response.directory ?: throw SubsonicException("DIRECTORY NOT FOUND")
+    }
+
+    /**
+     * Every song under [id], depth-first — the queue source for "play a
+     * folder" (M16). Bounded depth so a pathological server can't spin.
+     */
+    suspend fun directorySongs(id: String): Result<List<Child>> = apiRun {
+        val songs = mutableListOf<Child>()
+        suspend fun walk(dirId: String, depth: Int) {
+            if (depth > 32) return
+            val dir = directory(dirId).getOrNull() ?: return
+            for (child in dir.child) {
+                if (child.isDir == true) walk(child.id, depth + 1) else songs.add(child)
+            }
+        }
+        walk(id, 0)
+        songs
+    }
+
     /** All genres — `getGenres`. */
     suspend fun genres(): Result<List<Genre>> = apiRun {
         val response = service.getGenres().response

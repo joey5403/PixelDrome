@@ -134,6 +134,21 @@ class SetupJourneyE2eTest {
                 }
                 return when {
                     !authed -> json(AUTH_FAILED)
+                    // M16 folder story: a shortcut root (classic-Subsonic style) →
+                    // one subfolder + one song → one song. Folder rows drill this.
+                    "getMusicFolders" in path ->
+                        json("""{"subsonic-response":{"status":"ok","version":"1.16.1","musicFolders":{"musicFolder":[{"id":1,"name":"Fake Library"}]}}}""")
+                    "getIndexes" in path ->
+                        json("""{"subsonic-response":{"status":"ok","version":"1.16.1","indexes":{"shortcut":[{"id":"fx-root","name":"PIXEL FOLDERS"}],"index":[]}}}""")
+                    "getMusicDirectory" in path -> when (url.queryParameter("id")) {
+                        "fx-root" -> json(
+                            """{"subsonic-response":{"status":"ok","version":"1.16.1","directory":{"name":"PIXEL FOLDERS","child":[{"id":"fx-sub","parent":"fx-root","isDir":true,"title":"PIXEL SUB","name":"PIXEL SUB"},${trackJson["tr-1"]}]}}}""",
+                        )
+                        "fx-sub" -> json(
+                            """{"subsonic-response":{"status":"ok","version":"1.16.1","directory":{"name":"PIXEL SUB","child":[${trackJson["tr-2"]}]}}}""",
+                        )
+                        else -> json("""{"subsonic-response":{"status":"failed","version":"1.16.1","error":{"code":70,"message":"Directory not found"}}}""")
+                    }
                     "getPlaylists" in path -> json(playlistsJson())
                     "getPlaylist" in path -> {
                         val f = fakePlaylists.firstOrNull { it.id == url.queryParameter("id") }
@@ -1076,6 +1091,8 @@ class SetupJourneyE2eTest {
         // library (titles avoid "Pixel" so the deterministic server steps never
         // pick them up)
         injectLocalWav("Local Tune Two", "Podcasts/") // a second folder (the audio
+        // M16: a NESTED folder — the picker drills per-album dirs
+        injectLocalWav("Local Tune Three", "Music/AlbumX/")
         // collection rejects Download/ — allowed dirs are Music, Podcasts, …) —
         // the M10 library-roots step unchecks it and watches it leave LOCAL
         injectLocalLrc() // sidecar lyrics for "Local Tune One" (M11)
@@ -1270,6 +1287,61 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithText(str(R.string.add_to_queue)).clickNode()
         composeRule.waitUntil(TIMEOUT_MS) {
             PlayerRepository.state.value.queue.lastOrNull()?.id == "tr-2"
+        }
+
+        // --- 29. v1.13 M16: the folder story — server drill-down + nested roots ---
+        composeRule.onNodeWithTag("nav_folders").performScrollTo().clickNode()
+        waitTag("hdr_folders")
+        assertShown("PIXEL FOLDERS") // the server's folder root (a shortcut here)
+        composeRule.onNodeWithText("PIXEL FOLDERS").clickNode()
+        waitTag("hdr_folder")
+        assertShown("PIXEL SUB") // a subfolder …
+        assertVisible("Pixel Track One") // … and a song at this level
+        // the dir row's 3-dot menu inserts the WHOLE subtree (recursive walk)
+        composeRule.onNodeWithTag("queue_menu_fx-sub").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.play_next)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(str(R.string.play_next)).clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            val s = PlayerRepository.state.value
+            s.queue.getOrNull(s.currentIndex + 1)?.id == "tr-2" // fx-sub holds tr-2
+        }
+        // PLAY ALL deals the whole folder depth-first
+        composeRule.onNodeWithText(str(R.string.play_all)).clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            val ids = PlayerRepository.state.value.queue.map { it.id }
+            ids.containsAll(listOf("tr-1", "tr-2"))
+        }
+
+        // --- 29b. nested local roots — the M10 picker drills per-album folders ---
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // folder -> folders
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // folders -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_settings").performScrollTo().clickNode()
+        waitTag("hdr_settings")
+        // step 26 left {Music} picked; re-open both top folders first (toggle
+        // guard: the cabinet keeps at least one folder), then pick the album dir
+        composeRule.onNodeWithTag("tgl_folder_$mediaRoot/Podcasts").performScrollTo().clickNode()
+        composeRule.onNodeWithTag("tgl_folder_$mediaRoot/Music").performScrollTo().clickNode()
+        composeRule.onNodeWithTag("exp_folder_$mediaRoot/Music").performScrollTo().clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithTag("tgl_folder_$mediaRoot/Music/AlbumX")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("tgl_folder_$mediaRoot/Music/AlbumX").clickNode()
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // settings -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_recent)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_local").performScrollTo().clickNode()
+        waitTag("hdr_local")
+        assertShown("Local Tune Three") // the nested album folder is in …
+        assertShown("Local Tune Two") // … its sibling Podcasts stays …
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Local Tune One").fetchSemanticsNodes().isEmpty() // … Music/ itself is not
         }
     }
 

@@ -17,6 +17,8 @@
     <string name="tab_random">随机</string>
     <string name="tab_starred">收藏</string>
     <string name="nav_artists">艺术家</string>
+    <string name="folders">文件夹</string>
+    <string name="folders_empty">这层货架是空的</string>
     <string name="nav_genres">流派</string>
     <string name="nav_years">年份</string>
     <string name="nav_lists">列表</string>

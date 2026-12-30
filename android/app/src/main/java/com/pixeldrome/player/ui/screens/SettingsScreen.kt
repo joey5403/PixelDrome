@@ -2,6 +2,7 @@ package com.pixeldrome.player.ui.screens
 
 import android.app.Application
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,13 +131,48 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsRepository.deleteProfile(id) }
     }
 
-    /** Included folders — empty selection means every folder (the default). */
-    fun isIncluded(path: String): Boolean = localRoots.isEmpty() || path in localRoots
+    /** Included folders — empty selection means every folder (the default).
+     *  Nested picks are covered by their ancestors (M16: roots are a set of
+     *  subtrees, matched at any depth). */
+    fun isIncluded(path: String): Boolean =
+        localRoots.isEmpty() || localRoots.any { it == path || path.startsWith("$it/") }
+
+    /** Expanded folders in the picker's drill-down (M16). */
+    var expandedPaths: Set<String> by mutableStateOf(emptySet())
+
+    fun toggleExpand(path: String) {
+        expandedPaths = if (path in expandedPaths) expandedPaths - path else expandedPaths + path
+    }
+
+    /** The picker tree flattened to what's visible — folder → depth (M16). */
+    fun visibleFolders(): List<Pair<LocalMusicRepository.LibraryFolder, Int>> {
+        val out = mutableListOf<Pair<LocalMusicRepository.LibraryFolder, Int>>()
+        fun walk(nodes: List<LocalMusicRepository.LibraryFolder>, depth: Int) {
+            for (node in nodes) {
+                out.add(node to depth)
+                if (node.path in expandedPaths) walk(node.children, depth + 1)
+            }
+        }
+        walk(folders, 0)
+        return out
+    }
+
+    private fun childrenOf(path: String): List<String> {
+        fun find(nodes: List<LocalMusicRepository.LibraryFolder>): List<LocalMusicRepository.LibraryFolder> =
+            nodes.firstOrNull { it.path == path }?.children ?: nodes.flatMap { find(it.children) }
+        return find(folders).map { it.path }
+    }
 
     fun toggleFolder(path: String) {
-        val all = folders.map { it.path }.toSet()
+        val all = folders.map { it.path }.toSet() // top-level — "all picked" == default
         val current = localRoots.ifEmpty { all }
-        val next = if (path in current) current - path else current + path
+        val covered = current.any { it == path || path.startsWith("$it/") }
+        val next = if (covered) {
+            // unchecking a covered folder splits its covering roots (M16)
+            LocalMusicRepository.excludeFrom(current, path, ::childrenOf)
+        } else {
+            current + path
+        }
         if (next.isEmpty()) return // the cabinet keeps at least one folder
         val store = if (all.all { it in next }) emptySet() else next // "all picked" == default
         localRoots = store // optimistic
@@ -473,14 +509,31 @@ fun SettingsScreen(
                                 color = PixelTextDim,
                             )
                             Spacer(Modifier.height(8.dp))
-                            viewModel.folders.forEach { folder ->
+                            viewModel.visibleFolders().forEach { (folder, depth) ->
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
                                         .padding(vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Column(Modifier.weight(1f)) {
+                                    if (folder.children.isNotEmpty()) {
+                                        Text(
+                                            text = if (folder.path in viewModel.expandedPaths) "▾" else "▸",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = PixelAmber,
+                                            modifier = Modifier
+                                                .testTag("exp_folder_${folder.path}")
+                                                .clickable { viewModel.toggleExpand(folder.path) }
+                                                .padding(end = 6.dp),
+                                        )
+                                    } else {
+                                        Spacer(Modifier.width(12.dp))
+                                    }
+                                    Column(
+                                        Modifier
+                                            .weight(1f)
+                                            .padding(start = (16 * depth).dp)
+                                    ) {
                                         Text(
                                             text = folder.path,
                                             style = MaterialTheme.typography.bodyMedium,

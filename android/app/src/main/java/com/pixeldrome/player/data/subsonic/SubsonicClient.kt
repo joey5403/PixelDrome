@@ -38,6 +38,15 @@ interface SubsonicService {
     @GET("getGenres")
     suspend fun getGenres(): Envelope
 
+    @GET("getMusicFolders")
+    suspend fun getMusicFolders(): Envelope
+
+    @GET("getIndexes")
+    suspend fun getIndexes(): Envelope
+
+    @GET("getMusicDirectory")
+    suspend fun getMusicDirectory(@Query("id") id: String): Envelope
+
     @GET("getPlaylists")
     suspend fun getPlaylists(): Envelope
 

@@ -30,6 +30,8 @@ import com.pixeldrome.player.ui.screens.AlbumDetailScreen
 import com.pixeldrome.player.ui.screens.AlbumGridScreen
 import com.pixeldrome.player.ui.screens.ArtistDetailScreen
 import com.pixeldrome.player.ui.screens.ArtistsScreen
+import com.pixeldrome.player.ui.screens.FolderDetailScreen
+import com.pixeldrome.player.ui.screens.FoldersScreen
 import com.pixeldrome.player.ui.screens.GenresScreen
 import com.pixeldrome.player.ui.screens.LibraryScreen
 import com.pixeldrome.player.ui.screens.LocalScreen
@@ -54,6 +56,8 @@ object Routes {
     const val SEARCH = "search"
     const val ARTISTS = "artists"
     const val ARTIST = "artist/{artistId}"
+    const val FOLDERS = "folders"
+    const val FOLDER = "folder/{folderId}/{folderName}"
     const val GENRES = "genres"
     const val GENRE_ALBUMS = "genre/{genre}"
     const val YEARS = "years"
@@ -70,6 +74,7 @@ object Routes {
 
     fun album(albumId: String) = "album/$albumId"
     fun artist(artistId: String) = "artist/$artistId"
+    fun folder(folderId: String, folderName: String) = "folder/$folderId/${android.net.Uri.encode(folderName)}"
     fun genre(name: String) = "genre/${android.net.Uri.encode(name)}"
     fun decade(from: Int) = "decade/$from"
     fun playlist(playlistId: String) = "playlist/$playlistId"
@@ -112,6 +117,7 @@ fun PixelDromeNavHost() {
                 onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
                 onSearchClick = { navController.navigate(Routes.SEARCH) },
                 onArtistsClick = { navController.navigate(Routes.ARTISTS) },
+                onFoldersClick = { navController.navigate(Routes.FOLDERS) },
                 onGenresClick = { navController.navigate(Routes.GENRES) },
                 onYearsClick = { navController.navigate(Routes.YEARS) },
                 onPlaylistsClick = { navController.navigate(Routes.PLAYLISTS) },
@@ -145,6 +151,28 @@ fun PixelDromeNavHost() {
                 artistId = entry.arguments?.getString("artistId").orEmpty(),
                 onBack = { navController.popBackStack() },
                 onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(Routes.FOLDERS) {
+            FoldersScreen(
+                onBack = { navController.popBackStack() },
+                onOpenFolder = { id, name -> navController.navigate(Routes.folder(id, name)) },
+                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+            )
+        }
+        composable(
+            route = Routes.FOLDER,
+            arguments = listOf(
+                navArgument("folderId") { type = NavType.StringType },
+                navArgument("folderName") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            FolderDetailScreen(
+                folderId = entry.arguments?.getString("folderId").orEmpty(),
+                folderName = android.net.Uri.decode(entry.arguments?.getString("folderName").orEmpty()),
+                onBack = { navController.popBackStack() },
+                onOpenFolder = { id, name -> navController.navigate(Routes.folder(id, name)) },
                 onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
             )
         }

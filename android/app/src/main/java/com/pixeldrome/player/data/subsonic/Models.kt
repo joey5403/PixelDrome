@@ -31,6 +31,9 @@ data class SubsonicResponse(
     @SerialName("starred2") val starred2: Starred2? = null,
     val searchResult3: SearchResult3? = null,
     val randomSongs: RandomSongs? = null,
+    val musicFolders: MusicFolders? = null,
+    val indexes: Indexes? = null,
+    val directory: Directory? = null,
 )
 
 @Serializable
@@ -124,6 +127,49 @@ data class ArtistIndex(
 @Serializable
 data class Genres(
     val genre: List<Genre> = emptyList(),
+)
+
+/** getMusicFolders response — the server's configured music folders. */
+@Serializable
+data class MusicFolders(
+    val musicFolder: List<MusicFolder> = emptyList(),
+)
+
+@Serializable
+data class MusicFolder(
+    val id: Int,
+    val name: String? = null,
+)
+
+/**
+ * getIndexes response — the folder tree's roots. Navidrome serves its ID3
+ * artists here (no shortcuts), classic Subsonic/Airsonic serve real folder
+ * shortcuts; both are just directory entries to drill into (M16).
+ */
+@Serializable
+data class Indexes(
+    val shortcut: List<IndexEntry> = emptyList(),
+    val index: List<IndexGroup> = emptyList(),
+)
+
+@Serializable
+data class IndexGroup(
+    val name: String? = null,
+    @SerialName("artist") val entry: List<IndexEntry> = emptyList(),
+)
+
+@Serializable
+data class IndexEntry(
+    val id: String,
+    val name: String? = null,
+    val coverArt: String? = null,
+)
+
+/** getMusicDirectory response — one directory level (dirs + songs). */
+@Serializable
+data class Directory(
+    val name: String? = null,
+    val child: List<Child> = emptyList(),
 )
 
 @Serializable

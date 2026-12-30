@@ -36,8 +36,13 @@ open class LocalMusicRepository(
     /** One artist's worth of albums. */
     data class LocalArtist(val name: String, val albums: List<LocalAlbum>)
 
-    /** A media folder offered for the library picker, with its track count. */
-    data class LibraryFolder(val path: String, val trackCount: Int)
+    /** A media folder offered for the library picker, with its track count
+     *  and — since M16 — its nested subfolders (the picker drills). */
+    data class LibraryFolder(
+        val path: String,
+        val trackCount: Int,
+        val children: List<LibraryFolder> = emptyList(),
+    )
 
     /** One album (album + artist key) with its tracks in track order. */
     data class LocalAlbum(
@@ -89,9 +94,38 @@ open class LocalMusicRepository(
             return "/" + kept.joinToString("/")
         }
 
-        /** In-library check: every folder when [roots] is empty (the default). */
+        /**
+         * In-library check: every folder when [roots] is empty (the default);
+         *  otherwise the track sits under one of the picked roots at ANY depth
+         *  (M16: roots may be nested folders, not just top level).
+         */
         internal fun inLibrary(path: String, roots: Set<String>): Boolean =
-            roots.isEmpty() || topLevelRoot(path) in roots
+            roots.isEmpty() || roots.any { root ->
+                root == "/" || path == root || path.startsWith("$root/")
+            }
+
+        /**
+         * Remove [path] from the covered set (M16): a covering root splits into
+         * its children so "the tree minus one folder" stays expressible with
+         * include-only roots.
+         */
+        internal fun excludeFrom(
+            roots: Set<String>,
+            path: String,
+            childrenOf: (String) -> List<String>,
+        ): Set<String> {
+            val out = mutableSetOf<String>()
+            for (root in roots) {
+                if (root == path) continue
+                if (path.startsWith("$root/")) {
+                    // root covers the excluded path — expand one level and recurse
+                    for (child in childrenOf(root)) out.addAll(excludeFrom(setOf(child), path, childrenOf))
+                } else {
+                    out.add(root)
+                }
+            }
+            return out
+        }
 
         /**
          * System sound dirs are never in the library — they hold ringtones and
@@ -135,13 +169,39 @@ open class LocalMusicRepository(
     /** In-library device music, newest first. */
     suspend fun tracks(): List<Child> = withContext(Dispatchers.IO) { queryAll() }
 
-    /** Every folder holding device music, with counts (library picker). */
+    /** Every folder holding device music, with counts — as a tree (M16: the
+     *  picker drills nested folders, not just top level). */
     suspend fun folders(): List<LibraryFolder> = withContext(Dispatchers.IO) {
-        queryAll(withinRoots = false)
-            .groupingBy { topLevelRoot(it.path.orEmpty()) }
-            .eachCount()
-            .map { (path, count) -> LibraryFolder(path, count) }
-            .sortedBy { it.path }
+        // direct track count per containing dir…
+        val direct = mutableMapOf<String, Int>()
+        val roots = sortedSetOf<String>()
+        val allDirs = mutableSetOf<String>()
+        for (track in queryAll(withinRoots = false)) {
+            val path = track.path.orEmpty()
+            if (path.isEmpty()) continue
+            val dir = path.substringBeforeLast('/')
+            if (dir.isEmpty()) continue
+            direct[dir] = (direct[dir] ?: 0) + 1
+            // …and every ancestor up to its volume-aware root, so the tree
+            // connects. topLevelRoot takes a FILE path — the dir is its parent.
+            val root = topLevelRoot(path)
+            roots.add(root)
+            allDirs.add(root)
+            var node = dir
+            while (node.isNotEmpty() && node != root) {
+                allDirs.add(node)
+                node = node.substringBeforeLast('/')
+            }
+        }
+        fun build(path: String): LibraryFolder {
+            val children = allDirs
+                .filter { it != path && it.substringBeforeLast('/') == path }
+                .sorted()
+                .map { build(it) }
+            val total = (direct[path] ?: 0) + children.sumOf { it.trackCount }
+            return LibraryFolder(path, total, children)
+        }
+        roots.map { build(it) }
     }
 
     /** Album-grouped view (album + artist as one key). */

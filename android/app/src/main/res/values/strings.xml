@@ -17,6 +17,8 @@
     <string name="tab_random">RANDOM</string>
     <string name="tab_starred">STARRED</string>
     <string name="nav_artists">ARTISTS</string>
+    <string name="folders">FOLDERS</string>
+    <string name="folders_empty">NOTHING ON THIS SHELF</string>
     <string name="nav_genres">GENRES</string>
     <string name="nav_years">YEARS</string>
     <string name="nav_lists">LISTS</string>
