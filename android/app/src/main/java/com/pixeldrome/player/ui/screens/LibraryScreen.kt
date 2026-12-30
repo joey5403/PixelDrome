@@ -158,6 +158,22 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Queue inserts (M15) — the row's 3-dot menu. Never replaces the queue. */
+    fun playNext(song: Child) = insertSong(song, next = true)
+
+    fun addToQueue(song: Child) = insertSong(song, next = false)
+
+    private fun insertSong(song: Child, next: Boolean) {
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first() ?: return@launch
+            val repo = repository ?: SubsonicRepository(settings).also { repository = it }
+            com.pixeldrome.player.playback.UiSounds.play("blip")
+            val queue = repo.queueItems(listOf(song))
+            if (next) PlayerRepository.playNext(getApplication(), queue)
+            else PlayerRepository.addToQueue(getApplication(), queue)
+        }
+    }
+
     fun coverArtUrl(album: Album): String =
         repository?.coverArtUrl(album.coverArt).orEmpty()
 }
@@ -347,6 +363,8 @@ fun LibraryScreen(
                             song = song,
                             playing = song.id == playingId,
                             onClick = { viewModel.playSongs(state.randomSongs, index) },
+                            onPlayNext = { viewModel.playNext(song) },
+                            onAddToQueue = { viewModel.addToQueue(song) },
                         )
                     }
                 }
@@ -372,6 +390,8 @@ fun LibraryScreen(
                                     song = song,
                                     playing = song.id == playingId,
                                     onClick = { viewModel.playSongs(state.songs, index) },
+                                    onPlayNext = { viewModel.playNext(song) },
+                                    onAddToQueue = { viewModel.addToQueue(song) },
                                 )
                             }
                         }
@@ -438,7 +458,13 @@ private fun AlbumStrip(
 }
 
 @Composable
-private fun SongRow(song: Child, playing: Boolean, onClick: () -> Unit) {
+private fun SongRow(
+    song: Child,
+    playing: Boolean,
+    onClick: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -476,6 +502,10 @@ private fun SongRow(song: Child, playing: Boolean, onClick: () -> Unit) {
             text = formatDuration(song.duration),
             style = MaterialTheme.typography.bodyMedium,
             color = PixelTextDim,
+        )
+        com.pixeldrome.player.ui.components.RowQueueMenu(trackId = song.id, 
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
         )
     }
 }

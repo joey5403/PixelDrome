@@ -105,6 +105,17 @@ class LocalViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playAll() = play(tracks.value, 0)
 
+    /** Queue inserts (M15) — the row's 3-dot menu. Never replaces the queue. */
+    fun playNext(song: Child) = insertSong(song, next = true)
+
+    fun addToQueue(song: Child) = insertSong(song, next = false)
+
+    private fun insertSong(song: Child, next: Boolean) {
+        val item = song.toQueueItem()
+        if (next) PlayerRepository.playNext(getApplication(), listOf(item))
+        else PlayerRepository.addToQueue(getApplication(), listOf(item))
+    }
+
     private fun Child.toQueueItem() = QueueItem(
         id = id,
         title = title ?: "UNTITLED",
@@ -216,6 +227,8 @@ fun LocalScreen(
                                 song = song,
                                 playing = song.id == playingId,
                                 onClick = { viewModel.play(tracks, index) },
+                                onPlayNext = { viewModel.playNext(song) },
+                                onAddToQueue = { viewModel.addToQueue(song) },
                             )
                         }
                         LocalView.ALBUMS -> albums.forEach { album ->
@@ -227,6 +240,8 @@ fun LocalScreen(
                                     song = song,
                                     playing = song.id == playingId,
                                     onClick = { viewModel.play(album.songs, index) },
+                                    onPlayNext = { viewModel.playNext(song) },
+                                    onAddToQueue = { viewModel.addToQueue(song) },
                                 )
                             }
                         }
@@ -243,6 +258,8 @@ fun LocalScreen(
                                         song = song,
                                         playing = song.id == playingId,
                                         onClick = { viewModel.play(album.songs, index) },
+                                        onPlayNext = { viewModel.playNext(song) },
+                                        onAddToQueue = { viewModel.addToQueue(song) },
                                     )
                                 }
                             }
@@ -277,7 +294,13 @@ private fun SectionHeader(text: String) {
 }
 
 @Composable
-private fun LocalRow(song: Child, playing: Boolean, onClick: () -> Unit) {
+private fun LocalRow(
+    song: Child,
+    playing: Boolean,
+    onClick: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -315,6 +338,10 @@ private fun LocalRow(song: Child, playing: Boolean, onClick: () -> Unit) {
             text = formatDuration(song.duration),
             style = MaterialTheme.typography.bodyMedium,
             color = PixelTextDim,
+        )
+        com.pixeldrome.player.ui.components.RowQueueMenu(trackId = song.id, 
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
         )
     }
 }

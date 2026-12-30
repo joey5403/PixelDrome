@@ -49,6 +49,7 @@ import com.pixeldrome.player.ui.components.NowPlayingBar
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelEmptyState
 import com.pixeldrome.player.ui.components.PixelHeart
+import com.pixeldrome.player.ui.components.RowQueueMenu
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
 import com.pixeldrome.player.ui.theme.PixelLime
@@ -105,6 +106,33 @@ class LikedViewModel(app: Application) : AndroidViewModel(app) {
                 compareByDescending<Child> { overrides[it.id]?.at ?: 0L }
                     .thenByDescending { it.starred.orEmpty() },
             )
+    }
+
+    /** Queue inserts (M15) — the row's 3-dot menu. Never replaces the queue. */
+    fun playNext(song: Child) = insertSong(song, next = true)
+
+    fun addToQueue(song: Child) = insertSong(song, next = false)
+
+    private fun insertSong(song: Child, next: Boolean) {
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first() ?: return@launch
+            val repo = SubsonicRepository(settings)
+            UiSounds.play("blip")
+            val local = LocalMusicRepository.isLocal(song.id)
+            val item = QueueItem(
+                id = song.id,
+                title = song.title ?: "UNTITLED",
+                artist = song.artist ?: "UNKNOWN",
+                album = song.album ?: "",
+                artUrl = if (local) song.coverArt.orEmpty() else repo.coverArtUrl(song.coverArt),
+                streamUrl = if (local) localMusic.contentUri(song.id).orEmpty() else repo.streamUrl(song.id, suffix = song.suffix),
+                quality = com.pixeldrome.player.playback.qualityLabel(song.suffix, song.bitRate),
+                replayGain = song.replayGain,
+                starred = true, // every row is liked by definition
+            )
+            if (next) PlayerRepository.playNext(getApplication(), listOf(item))
+            else PlayerRepository.addToQueue(getApplication(), listOf(item))
+        }
     }
 
     fun play(index: Int, shuffled: Boolean = false) {
@@ -200,6 +228,8 @@ fun LikedScreen(
                                         UiSounds.play("coin")
                                         favourites.toggle(song.id, true)
                                     },
+                                    onPlayNext = { viewModel.playNext(song) },
+                                    onAddToQueue = { viewModel.addToQueue(song) },
                                 )
                             }
                         }
@@ -224,6 +254,8 @@ private fun LikedRow(
     playing: Boolean,
     onPlay: () -> Unit,
     onUnlike: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
 ) {
     Row(
         Modifier
@@ -253,6 +285,10 @@ private fun LikedRow(
             trackId = song.id,
             liked = true,
             onToggle = { onUnlike() },
+        )
+        RowQueueMenu(trackId = song.id, 
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
         )
     }
 }

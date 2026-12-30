@@ -61,6 +61,9 @@
     <string name="sleep_off">Zz</string>
     <string name="lyrics">LYRICS</string>
     <string name="queue">QUEUE</string>
+    <string name="play_next">PLAY NEXT</string>
+    <string name="add_to_queue">ADD TO QUEUE</string>
+    <string name="more">MORE</string>
     <string name="prev">◀◀</string>
     <string name="next">▶▶</string>
     <string name="play">▶</string>

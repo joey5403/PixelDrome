@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,10 +40,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
+import com.pixeldrome.player.R
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -52,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -363,6 +369,86 @@ fun LikeButton(
 }
 
 /* ------------------------------------------------------------------ */
+/* Row queue menu (DESIGN.md TrackRow: "duration + a 3-dot menu")      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The row's 3-dot menu — hand-plotted sprite, hard-edged pixel popup.
+ * Carries the queue moves (M15): PLAY NEXT / ADD TO QUEUE. The sprite is
+ * three 2×1 blocks on the 8×6 grid (PixelHeart's plotting style).
+ */
+@Composable
+fun RowQueueMenu(
+    trackId: String,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    // Resolve labels in the PARENT composition: inside a Popup window the
+    // string resolution falls back to the device locale and ignores the
+    // user's forced language (caught by the bilingual journey — the zh run
+    // saw an English menu).
+    val moreLabel = stringResource(R.string.more)
+    val playNextLabel = stringResource(R.string.play_next)
+    val addLabel = stringResource(R.string.add_to_queue)
+    Box(modifier) {
+        Box(
+            Modifier
+                .size(32.dp)
+                .testTag("queue_menu_$trackId")
+                .semantics { contentDescription = moreLabel }
+                .clickable { open = true }
+                .padding(6.dp)
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val cw = size.width / 8f
+                val ch = size.height / 6f
+                for (row in 0..2) {
+                    drawRect(
+                        color = PixelTextDim,
+                        topLeft = Offset(3f * cw, (2 * row + 1f) * ch),
+                        size = Size(2f * cw, ch),
+                    )
+                }
+            }
+        }
+        if (open) {
+            Popup(
+                onDismissRequest = { open = false },
+                alignment = Alignment.TopEnd,
+            ) {
+                Column(
+                    Modifier
+                        .background(PixelSurface)
+                        .border(2.dp, PixelOutline)
+                        .padding(4.dp)
+                ) {
+                    RowQueueMenuAction(playNextLabel) {
+                        open = false; onPlayNext()
+                    }
+                    RowQueueMenuAction(addLabel) {
+                        open = false; onAddToQueue()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowQueueMenuAction(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.bodyMedium,
+        color = PixelText,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
+}
+
+/* ------------------------------------------------------------------ */
 /* Images                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -413,6 +499,22 @@ fun NowPlayingBar(
             .background(PixelSurface)
             .border(2.dp, PixelOutline)
             .testTag("now_playing_bar")
+            // Transport gesture (M15): swipe the bar left/right = next/prev.
+            // Invisible by design — the pixel spec stays buttons-first.
+            .pointerInput(Unit) {
+                var total = 0f
+                val threshold = 96.dp.toPx()
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, delta -> total += delta },
+                    onDragEnd = {
+                        when {
+                            total > threshold -> PlayerRepository.previous()
+                            total < -threshold -> PlayerRepository.next()
+                        }
+                        total = 0f
+                    },
+                )
+            }
             .clickable(onClick = onOpen)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,

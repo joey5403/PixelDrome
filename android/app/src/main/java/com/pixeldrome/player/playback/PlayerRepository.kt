@@ -274,39 +274,73 @@ object PlayerRepository {
     suspend fun play(context: Context, items: List<QueueItem>, startIndex: Int) {
         if (items.isEmpty()) return
         connect(context)
-        val mediaItems = items.map { item ->
-            // offline files win over streaming
-            val uri = com.pixeldrome.player.data.offline.OfflineStore.localUri(item.id)
-                ?: item.streamUrl
-            MediaItem.Builder()
-                .setMediaId(item.id)
-                .setUri(uri)
-                .setCustomCacheKey(item.id) // stable cache key — stream URLs carry rotating tokens
-                .setRequestMetadata(
-                    MediaItem.RequestMetadata.Builder()
-                        .setMediaUri(Uri.parse(uri))
-                        .build()
-                )
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(item.title)
-                        .setArtist(item.artist)
-                        .setAlbumTitle(item.album)
-                        .setArtworkUri(Uri.parse(item.artUrl))
-                        .setExtras(android.os.Bundle().apply {
-                            item.quality?.let { putString(KEY_QUALITY, it) }
-                            putString(KEY_GAINS, PlaybackGain.gainsToString(item.replayGain))
-                            putBoolean(KEY_STARRED, item.starred)
-                        })
-                        .build()
-                )
-                .build()
-        }
+        val mediaItems = buildMediaItems(items)
         controller?.apply {
             setMediaItems(mediaItems, startIndex.coerceIn(items.indices), 0L)
             prepare()
             play()
         }
+    }
+
+    /**
+     * PLAY NEXT (M15): insert right after the current track. Never replaces
+     * the live queue — with nothing loaded it just plays.
+     */
+    fun playNext(context: Context, items: List<QueueItem>) {
+        scope.launch { insert(context, items, afterCurrent = true) }
+    }
+
+    /**
+     * ADD TO QUEUE (M15): append to the end. Never replaces the live queue —
+     * with nothing loaded it just plays.
+     */
+    fun addToQueue(context: Context, items: List<QueueItem>) {
+        scope.launch { insert(context, items, afterCurrent = false) }
+    }
+
+    private suspend fun insert(context: Context, items: List<QueueItem>, afterCurrent: Boolean) {
+        if (items.isEmpty()) return
+        connect(context)
+        val c = controller ?: return
+        val mediaItems = buildMediaItems(items)
+        if (c.mediaItemCount == 0) {
+            c.setMediaItems(mediaItems, 0, 0L)
+            c.prepare()
+            c.play()
+            return
+        }
+        // timeline change rebuilds the queue mirror on its own (M14)
+        if (afterCurrent) c.addMediaItems(c.currentMediaItemIndex + 1, mediaItems)
+        else c.addMediaItems(mediaItems)
+    }
+
+    private fun buildMediaItems(items: List<QueueItem>): List<MediaItem> = items.map { item ->
+        // offline files win over streaming
+        val uri = com.pixeldrome.player.data.offline.OfflineStore.localUri(item.id)
+            ?: item.streamUrl
+        MediaItem.Builder()
+            .setMediaId(item.id)
+            .setUri(uri)
+            .setCustomCacheKey(item.id) // stable cache key — stream URLs carry rotating tokens
+            .setRequestMetadata(
+                MediaItem.RequestMetadata.Builder()
+                    .setMediaUri(Uri.parse(uri))
+                    .build()
+            )
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(item.title)
+                    .setArtist(item.artist)
+                    .setAlbumTitle(item.album)
+                    .setArtworkUri(Uri.parse(item.artUrl))
+                    .setExtras(android.os.Bundle().apply {
+                        item.quality?.let { putString(KEY_QUALITY, it) }
+                        putString(KEY_GAINS, PlaybackGain.gainsToString(item.replayGain))
+                        putBoolean(KEY_STARRED, item.starred)
+                    })
+                    .build()
+            )
+            .build()
     }
 
     fun togglePlayPause() {

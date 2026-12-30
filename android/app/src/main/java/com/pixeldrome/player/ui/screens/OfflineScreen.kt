@@ -60,6 +60,17 @@ class OfflineViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Queue inserts (M15) — the row's 3-dot menu. Never replaces the queue. */
+    fun playNext(track: OfflineTrack) = insert(track, next = true)
+
+    fun addToQueue(track: OfflineTrack) = insert(track, next = false)
+
+    private fun insert(track: OfflineTrack, next: Boolean) {
+        val item = track.toQueueItem()
+        if (next) PlayerRepository.playNext(getApplication(), listOf(item))
+        else PlayerRepository.addToQueue(getApplication(), listOf(item))
+    }
+
     private fun OfflineTrack.toQueueItem() = QueueItem(
         id = id,
         title = title,
@@ -110,6 +121,8 @@ fun OfflineScreen(
                             track = track,
                             playing = track.id == playingId,
                             onClick = { viewModel.play(index) },
+                            onPlayNext = { viewModel.playNext(track) },
+                            onAddToQueue = { viewModel.addToQueue(track) },
                         )
                     }
                 }
@@ -127,7 +140,13 @@ fun OfflineScreen(
 }
 
 @Composable
-private fun OfflineRow(track: OfflineTrack, playing: Boolean, onClick: () -> Unit) {
+private fun OfflineRow(
+    track: OfflineTrack,
+    playing: Boolean,
+    onClick: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -159,5 +178,9 @@ private fun OfflineRow(track: OfflineTrack, playing: Boolean, onClick: () -> Uni
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        com.pixeldrome.player.ui.components.RowQueueMenu(trackId = track.id, 
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+        )
     }
 }

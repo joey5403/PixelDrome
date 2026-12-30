@@ -17,10 +17,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.platform.testTag
 import androidx.test.core.app.ActivityScenario
@@ -34,6 +34,8 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import org.junit.After
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -1215,6 +1217,60 @@ class SetupJourneyE2eTest {
         composeRule.onNodeWithTag("cover_area").clickNode() // cover -> lyrics
         assertShown("LOCAL LYRIC ONE", substring = true)
         assertShown("LOCAL LYRIC TWO", substring = true)
+
+        // --- 28. v1.12 M15: queue inserts + the mini-bar transport gesture ---
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // now playing -> local
+        waitTag("hdr_local")
+        composeRule.onNodeWithText(str(R.string.back)).clickNode() // local -> library
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.tab_random)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(str(R.string.tab_random)).clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithTag("queue_menu_tr-1").fetchSemanticsNodes().isNotEmpty()
+        }
+        // PLAY NEXT inserts right after the current track — never replaces
+        composeRule.onNodeWithTag("queue_menu_tr-1").performClick()
+        try {
+            composeRule.waitUntil(TIMEOUT_MS) { // popup = its own window — wait it up
+                composeRule.onAllNodesWithText(str(R.string.play_next)).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: Throwable) {
+            val texts = composeRule.onAllNodes(
+                androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
+                    androidx.compose.ui.semantics.SemanticsProperties.Text,
+                ),
+            ).fetchSemanticsNodes().flatMap {
+                it.config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+            }
+            android.util.Log.e("M15dbg", "TEXTS ON SCREEN: $texts")
+            failShot("popup play_next")
+            throw e
+        }
+        composeRule.onNodeWithText(str(R.string.play_next)).clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            val s = PlayerRepository.state.value
+            s.queue.getOrNull(s.currentIndex + 1)?.id == "tr-1"
+        }
+        // the mini-bar swipe-left (= NEXT) lands on exactly that insert …
+        composeRule.onNodeWithTag("now_playing_bar").performTouchInput { swipeLeft() }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.trackId == "tr-1"
+        }
+        // … and swipe-right (= PREV) steps back while the track is still fresh
+        composeRule.onNodeWithTag("now_playing_bar").performTouchInput { swipeRight() }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.trackId?.startsWith("local:") == true
+        }
+        // ADD TO QUEUE appends to the end of the live queue
+        composeRule.onNodeWithTag("queue_menu_tr-2").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText(str(R.string.add_to_queue)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(str(R.string.add_to_queue)).clickNode()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            PlayerRepository.state.value.queue.lastOrNull()?.id == "tr-2"
+        }
     }
 
     // --- helpers ---

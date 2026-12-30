@@ -196,6 +196,26 @@ class AlbumViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Queue inserts (M15) — the row's 3-dot menu. Never replaces the queue. */
+    fun playNext(context: Context, song: Child) = insertSong(context, song, next = true)
+
+    fun addToQueue(context: Context, song: Child) = insertSong(context, song, next = false)
+
+    private fun insertSong(context: Context, song: Child, next: Boolean) {
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first() ?: return@launch
+            val repo = SubsonicRepository(settings).also { repository = it }
+            val queue = repo.queueItems(
+                songs = listOf(song),
+                fallbackArtist = song.artist,
+                fallbackAlbum = song.album,
+            )
+            com.pixeldrome.player.playback.UiSounds.play("blip")
+            if (next) PlayerRepository.playNext(context.applicationContext, queue)
+            else PlayerRepository.addToQueue(context.applicationContext, queue)
+        }
+    }
+
     fun coverArtUrl(album: Album): String =
         repository?.coverArtUrl(album.coverArt, size = 480).orEmpty()
 }
@@ -248,6 +268,8 @@ fun AlbumDetailScreen(
                 onBack = onBack,
                 onPlayAll = { viewModel.playFrom(context, 0) },
                 onPlayTrack = { viewModel.playFrom(context, it) },
+                onPlayNext = { viewModel.playNext(context, it) },
+                onAddToQueue = { viewModel.addToQueue(context, it) },
                 onToggleStar = viewModel::toggleTrackStar,
                 onToggleAlbumStar = viewModel::toggleAlbumStar,
                 onAddToPlaylist = viewModel::openAddDialog,
@@ -284,6 +306,8 @@ private fun AlbumDetailContent(
     onBack: () -> Unit,
     onPlayAll: () -> Unit,
     onPlayTrack: (Int) -> Unit,
+    onPlayNext: (Child) -> Unit,
+    onAddToQueue: (Child) -> Unit,
     onToggleStar: (Child) -> Unit,
     onToggleAlbumStar: () -> Unit,
     onAddToPlaylist: () -> Unit,
@@ -318,6 +342,7 @@ private fun AlbumDetailContent(
                         index = index + 1, song = song, playing = song.id == playingTrackId,
                         starred = likedOverride[song.id]?.liked ?: (song.starred != null),
                         onClick = { onPlayTrack(index) }, onToggleStar = { onToggleStar(song) },
+                        onPlayNext = { onPlayNext(song) }, onAddToQueue = { onAddToQueue(song) },
                     )
                 }
             }
@@ -340,6 +365,7 @@ private fun AlbumDetailContent(
                     index = index + 1, song = song, playing = song.id == playingTrackId,
                     starred = likedOverride[song.id]?.liked ?: (song.starred != null),
                     onClick = { onPlayTrack(index) }, onToggleStar = { onToggleStar(song) },
+                    onPlayNext = { onPlayNext(song) }, onAddToQueue = { onAddToQueue(song) },
                 )
             }
         }
@@ -443,6 +469,8 @@ private fun TrackRow(
     starred: Boolean,
     onClick: () -> Unit,
     onToggleStar: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
 ) {
     Row(
         Modifier
@@ -499,6 +527,10 @@ private fun TrackRow(
             trackId = song.id,
             liked = starred,
             onToggle = { onToggleStar() },
+        )
+        com.pixeldrome.player.ui.components.RowQueueMenu(trackId = song.id, 
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
         )
     }
 }

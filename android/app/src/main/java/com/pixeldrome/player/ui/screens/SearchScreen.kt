@@ -164,6 +164,26 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Queue inserts (M15) — the row's 3-dot menu. Never replaces the queue. */
+    fun playNextSong(context: Context, songs: List<Child>, index: Int) =
+        insertSong(context, songs, index, next = true)
+
+    fun addSongToQueue(context: Context, songs: List<Child>, index: Int) =
+        insertSong(context, songs, index, next = false)
+
+    private fun insertSong(context: Context, songs: List<Child>, index: Int, next: Boolean) {
+        val song = songs.getOrNull(index) ?: return
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first() ?: return@launch
+            val repo = SubsonicRepository(settings).also { repository = it }
+            com.pixeldrome.player.playback.UiSounds.play("blip")
+            val item = if (LocalMusicRepository.isLocal(song.id)) localQueueItem(song)
+            else repo.queueItems(listOf(song)).first()
+            if (next) PlayerRepository.playNext(context.applicationContext, listOf(item))
+            else PlayerRepository.addToQueue(context.applicationContext, listOf(item))
+        }
+    }
+
     /** `local:` rows stream from MediaStore instead of the server. */
     private fun localQueueItem(song: Child) = QueueItem(
         id = song.id,
@@ -324,6 +344,8 @@ fun SearchScreen(
                             onAlbumClick = onAlbumClick,
                             onArtistClick = onArtistClick,
                             onPlaySong = { index -> viewModel.playSong(context, s.songs, index) },
+                            onPlayNextSong = { index -> viewModel.playNextSong(context, s.songs, index) },
+                            onAddSongToQueue = { index -> viewModel.addSongToQueue(context, s.songs, index) },
                         )
                     }
                 }
@@ -350,6 +372,8 @@ private fun SearchResults(
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaySong: (Int) -> Unit,
+    onPlayNextSong: (Int) -> Unit,
+    onAddSongToQueue: (Int) -> Unit,
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -389,6 +413,9 @@ private fun SearchResults(
                     playing = song.id == playingTrackId,
                     badge = if (LocalMusicRepository.isLocal(song.id)) stringResource(R.string.nav_local) else null,
                     onClick = { onPlaySong(index) },
+                    onPlayNext = { onPlayNextSong(index) },
+                    onAddToQueue = { onAddSongToQueue(index) },
+                    menuTrackId = song.id,
                 )
             }
         }
@@ -404,6 +431,9 @@ private fun ResultRow(
     playing: Boolean = false,
     badge: String? = null,
     onClick: () -> Unit,
+    onPlayNext: (() -> Unit)? = null,
+    onAddToQueue: (() -> Unit)? = null,
+    menuTrackId: String? = null,
 ) {
     Row(
         Modifier
@@ -466,6 +496,13 @@ private fun ResultRow(
                     color = PixelCyan,
                 )
             }
+        }
+        if (onPlayNext != null && onAddToQueue != null && menuTrackId != null) {
+            com.pixeldrome.player.ui.components.RowQueueMenu(
+                trackId = menuTrackId,
+                onPlayNext = onPlayNext,
+                onAddToQueue = onAddToQueue,
+            )
         }
     }
 }

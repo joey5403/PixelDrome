@@ -48,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pixeldrome.player.PixelDromeApp
 import com.pixeldrome.player.data.subsonic.Playlist
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
+import com.pixeldrome.player.data.subsonic.Child
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.playback.queueItems
 import com.pixeldrome.player.ui.components.PixelButton
@@ -293,6 +294,23 @@ class PlaylistViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Queue inserts (M15) — the row's 3-dot menu. Never replaces the queue. */
+    fun playNextFrom(context: Context, song: Child) = insertSong(context, song, next = true)
+
+    fun addToQueueFrom(context: Context, song: Child) = insertSong(context, song, next = false)
+
+    private fun insertSong(context: Context, song: Child, next: Boolean) {
+        viewModelScope.launch {
+            // fresh settings on every insert so bitrate changes apply immediately
+            val settings = settingsRepository.settings.first() ?: return@launch
+            val repo = SubsonicRepository(settings).also { repository = it }
+            com.pixeldrome.player.playback.UiSounds.play("blip")
+            val queue = repo.queueItems(listOf(song))
+            if (next) PlayerRepository.playNext(context.applicationContext, queue)
+            else PlayerRepository.addToQueue(context.applicationContext, queue)
+        }
+    }
+
     fun playFrom(context: Context, index: Int) {
         val playlist = (uiState as? PlaylistUiState.Content)?.playlist ?: return
         viewModelScope.launch {
@@ -472,6 +490,8 @@ fun PlaylistDetailScreen(
                                 dragging = dragging,
                                 onPlay = { viewModel.playFrom(context, index) },
                                 onRemove = { viewModel.removeTrack(playlistId, index) },
+                                onPlayNext = { viewModel.playNextFrom(context, song) },
+                                onAddToQueue = { viewModel.addToQueueFrom(context, song) },
                             )
                         }
                     }
@@ -511,6 +531,8 @@ private fun PlaylistTrackRow(
     dragging: Boolean = false,
     onPlay: () -> Unit,
     onRemove: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
 ) {
     Row(
         Modifier
@@ -561,6 +583,10 @@ private fun PlaylistTrackRow(
                 .testTag("pl_rm_$index")
                 .clickable(onClick = onRemove)
                 .padding(8.dp),
+        )
+        com.pixeldrome.player.ui.components.RowQueueMenu(trackId = trackId, 
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
         )
     }
 }
