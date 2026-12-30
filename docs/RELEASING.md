@@ -66,7 +66,25 @@ Rules:
      android/app/build/outputs/apk/release/PixelDrome-<versionName>.apk \
      --title "PixelDrome <versionName>" --notes-file docs/CHANGELOG-<versionName>.md
    ```
-6. **Store listing** (optional): upload the AAB + screenshots + copy in the
+6. **Roadmap review (post-release audit)** — reconcile the living docs with
+   what actually shipped, in the round tradition
+   (`docs: roadmap review round N — post-vX.Y.Z audit`). The tag is the ground
+   truth the audit checks against:
+   ```bash
+   # journey step count vs every living-doc mention
+   grep -c "// --- [0-9]" android/app/src/androidTest/java/com/pixeldrome/player/SetupJourneyE2eTest.kt
+   grep -rn -- "-step\|步" docs/ROADMAP*.md README*.md
+   # every §6 version date against its tag
+   for t in $(git tag); do echo "$t $(git log -1 --format=%ci $t)"; done
+   # en/zh structural parity + parked-item cross-refs
+   for f in docs/ROADMAP.md docs/ROADMAP.zh-CN.md; do echo "$f $(grep -c '^### ' $f) $(grep -c '^|' $f)"; done
+   ```
+   Conventions the audit upholds:
+   - released changelogs are **immutable** — they record their own era's numbers
+   - `docs/DESIGN.md` must describe what shipped (specs drift as features land)
+   - milestone result text avoids volatile counts ("the bilingual journey
+     stays green", not "the 48-step journey")
+7. **Store listing** (optional): upload the AAB + screenshots + copy in the
    `docs/DESIGN.md` voice
 
 ## Internal test channel
