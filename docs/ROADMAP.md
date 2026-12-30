@@ -383,7 +383,7 @@ crossfade. Media/hardware keys already dispatch (M14 drove the player through
 them); volume-rocker remapping stays out until someone asks. Queue semantics:
 "play next" inserts right after the current track, "add to queue" appends.
 
-**Status**: ✅ landed (ships with v1.12.0).
+**Status**: ✅ landed with v1.12.0 (2026-12-30).
 
 ---
 
@@ -528,7 +528,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.9.0** | startup performance (M12) — baseline profile + measured cold start · FLAC embedded lyrics | ✅ released 2026-12-29 |
 | **v1.10.0** | spectrum wallpaper (M13) · LIKED SHUF ALL | ✅ released 2026-12-29 |
 | **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-29) |
-| **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ landed (release pending) |
+| **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ released (2026-12-30) |
 
 ### v1.1 scope ("The Like Release") — all landed
 
