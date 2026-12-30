@@ -82,7 +82,7 @@ wrap. Body sizes sit on the 12px pixel grid (24sp = 2×, 18sp = 1.5×).
 - **Scanline overlay:** 2px horizontal lines, `#000` at 5% opacity, drawn over the whole app
   window (purely decorative, `pointerEvents`-transparent).
 - **Icons:** custom pixel sprites on a 24×24 grid — play ▶, pause ⏸, skip ⏮⏭, shuffle, repeat,
-  heart, playlist, equalizer, the 3-dot menu. Drawn as blocky vector paths, never Material rounded icons.
+  heart, playlist, equalizer, the 3-dot menu, the drill ▸▾. Drawn as blocky vector paths, never Material rounded icons.
 
 ## 4. Components
 

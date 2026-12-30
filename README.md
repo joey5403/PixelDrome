@@ -25,7 +25,7 @@ arcade cabinet.
 - 🔌 **Servers** — multi-server profiles with one-tap switching; salted-MD5
   token auth; credentials encrypted with the Android Keystore
 - 📚 **Library** — album grid (recent/newest/A–Z/hot/random/starred), artists,
-  genres, years
+  genres, years, folders (server tree drill-down)
 - 🔎 **Live search** — debounced `search3`, results grouped
   ARTISTS / ALBUMS / TRACKS, play straight from results
 - ▶ **Playback** — background playback (Media3), queue screen with play next /
