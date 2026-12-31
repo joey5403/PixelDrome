@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,7 +107,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // --- Header ---
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().graphicsLayer(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.back),
                 style = MaterialTheme.typography.labelLarge,
@@ -186,6 +187,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 
         // --- Title / artist ---
         Text(
+            modifier = Modifier.graphicsLayer(),
             text = view.title.ifEmpty { stringResource(R.string.no_track) },
             style = MaterialTheme.typography.headlineSmall,
             color = PixelText,
@@ -195,6 +197,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
+            modifier = Modifier.graphicsLayer(),
             text = listOf(view.artist, view.album)
                 .filter { it.isNotBlank() }
                 .joinToString(" · ")
@@ -215,6 +218,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                     .background(PixelSurfaceAlt)
                     .testTag("quality_badge")
                     .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .graphicsLayer()
             ) {
                 Text(
                     text = quality,
@@ -243,6 +247,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 
         // --- Transport ---
         Row(
+            Modifier.graphicsLayer(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -261,7 +266,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
         // --- Mode toggles: shuffle / repeat / sleep / lyrics / queue ---
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).graphicsLayer(),
         ) {
             PixelTab(
                 text = stringResource(R.string.shuf),
@@ -292,6 +297,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
 
         Spacer(Modifier.height(24.dp))
         Text(
+            modifier = Modifier.graphicsLayer(),
             text = stringResource(R.string.footer),
             style = MaterialTheme.typography.bodyMedium,
             color = PixelOutline,

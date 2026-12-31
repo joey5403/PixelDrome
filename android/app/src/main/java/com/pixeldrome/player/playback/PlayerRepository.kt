@@ -126,12 +126,17 @@ object PlayerRepository {
         .stateIn(scope, SharingStarted.Eagerly, _state.value.trackId)
 
     /**
-     * Progress-only view (M14): position/duration, ticking every 500ms while
-     * playing. Only progress UI (timer, seek bar, synced lyrics) subscribes
-     * here — in one small scope each.
+     * Progress-only view (M14): position/duration — emitting at SECOND
+     * granularity (M17). The timer counts seconds and the seek bar snaps
+     * between segments (docs/DESIGN.md): ten emissions a second bought
+     * nothing visible and cost ~9% CPU in redraws (measured). The visualizer
+     * keeps its designed 10fps — it samples the tick internally, not this flow.
      */
     val progress: StateFlow<PlayerProgress> = _state
         .map { PlayerProgress(it.positionMs, it.durationMs) }
+        .distinctUntilChanged { a, b ->
+            a.positionMs / 1000 == b.positionMs / 1000 && a.durationMs == b.durationMs
+        }
         .stateIn(scope, SharingStarted.Eagerly, PlayerProgress(0, 0))
 
     /**
