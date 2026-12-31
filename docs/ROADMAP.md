@@ -107,7 +107,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | **Local** | Device music playback (MediaStore mixed library, `local:` ids) | ✅ | M8 · v1.6 |
 | | Media library roots — user-picked folders over MediaStore | ✅ | M10 · v1.8 |
 | | Nested media roots (per-album folders, not just top level) | ✅ | M16 |
-| | Energy audit — battery per listening scenario, measured claims | 📋 | M17 |
+| | Energy audit — battery per listening scenario, measured claims | ✅ | M17 |
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
@@ -315,7 +315,7 @@ asked for") gets its shot.
 | Feature | Depends on | Size | Result |
 |---|---|---|---|
 | PixelWallpaperService | `WallpaperService` + `Spectrum` frames | S | ✅ engine draws the 16 bands (alternating amber/cyan, 8px grid, hard edges) straight from the playback spectrum; registered with `BIND_WALLPAPER` (verified on-device) |
-| Battery-first rendering | engine visibility hooks | S | ✅ draws only while visible, animates only while playing (~10 fps, one layer), one static frame when idle; OLED-near-black ground |
+| Battery-first rendering | engine visibility hooks | S | ✅ draws only while visible, animates only while playing (~10 fps, one layer), one static frame when idle; OLED-near-black ground — measured (M17): the visible wallpaper costs ≤0.6% CPU, indistinguishable from playback alone |
 | Preview + apply | `res/xml/wallpaper` + flat-color thumbnail | S | ✅ appears in the system live-wallpaper picker (PIXELDROME SPECTRUM / 像素频谱) |
 
 **Boundary**: the ambient/always-on half of the old parked item is OEM
@@ -419,17 +419,32 @@ fixes only what the numbers condemn.
 
 | Feature | Depends on | Size | Result |
 |---|---|---|---|
-| Energy measurement harness — per-scenario cost on the reference device (background playback · Now Playing + visualizer · wallpaper visible · download-while-playing): CPU time / wakelocks / radio bytes + battery-% deltas, n-runs | `dumpsys batterystats` + the M14 harness methodology | S | 📋 |
-| The numbers' verdicts — fix what drains (M14's residual lever gets its test: 8.5ms RenderThread × 10Hz while watching Now Playing) | measurements | M | 📋 |
-| Claims audit — M13's "battery-first wallpaper" and the visualizer's cost end up measured in the docs, or get softened | measurements | S | 📋 |
-| Finding recorded (M12/M14 style — numbers first, no theater) | all of the above | S | 📋 |
+| Energy measurement harness — per-scenario cost on the reference device (background playback · Now Playing + visualizer · wallpaper visible · download-while-playing): CPU time / wakelocks / radio bytes + battery-% deltas, n-runs | `dumpsys batterystats` + the M14 harness methodology | S | ✅ `scripts/e2e/measure-energy.sh` — 30s-sampled CPU% per scenario + battery drift. Two platform lessons: this ROM's `batterystats` rollup returns all-zero after `--reset` (history works, aggregates don't) and the battery-% channel read stale (level frozen at 65 across 3h of screen-on tests) — CPU% carries the verdicts |
+| The numbers' verdicts — fix what drains (M14's residual lever gets its test: 8.5ms RenderThread × 10Hz while watching Now Playing) | measurements | M | ✅ the lever pulled and paid: progress emits per second (the timer counts seconds, the seek bar snaps — 10Hz bought nothing visible) and the screen's static blocks cache as layers. Frame p50 16–17ms → 12–13ms, janky frames 53–66% → 12%, slow-UI frames halved (M14's harness). No further fixes condemned |
+| Claims audit — M13's "battery-first wallpaper" and the visualizer's cost end up measured in the docs, or get softened | measurements | S | ✅ M13's claim survives with a number (visible wallpaper ≤0.6% CPU — indistinguishable from playback alone); the watching surface's honest cost is the controlled pair below |
+| Finding recorded (M12/M14 style — numbers first, no theater) | all of the above | S | ✅ below |
 
 **Boundary**: no new features, no battery folklore — every claim gets a
 number or gets softened. Measurement noise is real (thermal, radios, battery
 age): scenario deltas against an idle baseline, multiple runs, medians.
 Nothing ships that the numbers don't justify.
 
-**Status**: 📋 planned for v1.14.0.
+**Finding (measured, no theater)**: the battery story is **the decoder, not
+the pixels**. Thread-level attribution during playback puts `MediaCodec_loop`
++ `ExoPlayer` at the top — software-decoding the stream, codec-dependent
+(cheap cached MP3 ≈ 18% of a core here, the FLAC-heavy demo runs 30–46%
+plateaus that step at track changes). The controlled pair (repeat-one, cached
+track — identical decode in both windows): **pocket listening 18.2% ·
+watching Now Playing 29.1%** — the designed10fps visualizer + synced lyrics
+cost **+11pp**; the wallpaper is free (**≤0.6%**, ≤ playback alone — M13's
+"battery-first" claim survives measurement). M17's fixes took the watching
+surface's frame cost down (p50 16–17ms → 12–13ms, janky frames 53–66% →
+12%); the remaining cost is the design (10fps by design, lyrics by design).
+The lesson that shaped the harness: content is a confound — scenario deltas
+only mean something with the SAME track playing (the first matrix's
+before/after swing was codec mix, not code).
+
+**Status**: ✅ landed (ships with v1.14.0).
 
 ---
 
@@ -577,7 +592,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-30) |
 | **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ released (2026-12-30) |
 | **v1.13.0** | M16 — the folder story (server folder browsing · nested local roots) | ✅ released (2026-12-30) |
-| **v1.14.0** | M17 — the honest battery (energy audit · measured claims) | 📋 planned |
+| **v1.14.0** | M17 — the honest battery (energy audit · measured claims) | ✅ landed (release pending) |
 
 ### v1.1 scope ("The Like Release") — all landed
 
