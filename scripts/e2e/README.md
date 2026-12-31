@@ -91,6 +91,13 @@ jank %, slow-UI-thread count and p50/p90/p95/p99.
 
 The numbers feed the roadmap's M14 Finding the way `am start -W` fed M12's.
 
+`scripts/e2e/measure-energy.sh [paused|background|nowplaying|wallpaper|downloading]`
+is the watt twin (M17): per-scenario CPU sampled every 30s + battery drift,
+with the same real-device honesty. Verdicts in the roadmap's M17 Finding.
+Watch the confounds it documents: pin repeat-one (content/codec swings the
+numbers more than code), keep the screen awake, and note that per-uid
+batterystats aggregates can read all-zero on some ROMs.
+
 ## Mocks must mirror reality
 
 The playlist bug of v1.0.0: the fake server encoded playlists with `"song"`

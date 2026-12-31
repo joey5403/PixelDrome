@@ -52,5 +52,10 @@ dump 失败时（报 "could not get idle state"）**把旧文件留在设备上*
   测量：adb 驱动脚本化旅程 + `dumpsys gfxinfo` 取数（合成器自己的账，不插桩、
   不表演）；输出帧数 / 卡顿% / 慢 UI 线程数 / p50-p99，数字进 roadmap 的 M14
   结论块（同 M12 的 `am start -W` 方法论）
+- `scripts/e2e/measure-energy.sh [paused|background|nowplaying|wallpaper|downloading]` ——
+  M17 能耗测量（帧工具的瓦特孪生）：每场景 30s 采样 CPU% + 电量漂移，同为真机
+  实测；裁决入 roadmap 的 M17 结论。注意它固化混淆变量教训：钉住单曲循环
+  （内容/编码比代码更晃数字）、保持屏幕常亮；部分 ROM 的每-uid batterystats
+  聚合会全零
 - CJK 截图存 MediaStore 用唯一文件名（`verify_cjk_<时间戳>.png`）—— 同名堆积会
   触发部分 OEM 的 `createUniqueFile` 怪癖
