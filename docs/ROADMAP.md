@@ -444,7 +444,7 @@ The lesson that shaped the harness: content is a confound — scenario deltas
 only mean something with the SAME track playing (the first matrix's
 before/after swing was codec mix, not code).
 
-**Status**: ✅ landed (ships with v1.14.0).
+**Status**: ✅ landed with v1.14.0 (2026-12-31).
 
 ---
 
@@ -592,7 +592,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-30) |
 | **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ released (2026-12-30) |
 | **v1.13.0** | M16 — the folder story (server folder browsing · nested local roots) | ✅ released (2026-12-30) |
-| **v1.14.0** | M17 — the honest battery (energy audit · measured claims) | ✅ landed (release pending) |
+| **v1.14.0** | M17 — the honest battery (energy audit · measured claims) | ✅ released (2026-12-31) |
 
 ### v1.1 scope ("The Like Release") — all landed
 
