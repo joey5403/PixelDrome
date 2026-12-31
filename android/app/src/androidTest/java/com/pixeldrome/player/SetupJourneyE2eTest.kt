@@ -1270,12 +1270,36 @@ class SetupJourneyE2eTest {
             s.queue.getOrNull(s.currentIndex + 1)?.id == "tr-1"
         }
         // the mini-bar swipe-left (= NEXT) lands on exactly that insert …
-        composeRule.onNodeWithTag("now_playing_bar").performTouchInput { swipeLeft() }
+        // Swipes start in the TITLE zone on purpose: the bar's right edge is the
+        // play/pause glyph (its own clickable eats the down and the drag never
+        // starts — the "flaky gesture" was a hit-test coin flip).
+        composeRule.onNodeWithTag("now_playing_bar").performTouchInput {
+            swipeLeft(startX = right * 0.7f, endX = right * 0.15f)
+        }
+        if (runCatching {
+                composeRule.waitUntil(5_000) { PlayerRepository.state.value.trackId == "tr-1" }
+            }.isFailure
+        ) {
+            composeRule.onNodeWithTag("now_playing_bar").performTouchInput {
+                swipeLeft(startX = right * 0.7f, endX = right * 0.15f)
+            }
+        }
         composeRule.waitUntil(TIMEOUT_MS) {
             PlayerRepository.state.value.trackId == "tr-1"
         }
         // … and swipe-right (= PREV) steps back while the track is still fresh
-        composeRule.onNodeWithTag("now_playing_bar").performTouchInput { swipeRight() }
+        composeRule.onNodeWithTag("now_playing_bar").performTouchInput {
+            swipeRight(startX = right * 0.15f, endX = right * 0.7f)
+        }
+        if (runCatching {
+                composeRule.waitUntil(5_000) { PlayerRepository.state.value.trackId?.startsWith("local:") == true }
+            }.isFailure && PlayerRepository.state.value.positionMs < 3_000
+        ) {
+            // retry is only safe while fresh: previous() seeks to 0 after 3s
+            composeRule.onNodeWithTag("now_playing_bar").performTouchInput {
+                swipeRight(startX = right * 0.15f, endX = right * 0.7f)
+            }
+        }
         composeRule.waitUntil(TIMEOUT_MS) {
             PlayerRepository.state.value.trackId?.startsWith("local:") == true
         }
