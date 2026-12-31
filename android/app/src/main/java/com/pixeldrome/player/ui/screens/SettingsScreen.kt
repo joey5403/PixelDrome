@@ -1,7 +1,15 @@
 package com.pixeldrome.player.ui.screens
 
 import android.app.Application
+import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,11 +50,14 @@ import com.pixeldrome.player.data.local.LocalMusicRepository
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.playback.PlaybackCache
 import com.pixeldrome.player.playback.PlayerRepository
-import com.pixeldrome.player.ui.components.NowPlayingBar
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelEmptyState
 import com.pixeldrome.player.ui.components.PixelSectionHeader
 import com.pixeldrome.player.ui.components.PixelTab
+import com.pixeldrome.player.ui.theme.PixelTheme
+import com.pixeldrome.player.ui.theme.PixelSurface
+import com.pixeldrome.player.ui.theme.monetPixelColors
+import com.pixeldrome.player.ui.theme.presetColors
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelLime
@@ -195,10 +205,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsRepository.updateAppearance(language = next) }
     }
 
-    fun toggleDynamicColor() {
-        val next = !appearance.dynamicColor
-        appearance = appearance.copy(dynamicColor = next) // optimistic
-        viewModelScope.launch { settingsRepository.updateAppearance(dynamicColor = next) }
+    fun selectTheme(theme: PixelTheme) {
+        viewModelScope.launch { settingsRepository.updateAppearance(theme = theme) }
     }
 
     fun toggleReplayGain() {
@@ -291,12 +299,12 @@ private val cacheOptions = listOf(
     4096 to "4G",
 )
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onLogout: () -> Unit,
     onSwitch: () -> Unit,
-    onNowPlayingClick: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
     val state = viewModel.uiState
@@ -306,6 +314,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(PixelBg)
             .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
         Column(Modifier.fillMaxSize()) {
             BrowseHeader(title = stringResource(R.string.nav_settings), onBack = onBack, testTag = "hdr_settings")
@@ -321,6 +330,27 @@ fun SettingsScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp),
                 ) {
+                    PixelSectionHeader(stringResource(R.string.theme_heading))
+                    ThemePicker(viewModel.appearance.theme, viewModel::selectTheme)
+                    Spacer(Modifier.height(16.dp))
+                    PixelSectionHeader(stringResource(R.string.appearance_hdr))
+                    AppearanceOption(
+                        stringResource(R.string.scanlines, stringResource(if (viewModel.appearance.scanlines) R.string.on else R.string.off)),
+                        viewModel.appearance.scanlines, "tgl_scanlines", viewModel::toggleScanlines,
+                    )
+                    AppearanceOption(
+                        stringResource(R.string.sounds, stringResource(if (viewModel.appearance.sounds) R.string.on else R.string.off)),
+                        viewModel.appearance.sounds, "tgl_sounds", viewModel::toggleSounds,
+                    )
+                    AppearanceOption(
+                        stringResource(when (viewModel.appearance.language) {
+                            "en" -> R.string.language_english
+                            "zh" -> R.string.language_chinese
+                            else -> R.string.language_system
+                        }),
+                        viewModel.appearance.language.isNotEmpty(), "tgl_lang", viewModel::toggleLanguage,
+                    )
+                    Spacer(Modifier.height(16.dp))
                     PixelSectionHeader(stringResource(R.string.server_hdr))
                     SettingsRow(stringResource(R.string.url_label), ui.settings.baseUrl)
                     SettingsRow(stringResource(R.string.user_label), ui.settings.username)
@@ -393,9 +423,9 @@ fun SettingsScreen(
                         color = PixelTextDim,
                     )
                     Spacer(Modifier.height(8.dp))
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         bitrateOptions.forEach { (kbps, labelRes) ->
                             PixelTab(
@@ -407,52 +437,15 @@ fun SettingsScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(16.dp))
-                    PixelSectionHeader(stringResource(R.string.appearance_hdr))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    ) {
-                        PixelTab(
-                            text = stringResource(R.string.scanlines, if (viewModel.appearance.scanlines) stringResource(R.string.on) else stringResource(R.string.off)),
-                            selected = viewModel.appearance.scanlines,
-                            testTag = "tgl_scanlines",
-                            onClick = viewModel::toggleScanlines,
-                        )
-                        PixelTab(
-                            text = stringResource(R.string.sounds, if (viewModel.appearance.sounds) stringResource(R.string.on) else stringResource(R.string.off)),
-                            selected = viewModel.appearance.sounds,
-                            testTag = "tgl_sounds",
-                            onClick = viewModel::toggleSounds,
-                        )
-                        PixelTab(
-                            text = if (viewModel.appearance.dynamicColor) "COLOR: SYSTEM" else "COLOR: PIXEL",
-                            selected = viewModel.appearance.dynamicColor,
-                            testTag = "tgl_color",
-                            onClick = viewModel::toggleDynamicColor,
-                        )
-                        // language labels stay in their own script on purpose
-                        PixelTab(
-                            text = when (viewModel.appearance.language) {
-                                "" -> "LANG: AUTO"
-                                "en" -> "LANG: EN"
-                                else -> "LANG: 中文"
-                            },
-                            selected = viewModel.appearance.language != "",
-                            testTag = "tgl_lang",
-                            onClick = viewModel::toggleLanguage,
-                        )
-                        PixelTab(
-                            text = when (viewModel.appearance.replayGain) {
-                                "track" -> "RG: TRACK"
-                                "album" -> "RG: ALBUM"
-                                else -> "RG: OFF"
-                            },
-                            selected = viewModel.appearance.replayGain.isNotEmpty(),
-                            testTag = "tgl_rg",
-                            onClick = viewModel::toggleReplayGain,
-                        )
-                    }
+                    Spacer(Modifier.height(8.dp))
+                    AppearanceOption(
+                        stringResource(when (viewModel.appearance.replayGain) {
+                            "track" -> R.string.gain_track
+                            "album" -> R.string.gain_album
+                            else -> R.string.gain_off
+                        }),
+                        viewModel.appearance.replayGain.isNotEmpty(), "tgl_rg", viewModel::toggleReplayGain,
+                    )
 
                     Spacer(Modifier.height(16.dp))
                     PixelSectionHeader(stringResource(R.string.storage_hdr))
@@ -466,9 +459,9 @@ fun SettingsScreen(
                         color = PixelTextDim,
                     )
                     Spacer(Modifier.height(8.dp))
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         cacheOptions.forEach { (mb, label) ->
                             PixelTab(
@@ -576,13 +569,70 @@ fun SettingsScreen(
             }
         }
 
-        NowPlayingBar(
-            onOpen = onNowPlayingClick,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(8.dp),
-        )
+    }
+}
+
+@Composable
+private fun AppearanceOption(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .background(PixelSurface)
+            .border(1.dp, PixelOutline)
+            .testTag(tag)
+            .selectable(selected, role = Role.Switch, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, Modifier.weight(1f), color = PixelText, style = MaterialTheme.typography.bodyMedium)
+        Text(if (selected) "■" else "□", color = if (selected) PixelAmber else PixelTextDim)
+    }
+}
+
+@Composable
+private fun ThemePicker(selected: PixelTheme, onSelect: (PixelTheme) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val themes = PixelTheme.entries.filter { it != PixelTheme.SYSTEM || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        themes.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { theme ->
+                    val active = selected == theme
+                    val colors = if (theme == PixelTheme.SYSTEM) monetPixelColors(context) ?: theme.presetColors()
+                        else theme.presetColors()
+                    val label = when (theme) {
+                        PixelTheme.AMBER -> R.string.theme_amber
+                        PixelTheme.OCEAN -> R.string.theme_ocean
+                        PixelTheme.BERRY -> R.string.theme_berry
+                        PixelTheme.GREEN -> R.string.theme_green
+                        PixelTheme.PAPER -> R.string.theme_paper
+                        PixelTheme.SYSTEM -> R.string.theme_system
+                    }
+                    Column(
+                        Modifier.weight(1f)
+                            .background(colors.surface)
+                            .border(2.dp, if (active) colors.amber else colors.controlOutline)
+                            .testTag("theme_${theme.key}")
+                            .selectable(active, role = Role.RadioButton) { onSelect(theme) }
+                            .heightIn(min = 64.dp)
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(colors.amber, colors.cyan, colors.lime, colors.red).forEach { color ->
+                                Box(Modifier.size(12.dp).background(color))
+                            }
+                            Spacer(Modifier.weight(1f))
+                            if (active) Text("✓", color = colors.text)
+                        }
+                        Text(stringResource(label), color = colors.text, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
     }
 }
 

@@ -14,18 +14,18 @@ Rules are strict on purpose: constraints *are* the aesthetic.
 ## 1. Color palette
 
 Dark-first. Colors are flat fills only — **no gradients, no blur shadows, no translucency**
-(except the CRT scanline overlay at ≤ 6% opacity).
+(except the CRT scanline overlay at ≤ 3% opacity).
 
 ### Core (Dark UI)
 
 | Token | Hex | Use |
 |---|---|---|
 | `PixelBg` | `#0D0E14` | app background (near-black ink) |
-| `PixelSurface` | `#161822` | cards, list rows |
-| `PixelSurfaceAlt` | `#1E2130` | pressed states, dividers, wells |
-| `PixelOutline` | `#2E3247` | 2px hard borders |
-| `PixelText` | `#EDEAF5` | primary text |
-| `PixelTextDim` | `#8A87A0` | secondary text, metadata |
+| `PixelSurface` | `#171923` | cards, list rows |
+| `PixelSurfaceAlt` | `#222636` | pressed states, dividers, wells |
+| `PixelOutline` | `#34384B` | 2px hard borders |
+| `PixelText` | `#F5F3FC` | primary text |
+| `PixelTextDim` | `#B1B4CA` | secondary text, metadata |
 
 ### Accent (arcade)
 
@@ -33,18 +33,16 @@ Dark-first. Colors are flat fills only — **no gradients, no blur shadows, no t
 |---|---|---|
 | `PixelAmber` | `#FFB454` | primary accent — progress, active tab, "coin" glow |
 | `PixelCyan` | `#5CE1E6` | secondary — links, visualizer peak, selected state |
-| `PixelMagenta` | `#FF5C8A` | alerts, destructive actions |
-| `PixelRed` | `#E5484D` | **liked ♥** — the "love" state |
+| `PixelMagenta` | `#FF81A0` | alerts, destructive actions |
+| `PixelRed` | `#FF6074` | **liked ♥** — the "love" state |
 | `PixelLime` | `#B4F461` | success, playing indicator |
-| `PixelAmberDark` | `#7A4E12` | amber shadow block (offset sprite shadow) |
+| `PixelAmberDark` | `#804918` | amber shadow block (offset sprite shadow) |
 
 Rule: one accent per screen region. Amber is the default; cyan/magenta/lime are
 *state* colors, never decoration.
 
-*Since v1.2: an optional **Dynamic Color** mode that recolors the palette
-from the system theme (Material You / monet). The pixel grid, hard borders and
-type stay untouched — only the palette follows the system; the canonical
-PixelDrome palette above remains the default.*
+Settings offers Amber Arcade, Deep Sea Radio, Berry Night, Handheld Green and Daylight Paper. Amber Arcade is the default. Android 12 and later also offer System Colors. System bar icons follow the background brightness. See the [theme preview](visual-1.15/index.html) for the full palettes.
+
 
 ## 2. Typography
 
@@ -53,7 +51,7 @@ Pixel fonts, all sizes on the 8px grid, no font smoothing intent (aliased feel).
 | Role | Font | Size / line-height | Notes |
 |---|---|---|---|
 | Display / title | Press Start 2P | 16 / 24 | ALL-CAPS, tracking 0 |
-| Section header | Press Start 2P | 9 / 16 | ALL-CAPS, amber |
+| Section headers and controls | pixel_body | 14 / 20 | ALL-CAPS, amber |
 | Body | pixel_body (VT323 + Fusion Pixel merged) | 24 / 30 | track names, descriptions |
 | Meta / caption | pixel_body | 18 / 24 | artist · album · duration, dim |
 | Numeric / timer | Press Start 2P | 24 / 32 | now-playing elapsed time |
@@ -61,7 +59,7 @@ Pixel fonts, all sizes on the 8px grid, no font smoothing intent (aliased feel).
 Font files are bundled in `android/app/src/main/res/font/` and rebuilt with
 `scripts/build-fonts.sh`:
 
-- `press_start_2p.ttf` — Press Start 2P (SIL OFL)
+- `pixel_display.ttf` — Press Start 2P (SIL OFL)
 - `pixel_body.ttf` — **merged typeface**: VT323 (Latin) + Fusion Pixel 12px
   zh_hans (CJK, SIL OFL). Merged instead of a Compose `FontFamily` fallback
   chain because Compose treats multiple `Font()` entries as weight variants,
@@ -79,8 +77,7 @@ wrap. Body sizes sit on the 12px pixel grid (24sp = 2×, 18sp = 1.5×).
 - **Borders: 2px solid** `PixelOutline`. Corner radius **0** — everything is a rectangle.
 - **Sprite shadow:** a solid `PixelAmberDark` (or `PixelSurfaceAlt`) block offset by 4px/4px
   behind key elements (buttons, now-playing card). No blur.
-- **Scanline overlay:** 2px horizontal lines, `#000` at 5% opacity, drawn over the whole app
-  window (purely decorative, `pointerEvents`-transparent).
+- **Scanline overlay:** 2px horizontal lines, `#000` at 3% opacity, drawn over app content inside the system bars.
 - **Icons:** custom pixel sprites on a 24×24 grid — play ▶, pause ⏸, skip ⏮⏭, shuffle, repeat,
   heart, playlist, equalizer, the 3-dot menu, the drill ▸▾. Drawn as blocky vector paths, never Material rounded icons.
 
@@ -88,7 +85,7 @@ wrap. Body sizes sit on the 12px pixel grid (24sp = 2×, 18sp = 1.5×).
 
 ### PixelButton
 `PixelAmber` fill, 2px `PixelOutline` border, offset 4px `PixelAmberDark` shadow block.
-Label: Press Start 2P 12px, dark ink (`#1A1200`) on amber. Pressed → translate 4px/4px and
+Label: pixel_body 14sp, dark ink (`#211405`) on amber. Pressed → translate 4px/4px and
 drop the shadow (arcade button press).
 
 ### TrackRow
@@ -107,7 +104,7 @@ A hand-plotted 8×6 pixel heart sprite (never a font glyph). Outline = not liked
 Albums keep their `*` star.
 
 ### NowPlayingCard
-Big 256×256 album art with pixel dithering (ordered Bayer 4×4) when artwork is smooth
+Square album art up to 296dp with pixel dithering (ordered Bayer 4×4) when artwork is smooth
 photo — this is a signature effect. Below: title/artist, the timer, transport row,
 and the pixel visualizer.
 
@@ -117,9 +114,9 @@ Levels snap to discrete steps (16 steps max) — the stutter is the point. The
 spectrum is the playing FILE's own (precomputed per track, classic style): it
 animates regardless of volume and needs no audio-capture permission.
 
-### Tabs
-Bottom bar with 4 destinations (Library / Albums / Playlists / Settings). Icons are pixel
-sprites; active tab gets amber icon + a 4px amber "floor" bar. No pill, no background change.
+### Bottom navigation and player
+The bottom bar opens For You, Library, Search and My Music. During playback the mini player sits above it, shows progress and opens the queue. On the player, the cover and lyrics button both switch views. Landscape widths of at least 600dp use two columns. Large type uses a compact layout.
+
 
 ## 5. Motion & sound
 

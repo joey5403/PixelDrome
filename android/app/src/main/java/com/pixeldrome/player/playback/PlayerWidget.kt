@@ -7,6 +7,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import androidx.compose.ui.graphics.toArgb
+import com.pixeldrome.player.ui.theme.PixelPalette
 import com.pixeldrome.player.R
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -53,6 +55,15 @@ class PlayerWidget : AppWidgetProvider() {
 
     private fun render(context: Context, appWidgetId: Int, state: PlayerUiState) {
         val views = RemoteViews(context.packageName, R.layout.widget_player)
+        val palette = PixelPalette.colors
+        views.setInt(R.id.widget_root, "setBackgroundColor", palette.bg.toArgb())
+        views.setTextColor(R.id.widget_title, palette.amber.toArgb())
+        views.setTextColor(R.id.widget_artist, palette.textDim.toArgb())
+        for (id in listOf(R.id.widget_prev, R.id.widget_play, R.id.widget_next)) {
+            views.setInt(id, "setBackgroundColor", palette.amber.toArgb())
+            views.setTextColor(id, palette.amberInk.toArgb())
+        }
+        views.setInt(R.id.widget_like, "setBackgroundColor", palette.surface.toArgb())
         views.setTextViewText(
             R.id.widget_title,
             if (state.title.isEmpty()) "PIXELDROME" else state.title,
@@ -65,8 +76,8 @@ class PlayerWidget : AppWidgetProvider() {
         views.setTextViewText(R.id.widget_play, if (state.isPlaying) "❚❚" else "▶")
         val app = context.applicationContext as? com.pixeldrome.player.PixelDromeApp
         val liked = state.trackId != null && app?.container?.favourites?.isLiked(state.trackId!!, state.starred) == true
-        views.setTextViewText(R.id.widget_like, "♥")
-        views.setTextColor(R.id.widget_like, android.graphics.Color.parseColor(if (liked) "#E5484D" else "#8A87A0"))
+        views.setTextViewText(R.id.widget_like, if (liked) "♥" else "♡")
+        views.setTextColor(R.id.widget_like, (if (liked) palette.red else palette.textDim).toArgb())
         views.setOnClickPendingIntent(R.id.widget_like, broadcast(context, ACTION_LIKE))
         views.setOnClickPendingIntent(R.id.widget_prev, broadcast(context, ACTION_PREV))
         views.setOnClickPendingIntent(R.id.widget_play, broadcast(context, ACTION_PLAY_PAUSE))

@@ -37,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,7 +54,8 @@ import com.pixeldrome.player.data.subsonic.Child
 import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.playback.queueItems
-import com.pixeldrome.player.ui.components.NowPlayingBar
+import com.pixeldrome.player.ui.components.PixelButton
+import com.pixeldrome.player.ui.components.PixelTab
 import com.pixeldrome.player.ui.components.PixelEmptyState
 import com.pixeldrome.player.ui.components.PixelImage
 import com.pixeldrome.player.ui.components.PixelSectionHeader
@@ -78,6 +81,7 @@ sealed interface SearchUiState {
         val artists: List<Artist>,
         val albums: List<Album>,
         val songs: List<Child>,
+        val serverError: String? = null,
     ) : SearchUiState
 
     data class Error(val message: String) : SearchUiState
@@ -122,7 +126,10 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
                 .onFailure {
-                    uiState = SearchUiState.Error(it.message ?: "SEARCH FAILED")
+                    val local = localMatches(value.trim())
+                    val message = it.message ?: "SEARCH FAILED"
+                    uiState = if (local.isEmpty()) SearchUiState.Error(message)
+                    else SearchUiState.Content(emptyList(), emptyList(), local, serverError = message)
                 }
         }
     }
@@ -214,10 +221,15 @@ fun SearchScreen(
     onBack: () -> Unit,
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
-    onNowPlayingClick: () -> Unit,
     viewModel: SearchViewModel = viewModel(),
 ) {
     val context = LocalContext.current
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun finishInput() {
+        focus.clearFocus()
+        keyboard?.hide()
+    }
     val state = viewModel.uiState
     val playingId by PlayerRepository.currentTrackId.collectAsState()
 
@@ -256,7 +268,7 @@ fun SearchScreen(
             PixelTextField(
                 value = viewModel.query,
                 onValueChange = viewModel::onQueryChange,
-                label = stringResource(R.string.find_archive),
+                label = stringResource(R.string.search_sources),
                 testTag = "field_search",
                 modifier = Modifier
                     .fillMaxWidth()
@@ -273,7 +285,7 @@ fun SearchScreen(
                     } else {
                         LazyColumn(
                             Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+                            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                         ) {
                             item {
                                 Row(
@@ -328,7 +340,10 @@ fun SearchScreen(
 
                 is SearchUiState.Loading -> PixelEmptyState(stringResource(R.string.searching))
 
-                is SearchUiState.Error -> PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(s.message)))
+                is SearchUiState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    PixelEmptyState(stringResource(R.string.game_over, arcadeMessage(s.message)))
+                    PixelButton(stringResource(R.string.press_start_retry), onClick = { viewModel.onQueryChange(viewModel.query) })
+                }
 
                 is SearchUiState.Content -> {
                     val hasResults = s.artists.isNotEmpty() || s.albums.isNotEmpty() || s.songs.isNotEmpty()
@@ -336,14 +351,25 @@ fun SearchScreen(
                         PixelEmptyState(stringResource(R.string.no_results))
                     } else {
                         SearchResults(
+                            serverError = s.serverError,
+                            onRetry = { viewModel.onQueryChange(viewModel.query) },
                             artists = s.artists,
                             albums = s.albums,
                             songs = s.songs,
                             coverArtUrl = viewModel::coverArtUrl,
                             playingTrackId = playingId,
-                            onAlbumClick = onAlbumClick,
-                            onArtistClick = onArtistClick,
-                            onPlaySong = { index -> viewModel.playSong(context, s.songs, index) },
+                            onAlbumClick = {
+                                finishInput()
+                                onAlbumClick(it)
+                            },
+                            onArtistClick = {
+                                finishInput()
+                                onArtistClick(it)
+                            },
+                            onPlaySong = { index ->
+                                finishInput()
+                                viewModel.playSong(context, s.songs, index)
+                            },
                             onPlayNextSong = { index -> viewModel.playNextSong(context, s.songs, index) },
                             onAddSongToQueue = { index -> viewModel.addSongToQueue(context, s.songs, index) },
                         )
@@ -352,18 +378,14 @@ fun SearchScreen(
             }
         }
 
-        NowPlayingBar(
-            onOpen = onNowPlayingClick,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(8.dp),
-        )
+
     }
 }
 
 @Composable
 private fun SearchResults(
+    serverError: String?,
+    onRetry: () -> Unit,
     artists: List<Artist>,
     albums: List<Album>,
     songs: List<Child>,
@@ -377,16 +399,32 @@ private fun SearchResults(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 96.dp),
+        contentPadding = PaddingValues(bottom = 16.dp),
     ) {
-        if (artists.isNotEmpty()) {
-            item { PixelSectionHeader(stringResource(R.string.nav_artists), Modifier.padding(horizontal = 16.dp)) }
-            items(artists, key = { "artist-${it.id}" }) { artist ->
+        if (serverError != null) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.search_server_unavailable), Modifier.weight(1f), color = PixelTextDim)
+                    PixelTab(stringResource(R.string.press_start_retry), false, onClick = onRetry)
+                }
+            }
+        }
+        if (songs.isNotEmpty()) {
+            item { PixelSectionHeader(stringResource(R.string.tracks), Modifier.padding(horizontal = 16.dp)) }
+            itemsIndexed(songs, key = { _, song -> "song-${song.id}" }) { index, song ->
                 ResultRow(
-                    title = artist.name ?: "UNKNOWN",
-                    subtitle = stringResource(R.string.albums_count, artist.albumCount ?: 0),
-                    coverUrl = coverArtUrl(artist.coverArt),
-                    onClick = { onArtistClick(artist.id) },
+                    title = song.title ?: "UNTITLED",
+                    subtitle = song.artist ?: "UNKNOWN",
+                    coverUrl = coverArtUrl(song.coverArt),
+                    playing = song.id == playingTrackId,
+                    badge = if (LocalMusicRepository.isLocal(song.id)) stringResource(R.string.nav_local) else null,
+                    onClick = { onPlaySong(index) },
+                    onPlayNext = { onPlayNextSong(index) },
+                    onAddToQueue = { onAddSongToQueue(index) },
+                    menuTrackId = song.id,
                 )
             }
         }
@@ -403,19 +441,14 @@ private fun SearchResults(
             }
         }
 
-        if (songs.isNotEmpty()) {
-            item { PixelSectionHeader(stringResource(R.string.tracks), Modifier.padding(horizontal = 16.dp)) }
-            itemsIndexed(songs, key = { _, song -> "song-${song.id}" }) { index, song ->
+        if (artists.isNotEmpty()) {
+            item { PixelSectionHeader(stringResource(R.string.nav_artists), Modifier.padding(horizontal = 16.dp)) }
+            items(artists, key = { "artist-${it.id}" }) { artist ->
                 ResultRow(
-                    title = song.title ?: "UNTITLED",
-                    subtitle = song.artist ?: "UNKNOWN",
-                    coverUrl = coverArtUrl(song.coverArt),
-                    playing = song.id == playingTrackId,
-                    badge = if (LocalMusicRepository.isLocal(song.id)) stringResource(R.string.nav_local) else null,
-                    onClick = { onPlaySong(index) },
-                    onPlayNext = { onPlayNextSong(index) },
-                    onAddToQueue = { onAddSongToQueue(index) },
-                    menuTrackId = song.id,
+                    title = artist.name ?: "UNKNOWN",
+                    subtitle = stringResource(R.string.albums_count, artist.albumCount ?: 0),
+                    coverUrl = coverArtUrl(artist.coverArt),
+                    onClick = { onArtistClick(artist.id) },
                 )
             }
         }

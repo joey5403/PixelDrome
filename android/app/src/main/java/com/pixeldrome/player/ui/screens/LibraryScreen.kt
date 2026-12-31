@@ -6,6 +6,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.pixeldrome.player.ui.Routes
+import com.pixeldrome.player.ui.components.PixelImage
+import com.pixeldrome.player.ui.theme.PixelOutline
+import kotlinx.coroutines.Job
+import androidx.lifecycle.SavedStateHandle
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -18,12 +29,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,9 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -53,6 +58,7 @@ import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.playback.queueItems
 import com.pixeldrome.player.ui.components.AlbumCard
+import com.pixeldrome.player.ui.components.AlbumCoverPlaceholder
 import com.pixeldrome.player.ui.components.AlbumGrid
 import com.pixeldrome.player.ui.components.NowPlayingBar
 import com.pixeldrome.player.ui.components.PixelButton
@@ -79,6 +85,7 @@ private val libraryTabs = listOf(
     LibraryTab(R.string.tab_hot, "frequent"),
     LibraryTab(R.string.tab_random, "random"),
     LibraryTab(R.string.tab_starred, "starred"),
+    LibraryTab(R.string.random_albums_sort, "random_albums"),
 )
 
 sealed interface LibraryUiState {
@@ -95,30 +102,37 @@ sealed interface LibraryUiState {
     data class Error(val message: String) : LibraryUiState
 }
 
-class LibraryViewModel(app: Application) : AndroidViewModel(app) {
+class LibraryViewModel(app: Application, private val savedState: SavedStateHandle) : AndroidViewModel(app) {
 
     private val settingsRepository = (app as PixelDromeApp).container.settingsRepository
     private var repository: SubsonicRepository? = null
+    private var loadJob: Job? = null
 
     var uiState: LibraryUiState by mutableStateOf(LibraryUiState.Loading)
         private set
-    var selectedTab: LibraryTab by mutableStateOf(libraryTabs.first())
+    var selectedTab: LibraryTab by mutableStateOf(libraryTabs.firstOrNull { it.type == savedState.get<String>("album_filter") } ?: libraryTabs.first())
         private set
 
-    init {
+    fun open(initial: String) {
+        if (repository != null || loadJob?.isActive == true) return
+        if (savedState.get<String>("album_filter") == null) {
+            selectedTab = libraryTabs.first { it.type == initial }
+        }
         refresh()
     }
 
     fun selectTab(tab: LibraryTab) {
         if (tab == selectedTab) return
         selectedTab = tab
+        savedState["album_filter"] = tab.type
         com.pixeldrome.player.playback.UiSounds.play("click")
         refresh()
     }
 
     fun refresh() {
         uiState = LibraryUiState.Loading
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             val settings = settingsRepository.settings.first()
             if (settings == null) {
                 uiState = LibraryUiState.Error("NOT CONNECTED — RESTART THE CABINET")
@@ -135,7 +149,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
                 "random" -> repo.randomSongs()
                     .onSuccess { songs -> uiState = LibraryUiState.Songs(songs) }
                     .onFailure { uiState = LibraryUiState.Error(it.message ?: "CONNECTION FAILED") }
-                else -> repo.albumList(selectedTab.type)
+                else -> repo.albumList(if (selectedTab.type == "random_albums") "random" else selectedTab.type)
                     .onSuccess { albums -> uiState = LibraryUiState.Content(albums) }
                     .onFailure { uiState = LibraryUiState.Error(it.message ?: "CONNECTION FAILED") }
             }
@@ -146,6 +160,14 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun reroll() {
         com.pixeldrome.player.playback.UiSounds.play("coin")
         refresh()
+    }
+
+    fun playAlbum(id: String) {
+        viewModelScope.launch {
+            val repo = repository ?: return@launch
+            val songs = repo.album(id).getOrNull()?.song.orEmpty()
+            playSongs(songs, 0)
+        }
     }
 
     fun playSongs(songs: List<Child>, index: Int) {
@@ -178,138 +200,87 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         repository?.coverArtUrl(album.coverArt).orEmpty()
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun LibraryScreen(
+    route: String,
     onAlbumClick: (String) -> Unit,
+    onBack: () -> Unit,
     onSearchClick: () -> Unit,
     onArtistsClick: () -> Unit,
     onFoldersClick: () -> Unit,
     onGenresClick: () -> Unit,
     onYearsClick: () -> Unit,
-    onPlaylistsClick: () -> Unit,
-    onOfflineClick: () -> Unit,
-    onLocalClick: () -> Unit,
-    onLikedClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onRandomSongsClick: () -> Unit,
     onNowPlayingClick: () -> Unit,
     viewModel: LibraryViewModel = viewModel(),
 ) {
     val state = viewModel.uiState
     val playingId by PlayerRepository.currentTrackId.collectAsState()
+    val home = route == Routes.HOME
+    val library = route == Routes.LIBRARY
+    var showCategories by rememberSaveable { mutableStateOf(false) }
+    val homeScroll = rememberLazyListState()
+    LaunchedEffect(route) {
+        viewModel.open(when (route) {
+            Routes.HOME -> "for_you"
+            Routes.STARRED -> "starred"
+            Routes.RANDOM_SONGS -> "random"
+            else -> "newest"
+        })
+    }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(PixelBg)
-            .statusBarsPadding()
-    ) {
-        Column(Modifier.fillMaxSize()) {
-            // --- Header ---
+    Column(Modifier.fillMaxSize().background(PixelBg).statusBarsPadding()) {
+        if (home || library) {
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).heightIn(min = 56.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "PIXELDROME",
+                    if (home) "PIXELDROME" else stringResource(R.string.main_library),
+                    Modifier.weight(1f),
                     style = MaterialTheme.typography.headlineSmall,
                     color = PixelAmber,
                 )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = stringResource(R.string.search),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = PixelAmber,
-                    modifier = Modifier
-                        .clickable(onClick = onSearchClick)
-                        .padding(8.dp),
+                PixelTab(
+                    text = stringResource(if (home) R.string.nav_settings else R.string.search),
+                    selected = false,
+                    testTag = if (home) "nav_settings" else "library_search",
+                    onClick = if (home) onSettingsClick else onSearchClick,
                 )
             }
+        } else {
+            BrowseHeader(
+                title = stringResource(if (route == Routes.STARRED) R.string.tab_starred else R.string.for_you_songs),
+                onBack = onBack,
+                testTag = "library_detail_header",
+            )
+        }
 
-            // --- Album list type tabs ---
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+        if (library) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                libraryTabs.forEach { tab ->
-                    PixelTab(
-                        text = stringResource(tab.labelRes),
-                        selected = tab == viewModel.selectedTab,
-                        onClick = { viewModel.selectTab(tab) },
-                    )
+                PixelTab(stringResource(R.string.albums_hdr), !showCategories) { showCategories = false }
+                PixelTab(stringResource(R.string.nav_artists), false, testTag = "nav_artists", onClick = onArtistsClick)
+                PixelTab(stringResource(R.string.folders), false, testTag = "nav_folders", onClick = onFoldersClick)
+                PixelTab(stringResource(R.string.library_categories), showCategories, testTag = "nav_categories") {
+                    showCategories = !showCategories
                 }
             }
-
-            // --- Browse: artists / genres / years / lists / settings ---
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PixelTab(
-                    text = stringResource(R.string.liked_hdr),
-                    selected = false,
-                    testTag = "nav_liked",
-                    onClick = onLikedClick,
-                )
-                PixelTab(
-                    text = stringResource(R.string.nav_artists),
-                    selected = false,
-                    testTag = "nav_artists",
-                    onClick = onArtistsClick,
-                )
-                PixelTab(
-                    text = stringResource(R.string.folders),
-                    selected = false,
-                    testTag = "nav_folders",
-                    onClick = onFoldersClick,
-                )
-                PixelTab(
-                    text = stringResource(R.string.nav_genres),
-                    selected = false,
-                    testTag = "nav_genres",
-                    onClick = onGenresClick,
-                )
-                PixelTab(
-                    text = stringResource(R.string.nav_years),
-                    selected = false,
-                    testTag = "nav_years",
-                    onClick = onYearsClick,
-                )
-                PixelTab(
-                    text = stringResource(R.string.nav_lists),
-                    selected = false,
-                    testTag = "nav_playlists",
-                    onClick = onPlaylistsClick,
-                )
-                PixelTab(
-                    text = stringResource(R.string.nav_offline),
-                    selected = false,
-                    testTag = "nav_offline",
-                    onClick = onOfflineClick,
-                )
-                PixelTab(
-                    text = stringResource(R.string.nav_local),
-                    selected = false,
-                    testTag = "nav_local",
-                    onClick = onLocalClick,
-                )
-                PixelTab(
-                    text = stringResource(R.string.nav_settings),
-                    selected = false,
-                    testTag = "nav_settings",
-                    onClick = onSettingsClick,
-                )
+            if (showCategories) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MusicDestination(R.string.nav_genres, "nav_genres", onGenresClick)
+                    MusicDestination(R.string.nav_years, "nav_years", onYearsClick)
+                }
+                return
             }
+            LibrarySort(viewModel.selectedTab, viewModel::selectTab)
+        }
 
-            Spacer(Modifier.height(8.dp))
-
+        Box(Modifier.weight(1f)) {
             when (state) {
                 is LibraryUiState.Loading -> Box(
                     Modifier.fillMaxSize(),
@@ -340,16 +311,27 @@ fun LibraryScreen(
                             albums = state.albums,
                             coverArtUrl = { album -> viewModel.coverArtUrl(album) },
                             onAlbumClick = onAlbumClick,
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                         )
                     }
                 }
 
                 is LibraryUiState.ForYou -> LazyColumn(
-                    Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+                    Modifier.fillMaxSize().testTag("for_you_list"),
+                    state = homeScroll,
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
                 ) {
-                    item { ForYouHeader(stringResource(R.string.for_you_recent)) }
-                    item { AlbumStrip(state.recent, viewModel::coverArtUrl, onAlbumClick) }
+                    state.recent.firstOrNull()?.let { album ->
+                        item { ForYouHeader(stringResource(R.string.for_you_recent)) }
+                        item {
+                            RecentAlbum(album, viewModel.coverArtUrl(album), { onAlbumClick(album.id) }) {
+                                viewModel.playAlbum(album.id)
+                            }
+                        }
+                    }
+                    if (state.recent.size > 1) {
+                        item { AlbumStrip(state.recent.drop(1), viewModel::coverArtUrl, onAlbumClick) }
+                    }
                     item {
                         ForYouHeader(
                             stringResource(R.string.for_you_albums),
@@ -365,7 +347,7 @@ fun LibraryScreen(
                             onReroll = viewModel::reroll,
                         )
                     }
-                    itemsIndexed(state.randomSongs, key = { _, s -> s.id }) { index, song ->
+                    itemsIndexed(state.randomSongs.take(5), key = { _, s -> s.id }) { index, song ->
                         SongRow(
                             song = song,
                             playing = song.id == playingId,
@@ -373,6 +355,9 @@ fun LibraryScreen(
                             onPlayNext = { viewModel.playNext(song) },
                             onAddToQueue = { viewModel.addToQueue(song) },
                         )
+                    }
+                    item {
+                        MusicDestination(R.string.more_random_songs, "nav_random_songs", onRandomSongsClick)
                     }
                 }
 
@@ -390,7 +375,7 @@ fun LibraryScreen(
                     } else {
                         LazyColumn(
                             Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 96.dp),
+                            contentPadding = PaddingValues(bottom = 16.dp),
                         ) {
                             itemsIndexed(state.songs, key = { _, s -> s.id }) { index, song ->
                                 SongRow(
@@ -407,13 +392,57 @@ fun LibraryScreen(
             }
         }
 
-        NowPlayingBar(
-            onOpen = onNowPlayingClick,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(8.dp),
-        )
+        if (!home && !library) {
+            NowPlayingBar(onOpen = onNowPlayingClick, modifier = Modifier.padding(8.dp))
+            Spacer(Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+@Composable
+private fun LibrarySort(selected: LibraryTab, onSelect: (LibraryTab) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        PixelTab(
+            stringResource(R.string.library_sort, stringResource(selected.labelRes)),
+            selected = false, testTag = "library_sort",
+        ) { open = true }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            libraryTabs.filter { it.type !in listOf("for_you", "random", "starred") }.forEach { tab ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(stringResource(tab.labelRes)) },
+                    onClick = { open = false; onSelect(tab) },
+                )
+            }
+
+        }
+    }
+}
+
+@Composable
+private fun RecentAlbum(album: Album, coverUrl: String, onOpen: () -> Unit, onPlay: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            .background(PixelSurface).border(2.dp, PixelOutline).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(Modifier.size(120.dp).background(PixelSurfaceAlt).clickable(onClick = onOpen)) {
+            AlbumCoverPlaceholder(Modifier.fillMaxSize())
+            PixelImage(model = coverUrl, contentDescription = album.name, modifier = Modifier.fillMaxSize())
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                album.name ?: stringResource(R.string.no_albums),
+                Modifier.clickable(onClick = onOpen),
+                style = MaterialTheme.typography.bodyLarge, color = PixelText,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            Text(album.artist.orEmpty(), color = PixelTextDim, style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(8.dp))
+            PixelButton(stringResource(R.string.play_all), onClick = onPlay)
+        }
     }
 }
 

@@ -6,6 +6,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.platform.LocalDensity
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.pixeldrome.player.ui.screens.MainBottomBar
+import com.pixeldrome.player.ui.screens.MyMusicScreen
+import com.pixeldrome.player.ui.components.NowPlayingBar
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +62,10 @@ import kotlinx.coroutines.flow.first
 
 object Routes {
     const val SETUP = "setup"
+    const val HOME = "home"
+    const val MY_MUSIC = "my_music"
+    const val STARRED = "starred"
+    const val RANDOM_SONGS = "random_songs"
     const val LIBRARY = "library"
     const val SEARCH = "search"
     const val ARTISTS = "artists"
@@ -89,7 +103,7 @@ fun PixelDromeNavHost() {
     var startDestination: String? by remember { mutableStateOf(null) }
     LaunchedEffect(Unit) {
         startDestination = if (app.container.settingsRepository.settings.first() != null) {
-            Routes.LIBRARY
+            Routes.HOME
         } else {
             Routes.SETUP
         }
@@ -102,188 +116,222 @@ fun PixelDromeNavHost() {
     }
 
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = destination) {
-        composable(Routes.SETUP) {
-            SetupScreen(
-                onConnected = {
-                    navController.navigate(Routes.LIBRARY) {
-                        popUpTo(Routes.SETUP) { inclusive = true }
-                    }
-                },
-            )
+    val entry by navController.currentBackStackEntryAsState()
+    val selected = entry?.destination?.route
+    val mainRoutes = listOf(Routes.HOME, Routes.LIBRARY, Routes.SEARCH, Routes.MY_MUSIC)
+    val showingKeyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
+    fun openMain(route: String) {
+        if (route == selected) return
+        navController.navigate(route) {
+            popUpTo(Routes.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
         }
-        composable(Routes.LIBRARY) {
-            LibraryScreen(
-                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
-                onSearchClick = { navController.navigate(Routes.SEARCH) },
-                onArtistsClick = { navController.navigate(Routes.ARTISTS) },
-                onFoldersClick = { navController.navigate(Routes.FOLDERS) },
-                onGenresClick = { navController.navigate(Routes.GENRES) },
-                onYearsClick = { navController.navigate(Routes.YEARS) },
-                onPlaylistsClick = { navController.navigate(Routes.PLAYLISTS) },
-                onSettingsClick = { navController.navigate(Routes.SETTINGS) },
-                onOfflineClick = { navController.navigate(Routes.OFFLINE) },
-                onLocalClick = { navController.navigate(Routes.LOCAL) },
-                onLikedClick = { navController.navigate(Routes.LIKED) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
+    }
+
+    Column(Modifier.fillMaxSize().background(PixelBg).imePadding()) {
+        NavHost(navController = navController, startDestination = destination, modifier = Modifier.weight(1f)) {
+            composable(Routes.SETUP) {
+                SetupScreen(
+                    onConnected = {
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(Routes.SETUP) { inclusive = true }
+                        }
+                    },
+                )
+            }
+            for (route in listOf(Routes.HOME, Routes.LIBRARY, Routes.STARRED, Routes.RANDOM_SONGS)) {
+                composable(route) {
+                    LibraryScreen(
+                        route = route,
+                        onAlbumClick = { navController.navigate(Routes.album(it)) },
+                        onBack = { navController.popBackStack() },
+                        onSearchClick = { openMain(Routes.SEARCH) },
+                        onArtistsClick = { navController.navigate(Routes.ARTISTS) },
+                        onFoldersClick = { navController.navigate(Routes.FOLDERS) },
+                        onGenresClick = { navController.navigate(Routes.GENRES) },
+                        onYearsClick = { navController.navigate(Routes.YEARS) },
+                        onSettingsClick = { navController.navigate(Routes.SETTINGS) },
+                        onRandomSongsClick = { navController.navigate(Routes.RANDOM_SONGS) },
+                        onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                    )
+                }
+            }
+            composable(Routes.MY_MUSIC) {
+                MyMusicScreen(onOpen = { navController.navigate(it) })
+            }
+            composable(Routes.SEARCH) {
+                SearchScreen(
+                    onBack = { navController.popBackStack() },
+                    onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                    onArtistClick = { artistId -> navController.navigate(Routes.artist(artistId)) },
+                )
+            }
+            composable(Routes.ARTISTS) {
+                ArtistsScreen(
+                    onBack = { navController.popBackStack() },
+                    onArtistClick = { artistId -> navController.navigate(Routes.artist(artistId)) },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(
+                route = Routes.ARTIST,
+                arguments = listOf(navArgument("artistId") { type = NavType.StringType }),
+            ) { entry ->
+                ArtistDetailScreen(
+                    artistId = entry.arguments?.getString("artistId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(Routes.FOLDERS) {
+                FoldersScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenFolder = { id, name -> navController.navigate(Routes.folder(id, name)) },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(
+                route = Routes.FOLDER,
+                arguments = listOf(
+                    navArgument("folderId") { type = NavType.StringType },
+                    navArgument("folderName") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                FolderDetailScreen(
+                    folderId = entry.arguments?.getString("folderId").orEmpty(),
+                    folderName = android.net.Uri.decode(entry.arguments?.getString("folderName").orEmpty()),
+                    onBack = { navController.popBackStack() },
+                    onOpenFolder = { id, name -> navController.navigate(Routes.folder(id, name)) },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(Routes.GENRES) {
+                GenresScreen(
+                    onBack = { navController.popBackStack() },
+                    onGenreClick = { genre -> navController.navigate(Routes.genre(genre)) },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(
+                route = Routes.GENRE_ALBUMS,
+                arguments = listOf(navArgument("genre") { type = NavType.StringType }),
+            ) { entry ->
+                AlbumGridScreen(
+                    title = entry.arguments?.getString("genre").orEmpty(),
+                    genre = entry.arguments?.getString("genre"),
+                    onBack = { navController.popBackStack() },
+                    onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(Routes.YEARS) {
+                YearsScreen(
+                    onBack = { navController.popBackStack() },
+                    onDecadeClick = { decade -> navController.navigate(Routes.decade(decade)) },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(
+                route = Routes.DECADE_ALBUMS,
+                arguments = listOf(navArgument("decade") { type = NavType.IntType }),
+            ) { entry ->
+                val decade = entry.arguments?.getInt("decade") ?: 0
+                AlbumGridScreen(
+                    title = "${decade}s",
+                    decade = decade,
+                    onBack = { navController.popBackStack() },
+                    onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(
+                route = Routes.ALBUM,
+                arguments = listOf(navArgument("albumId") { type = NavType.StringType }),
+            ) { entry ->
+                AlbumDetailScreen(
+                    albumId = entry.arguments?.getString("albumId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(Routes.PLAYLISTS) {
+                PlaylistsScreen(
+                    onBack = { navController.popBackStack() },
+                    onPlaylistClick = { id -> navController.navigate(Routes.playlist(id)) },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(
+                route = Routes.PLAYLIST,
+                arguments = listOf(navArgument("playlistId") { type = NavType.StringType }),
+            ) { entry ->
+                PlaylistDetailScreen(
+                    playlistId = entry.arguments?.getString("playlistId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(Routes.LIKED) {
+                LikedScreen(
+                    onBack = { navController.popBackStack() },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(Routes.OFFLINE) {
+                OfflineScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenLibrary = {
+                        navController.popBackStack()
+                        openMain(Routes.LIBRARY)
+                    },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(Routes.LOCAL) {
+                LocalScreen(
+                    onBack = { navController.popBackStack() },
+                    onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
+                )
+            }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onLogout = {
+                        mainRoutes.forEach { navController.clearBackStack(it) }
+                        navController.navigate(Routes.SETUP) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
+                    onSwitch = {
+                        mainRoutes.forEach { navController.clearBackStack(it) }
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
+                )
+            }
+            composable(Routes.PLAYER) {
+                NowPlayingScreen(
+                    onBack = { navController.popBackStack() },
+                    onQueueClick = { navController.navigate(Routes.QUEUE) },
+                )
+            }
+            composable(Routes.QUEUE) {
+                QueueScreen(onBack = { navController.popBackStack() })
+            }
         }
-        composable(Routes.SEARCH) {
-            SearchScreen(
-                onBack = { navController.popBackStack() },
-                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
-                onArtistClick = { artistId -> navController.navigate(Routes.artist(artistId)) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(Routes.ARTISTS) {
-            ArtistsScreen(
-                onBack = { navController.popBackStack() },
-                onArtistClick = { artistId -> navController.navigate(Routes.artist(artistId)) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(
-            route = Routes.ARTIST,
-            arguments = listOf(navArgument("artistId") { type = NavType.StringType }),
-        ) { entry ->
-            ArtistDetailScreen(
-                artistId = entry.arguments?.getString("artistId").orEmpty(),
-                onBack = { navController.popBackStack() },
-                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(Routes.FOLDERS) {
-            FoldersScreen(
-                onBack = { navController.popBackStack() },
-                onOpenFolder = { id, name -> navController.navigate(Routes.folder(id, name)) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(
-            route = Routes.FOLDER,
-            arguments = listOf(
-                navArgument("folderId") { type = NavType.StringType },
-                navArgument("folderName") { type = NavType.StringType },
-            ),
-        ) { entry ->
-            FolderDetailScreen(
-                folderId = entry.arguments?.getString("folderId").orEmpty(),
-                folderName = android.net.Uri.decode(entry.arguments?.getString("folderName").orEmpty()),
-                onBack = { navController.popBackStack() },
-                onOpenFolder = { id, name -> navController.navigate(Routes.folder(id, name)) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(Routes.GENRES) {
-            GenresScreen(
-                onBack = { navController.popBackStack() },
-                onGenreClick = { genre -> navController.navigate(Routes.genre(genre)) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(
-            route = Routes.GENRE_ALBUMS,
-            arguments = listOf(navArgument("genre") { type = NavType.StringType }),
-        ) { entry ->
-            AlbumGridScreen(
-                title = entry.arguments?.getString("genre").orEmpty(),
-                genre = entry.arguments?.getString("genre"),
-                onBack = { navController.popBackStack() },
-                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(Routes.YEARS) {
-            YearsScreen(
-                onBack = { navController.popBackStack() },
-                onDecadeClick = { decade -> navController.navigate(Routes.decade(decade)) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(
-            route = Routes.DECADE_ALBUMS,
-            arguments = listOf(navArgument("decade") { type = NavType.IntType }),
-        ) { entry ->
-            val decade = entry.arguments?.getInt("decade") ?: 0
-            AlbumGridScreen(
-                title = "${decade}s",
-                decade = decade,
-                onBack = { navController.popBackStack() },
-                onAlbumClick = { albumId -> navController.navigate(Routes.album(albumId)) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(
-            route = Routes.ALBUM,
-            arguments = listOf(navArgument("albumId") { type = NavType.StringType }),
-        ) { entry ->
-            AlbumDetailScreen(
-                albumId = entry.arguments?.getString("albumId").orEmpty(),
-                onBack = { navController.popBackStack() },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(Routes.PLAYLISTS) {
-            PlaylistsScreen(
-                onBack = { navController.popBackStack() },
-                onPlaylistClick = { id -> navController.navigate(Routes.playlist(id)) },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(
-            route = Routes.PLAYLIST,
-            arguments = listOf(navArgument("playlistId") { type = NavType.StringType }),
-        ) { entry ->
-            PlaylistDetailScreen(
-                playlistId = entry.arguments?.getString("playlistId").orEmpty(),
-                onBack = { navController.popBackStack() },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(Routes.LIKED) {
-            LikedScreen(
-                onBack = { navController.popBackStack() },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(Routes.OFFLINE) {
-            OfflineScreen(
-                onBack = { navController.popBackStack() },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(Routes.LOCAL) {
-            LocalScreen(
-                onBack = { navController.popBackStack() },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(Routes.SETTINGS) {
-            SettingsScreen(
-                onBack = { navController.popBackStack() },
-                onLogout = {
-                    navController.navigate(Routes.SETUP) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                },
-                onSwitch = {
-                    navController.navigate(Routes.LIBRARY) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                },
-                onNowPlayingClick = { navController.navigate(Routes.PLAYER) },
-            )
-        }
-        composable(Routes.PLAYER) {
-            NowPlayingScreen(
-                onBack = { navController.popBackStack() },
-                onQueueClick = { navController.navigate(Routes.QUEUE) },
-            )
-        }
-        composable(Routes.QUEUE) {
-            QueueScreen(onBack = { navController.popBackStack() })
+        if (selected in mainRoutes && !showingKeyboard) {
+            Column(Modifier.navigationBarsPadding()) {
+                NowPlayingBar(
+                    onOpen = { navController.navigate(Routes.PLAYER) },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    onQueue = { navController.navigate(Routes.QUEUE) },
+                )
+                MainBottomBar(selected, ::openMain)
+            }
         }
     }
 }

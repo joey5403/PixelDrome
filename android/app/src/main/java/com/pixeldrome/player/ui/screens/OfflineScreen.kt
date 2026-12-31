@@ -86,6 +86,7 @@ class OfflineViewModel(app: Application) : AndroidViewModel(app) {
 @Composable
 fun OfflineScreen(
     onBack: () -> Unit,
+    onOpenLibrary: () -> Unit,
     onNowPlayingClick: () -> Unit,
     viewModel: OfflineViewModel = viewModel(),
 ) {
@@ -101,17 +102,19 @@ fun OfflineScreen(
         Column(Modifier.fillMaxSize()) {
             BrowseHeader(title = stringResource(R.string.nav_offline), onBack = onBack, testTag = "hdr_offline")
 
-            Row(Modifier.padding(horizontal = 16.dp)) {
-                PixelButton(
-                    text = stringResource(R.string.play_all),
-                    onClick = { viewModel.play(0) },
-                    btnTag = "btn_play_all_offline",
-                )
-            }
-
             if (tracks.isEmpty()) {
                 PixelEmptyState(stringResource(R.string.nothing_offline))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    PixelButton(text = stringResource(R.string.offline_open_library), onClick = onOpenLibrary)
+                }
             } else {
+                Row(Modifier.padding(horizontal = 16.dp)) {
+                    PixelButton(
+                        text = stringResource(R.string.play_all),
+                        onClick = { viewModel.play(0) },
+                        btnTag = "btn_play_all_offline",
+                    )
+                }
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),

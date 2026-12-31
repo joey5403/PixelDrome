@@ -1,10 +1,12 @@
 package com.pixeldrome.player.data
 
+import android.os.Build
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.pixeldrome.player.data.subsonic.md5
+import com.pixeldrome.player.ui.theme.PixelTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -26,8 +28,7 @@ data class Appearance(
     val sounds: Boolean = true,
     /** "" = follow system, "en", "zh" */
     val language: String = "",
-    /** Follow the system theme palette (Material You). Pixel palette is default. */
-    val dynamicColor: Boolean = false,
+    val theme: PixelTheme = PixelTheme.AMBER,
     /** ReplayGain mode: "" = off, "track", "album". */
     val replayGain: String = "",
 )
@@ -62,6 +63,7 @@ class SettingsRepository(private val context: Context) {
         val SOUNDS = stringPreferencesKey("sounds")
         val PROFILES = stringPreferencesKey("profiles")
         val LANGUAGE = stringPreferencesKey("language")
+        val THEME = stringPreferencesKey("pixel_theme")
         val DYNAMIC_COLOR = stringPreferencesKey("dynamic_color")
         val CACHE_MAX_MB = stringPreferencesKey("cache_max_mb")
         val REPLAY_GAIN = stringPreferencesKey("replay_gain")
@@ -125,11 +127,16 @@ class SettingsRepository(private val context: Context) {
         runCatching { json.decodeFromString(ListSerializer, raw ?: "[]") }.getOrDefault(emptyList())
 
     val appearance: Flow<Appearance> = context.settingsDataStore.data.map { prefs ->
+        val theme = PixelTheme.restore(
+            prefs[Keys.THEME],
+            prefs[Keys.DYNAMIC_COLOR].toBoolean(),
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+        )
         Appearance(
-            scanlines = prefs[Keys.SCANLINES]?.toBoolean() ?: true,
+            scanlines = prefs[Keys.SCANLINES]?.toBoolean() ?: (theme != PixelTheme.PAPER),
             sounds = prefs[Keys.SOUNDS]?.toBoolean() ?: true,
             language = prefs[Keys.LANGUAGE] ?: "",
-            dynamicColor = prefs[Keys.DYNAMIC_COLOR]?.toBoolean() ?: false,
+            theme = theme,
             replayGain = prefs[Keys.REPLAY_GAIN] ?: "",
         )
     }
@@ -138,14 +145,14 @@ class SettingsRepository(private val context: Context) {
         scanlines: Boolean? = null,
         sounds: Boolean? = null,
         language: String? = null,
-        dynamicColor: Boolean? = null,
+        theme: PixelTheme? = null,
         replayGain: String? = null,
     ) {
         context.settingsDataStore.edit { prefs ->
             scanlines?.let { prefs[Keys.SCANLINES] = it.toString() }
             sounds?.let { prefs[Keys.SOUNDS] = it.toString() }
             language?.let { prefs[Keys.LANGUAGE] = it }
-            dynamicColor?.let { prefs[Keys.DYNAMIC_COLOR] = it.toString() }
+            theme?.let { prefs[Keys.THEME] = it.key }
             replayGain?.let { prefs[Keys.REPLAY_GAIN] = it }
         }
     }

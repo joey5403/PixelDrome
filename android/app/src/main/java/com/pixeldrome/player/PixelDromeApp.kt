@@ -8,6 +8,16 @@ import com.pixeldrome.player.data.SearchHistory
 import com.pixeldrome.player.data.SettingsRepository
 import com.pixeldrome.player.playback.PlaybackCache
 import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.playback.PlayerWidget
+import com.pixeldrome.player.ui.theme.PixelPalette
+import com.pixeldrome.player.ui.theme.PixelTheme
+import com.pixeldrome.player.ui.theme.monetPixelColors
+import com.pixeldrome.player.ui.theme.presetColors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import com.pixeldrome.player.data.local.LocalMusicRepository
@@ -53,6 +63,16 @@ class PixelDromeApp : Application() {
                 com.pixeldrome.player.playback.PlaybackGain.setMode(
                     com.pixeldrome.player.playback.PlaybackGain.modeOf(it.replayGain)
                 )
+            }
+        }
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+            container.settingsRepository.appearance.map { it.theme }.distinctUntilChanged().collect { theme ->
+                PixelPalette.colors = if (theme == PixelTheme.SYSTEM) {
+                    monetPixelColors(this@PixelDromeApp) ?: theme.presetColors()
+                } else {
+                    theme.presetColors()
+                }
+                PlayerWidget.requestUpdate(this@PixelDromeApp)
             }
         }
         TrackAnalyzer.init(this)

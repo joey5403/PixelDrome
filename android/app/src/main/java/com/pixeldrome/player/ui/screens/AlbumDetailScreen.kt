@@ -353,12 +353,14 @@ private fun AlbumDetailContent(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
         ) {
             item {
-                AlbumHeader(
-                    album = album, coverUrl = coverUrl, onBack = onBack,
-                    onPlayAll = onPlayAll, onToggleAlbumStar = onToggleAlbumStar,
-                    onAddToPlaylist = onAddToPlaylist, onSaveOffline = onSaveOffline,
-                    albumStarred = albumStarred, offlineState = offlineState,
-                )
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    AlbumHeader(
+                        album = album, coverUrl = coverUrl, onBack = onBack,
+                        onPlayAll = onPlayAll, onToggleAlbumStar = onToggleAlbumStar,
+                        onAddToPlaylist = onAddToPlaylist, onSaveOffline = onSaveOffline,
+                        albumStarred = albumStarred, offlineState = offlineState,
+                    )
+                }
             }
             itemsIndexed(album.song) { index, song ->
                 TrackRow(
@@ -423,7 +425,7 @@ private fun AlbumHeader(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.albums_count, album.songCount ?: album.song.size),
+                text = stringResource(R.string.album_track_count, album.songCount ?: album.song.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = PixelTextDim,
             )

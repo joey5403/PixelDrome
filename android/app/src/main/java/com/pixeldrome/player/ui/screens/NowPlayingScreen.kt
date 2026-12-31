@@ -5,20 +5,21 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -34,13 +35,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixeldrome.player.playback.PlayerRepository
+import com.pixeldrome.player.playback.PlayerUiState
 import com.pixeldrome.player.playback.RepeatMode
 import com.pixeldrome.player.playback.SleepTimer
 import com.pixeldrome.player.PixelDromeApp
@@ -50,12 +52,12 @@ import com.pixeldrome.player.data.subsonic.SubsonicRepository
 import com.pixeldrome.player.ui.components.PixelButton
 import com.pixeldrome.player.ui.components.PixelProgress
 import com.pixeldrome.player.ui.components.PixelImage
+import com.pixeldrome.player.ui.components.AlbumCoverPlaceholder
 import com.pixeldrome.player.ui.components.PixelTab
 import com.pixeldrome.player.ui.components.PixelVisualizer
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelAmberDark
 import com.pixeldrome.player.ui.theme.PixelBg
-import com.pixeldrome.player.ui.theme.PixelCyan
 import com.pixeldrome.player.ui.theme.PixelLime
 import com.pixeldrome.player.ui.theme.PixelOutline
 import com.pixeldrome.player.ui.theme.PixelSurface
@@ -66,26 +68,26 @@ import android.app.Application
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
     val context = LocalContext.current
     val view by PlayerRepository.viewState.collectAsState()
     val sleepMinutes by SleepTimer.minutes.collectAsState()
     val lyricsViewModel: LyricsViewModel = viewModel()
-    var showLyrics by remember { mutableStateOf(false) }
+    var showLyrics by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         PlayerRepository.connect(context.applicationContext)
@@ -94,78 +96,109 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
         lyricsViewModel.load(view.trackId.orEmpty(), view.artist, view.title)
     }
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-    Column(
-        Modifier
-            .widthIn(max = com.pixeldrome.player.ui.MAX_CONTENT_WIDTH_DP.dp)
-            .fillMaxWidth()
-            .background(PixelBg)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    BoxWithConstraints(
+        Modifier.fillMaxSize().safeDrawingPadding().testTag("now_playing_screen"),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        // --- Header ---
-        Row(Modifier.fillMaxWidth().graphicsLayer(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.back),
-                style = MaterialTheme.typography.labelLarge,
-                color = PixelTextDim,
-                modifier = Modifier
-                    .clickable(onClick = onBack)
-                    .padding(vertical = 8.dp),
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = if (view.isPlaying) stringResource(R.string.now_playing) else stringResource(R.string.paused),
-                style = MaterialTheme.typography.titleMedium,
-                color = if (view.isPlaying) PixelLime else PixelTextDim,
-            )
-            Spacer(Modifier.width(8.dp))
-            // Playback-cache mark (▣ = stored block): the track is fully on disk.
-            CacheMark()
-            val favourites = (context.applicationContext as com.pixeldrome.player.PixelDromeApp)
-                .container.favourites
-            val likedMap by favourites.overrides.collectAsState()
-            // Effective heart state: local override wins, else the server's
-            // `starred` (this badge used to read overrides only — server-liked
-            // tracks rendered empty).
-            val likedNow = likedMap[view.trackId]?.liked ?: view.starred
-            com.pixeldrome.player.ui.components.LikeButton(
-                trackId = view.trackId ?: "none",
-                liked = likedNow,
-                onToggle = {
-                    if (view.trackId != null) {
-                        com.pixeldrome.player.playback.UiSounds.play("coin")
-                        favourites.toggle(view.trackId!!, likedNow)
-                    }
-                },
-            )
+        val wide = maxWidth >= 600.dp && maxWidth > maxHeight
+        val compact = maxHeight < 720.dp || LocalDensity.current.fontScale >= 1.25f
+        val shorter = maxHeight < 590.dp
+        val coverSize = when {
+            wide -> (maxHeight - 72.dp).coerceIn(144.dp, 296.dp)
+            shorter -> 200.dp
+            compact -> 248.dp
+            else -> 296.dp
         }
+        val toggleLyrics = { showLyrics = !showLyrics }
+        Column(
+            Modifier.widthIn(max = com.pixeldrome.player.ui.MAX_CONTENT_WIDTH_DP.dp)
+                .fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            PlayingHeader(view, onBack)
+            Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+            if (wide) {
+                Row(
+                    Modifier.fillMaxWidth().testTag("player_two_pane"),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PlayingCover(view, lyricsViewModel, showLyrics, coverSize, toggleLyrics, Modifier.weight(1f))
+                    PlayingControls(
+                        view, sleepMinutes, showLyrics, true, compact = true,
+                        toggleLyrics, onQueueClick, Modifier.weight(1.25f),
+                    )
+                }
+            } else {
+                PlayingCover(view, lyricsViewModel, showLyrics, coverSize, toggleLyrics)
+                Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+                PlayingControls(view, sleepMinutes, showLyrics, !shorter, compact, toggleLyrics, onQueueClick)
+            }
+        }
+    }
+}
 
-        Spacer(Modifier.height(16.dp))
+@Composable
+private fun PlayingHeader(view: PlayerUiState, onBack: () -> Unit) {
+    val context = LocalContext.current
+    // --- Header ---
+    Row(Modifier.fillMaxWidth().graphicsLayer(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.back),
+            style = MaterialTheme.typography.labelLarge,
+            color = PixelTextDim,
+            modifier = Modifier
+                .clickable(onClick = onBack)
+                .padding(vertical = 8.dp),
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = if (view.isPlaying) stringResource(R.string.now_playing) else stringResource(R.string.paused),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (view.isPlaying) PixelLime else PixelTextDim,
+        )
+        Spacer(Modifier.width(8.dp))
+        // Playback-cache mark (▣ = stored block): the track is fully on disk.
+        CacheMark()
+        val favourites = (context.applicationContext as com.pixeldrome.player.PixelDromeApp)
+            .container.favourites
+        val likedMap by favourites.overrides.collectAsState()
+        // Effective heart state: local override wins, else the server's
+        // `starred` (this badge used to read overrides only — server-liked
+        // tracks rendered empty).
+        val likedNow = likedMap[view.trackId]?.liked ?: view.starred
+        com.pixeldrome.player.ui.components.LikeButton(
+            trackId = view.trackId ?: "none",
+            liked = likedNow,
+            onToggle = {
+                if (view.trackId != null) {
+                    com.pixeldrome.player.playback.UiSounds.play("coin")
+                    favourites.toggle(view.trackId!!, likedNow)
+                }
+            },
+        )
+    }
+}
 
-        // --- Cover art / scrolling lyrics: tap the area to switch. ONE shared
-        // frame in both modes (full content width × 280dp max — the aspect-ratio
-        // chain resolves to width×280 whenever content is wider than 280dp), so
-        // toggling lyrics never reflows the screen. ---
-        Box(Modifier.padding(end = 8.dp, bottom = 8.dp)) {
+@Composable
+private fun PlayingCover(
+    view: PlayerUiState,
+    lyricsViewModel: LyricsViewModel,
+    showLyrics: Boolean,
+    coverSize: androidx.compose.ui.unit.Dp,
+    onToggleLyrics: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // A square parent keeps the shadow and both content modes aligned.
+    Box(modifier.padding(end = 4.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.widthIn(max = coverSize).fillMaxWidth().aspectRatio(1f)) {
+            Box(Modifier.matchParentSize().offset(4.dp, 4.dp).background(PixelAmberDark))
             Box(
-                Modifier
-                    .matchParentSize()
-                    .offset(x = 8.dp, y = 8.dp)
-                    .background(PixelAmberDark)
-            )
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 280.dp)
-                    .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                Modifier.matchParentSize()
                     .background(PixelSurfaceAlt)
                     .border(2.dp, PixelOutline)
                     .testTag("cover_area")
-                    .clickable { showLyrics = !showLyrics }
+                    .clickable { onToggleLyrics() },
             ) {
                 if (showLyrics) {
                     LyricsPanel(
@@ -174,6 +207,7 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                         loading = lyricsViewModel.loading,
                     )
                 } else {
+                    AlbumCoverPlaceholder(Modifier.fillMaxSize())
                     PixelImage(
                         model = view.artUrl,
                         contentDescription = null,
@@ -182,9 +216,23 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                 }
             }
         }
+    }
+}
 
-        Spacer(Modifier.height(16.dp))
-
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun PlayingControls(
+    view: PlayerUiState,
+    sleepMinutes: Int?,
+    showLyrics: Boolean,
+    showSpectrum: Boolean,
+    compact: Boolean,
+    onToggleLyrics: () -> Unit,
+    onQueueClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val gap = if (compact) 8.dp else 16.dp
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // --- Title / artist ---
         Text(
             modifier = Modifier.graphicsLayer(),
@@ -228,22 +276,21 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(gap))
 
         // --- Visualizer ---
-        PixelVisualizer(
-            active = view.isPlaying,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(72.dp),
-        )
-
-        Spacer(Modifier.height(16.dp))
+        if (showSpectrum) {
+            PixelVisualizer(
+                active = view.isPlaying,
+                modifier = Modifier.fillMaxWidth().height(if (compact) 32.dp else 48.dp),
+            )
+            Spacer(Modifier.height(gap))
+        }
 
         // --- Timer + seek bar: the screen's per-tick scope (M14) ---
         ProgressBlock()
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(gap))
 
         // --- Transport ---
         Row(
@@ -251,22 +298,31 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PixelButton(text = stringResource(R.string.prev), onClick = PlayerRepository::previous)
+            PixelTab(
+                text = stringResource(R.string.prev),
+                selected = false,
+                onClick = PlayerRepository::previous,
+            )
             PixelButton(
                 text = if (view.isPlaying) stringResource(R.string.pause) else stringResource(R.string.play),
-                color = if (view.isPlaying) PixelCyan else PixelAmber,
-                shadowColor = PixelAmberDark,
+                modifier = Modifier.sizeIn(minWidth = 76.dp),
+                minHeight = 64.dp,
                 onClick = PlayerRepository::togglePlayPause,
             )
-            PixelButton(text = stringResource(R.string.next), onClick = PlayerRepository::next)
+            PixelTab(
+                text = stringResource(R.string.next),
+                selected = false,
+                onClick = PlayerRepository::next,
+            )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(gap))
 
         // --- Mode toggles: shuffle / repeat / sleep / lyrics / queue ---
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.horizontalScroll(rememberScrollState()).graphicsLayer(),
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().graphicsLayer(),
         ) {
             PixelTab(
                 text = stringResource(R.string.shuf),
@@ -287,6 +343,12 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
                 onClick = SleepTimer::cycle,
             )
             PixelTab(
+                text = stringResource(if (showLyrics) R.string.player_show_cover else R.string.player_show_lyrics),
+                selected = showLyrics,
+                testTag = "btn_lyrics",
+                onClick = onToggleLyrics,
+            )
+            PixelTab(
                 text = stringResource(R.string.queue),
                 selected = false,
                 testTag = "btn_queue",
@@ -294,22 +356,13 @@ fun NowPlayingScreen(onBack: () -> Unit, onQueueClick: () -> Unit) {
             )
         }
 
-
-        Spacer(Modifier.height(24.dp))
-        Text(
-            modifier = Modifier.graphicsLayer(),
-            text = stringResource(R.string.footer),
-            style = MaterialTheme.typography.bodyMedium,
-            color = PixelOutline,
-            textAlign = TextAlign.Center,
-        )
-    }
     }
 }
 
 private fun formatMillis(ms: Long): String {
-    val total = (ms / 1000).toInt().coerceAtLeast(0)
-    return "%d:%02d".format(total / 60, total % 60)
+    val total = (ms / 1000).coerceAtLeast(0)
+    return if (total >= 3600) "%d:%02d:%02d".format(total / 3600, total / 60 % 60, total % 60)
+        else "%d:%02d".format(total / 60, total % 60)
 }
 
 /* --------------------------------- progress ------------------------------- */

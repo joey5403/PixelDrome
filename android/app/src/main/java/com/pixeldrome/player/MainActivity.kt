@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,12 +23,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.pixeldrome.player.playback.PlayerRepository
 import kotlinx.coroutines.flow.first
 import com.pixeldrome.player.ui.PixelDromeNavHost
 import com.pixeldrome.player.ui.components.CrtBootAnimation
 import com.pixeldrome.player.ui.components.ScanlineOverlay
+import com.pixeldrome.player.data.Appearance
+import com.pixeldrome.player.playback.UiSounds
+import com.pixeldrome.player.ui.LocaleWrapper
 import com.pixeldrome.player.ui.theme.PixelBg
+import com.pixeldrome.player.ui.theme.PixelPalette
 import com.pixeldrome.player.ui.theme.PixelDromeTheme
 
 class MainActivity : ComponentActivity() {
@@ -36,37 +42,27 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PixelDromeTheme {
-                val appearance by (application as PixelDromeApp).container
-                    .settingsRepository.appearance
-                    .collectAsState(initial = com.pixeldrome.player.data.Appearance())
-                com.pixeldrome.player.ui.LocaleWrapper(appearance.language) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(PixelBg)
-                ) {
-                    PixelDromeNavHost()
-                    NotificationPermissionPrompt()
-                    var crtBoot by remember { mutableStateOf(true) }
-                    if (crtBoot) CrtBootAnimation(onDone = { crtBoot = false })
-                    val appearance by (application as PixelDromeApp).container
-                        .settingsRepository.appearance
-                        .collectAsState(initial = com.pixeldrome.player.data.Appearance())
-                    LaunchedEffect(appearance.sounds) {
-                        com.pixeldrome.player.playback.UiSounds.enabled = appearance.sounds
-                    }
-                    LaunchedEffect(appearance.dynamicColor) {
-                        com.pixeldrome.player.ui.theme.PixelPalette.colors =
-                            if (appearance.dynamicColor) {
-                                com.pixeldrome.player.ui.theme.monetPixelColors(this@MainActivity)
-                                    ?: com.pixeldrome.player.ui.theme.PixelColors()
-                            } else {
-                                com.pixeldrome.player.ui.theme.PixelColors()
-                            }
-                    }
-                    if (appearance.scanlines) ScanlineOverlay()
+            val appearance by (application as PixelDromeApp).container.settingsRepository.appearance
+                .collectAsState(initial = Appearance())
+            val light = PixelPalette.colors.light
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
                 }
+            }
+            LaunchedEffect(appearance.sounds) {
+                UiSounds.enabled = appearance.sounds
+            }
+            PixelDromeTheme {
+                LocaleWrapper(appearance.language) {
+                    Box(Modifier.fillMaxSize().background(PixelBg)) {
+                        PixelDromeNavHost()
+                        NotificationPermissionPrompt()
+                        var crtBoot by remember { mutableStateOf(true) }
+                        if (crtBoot) CrtBootAnimation(onDone = { crtBoot = false })
+                        if (appearance.scanlines) ScanlineOverlay()
+                    }
                 }
             }
         }

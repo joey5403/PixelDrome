@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.toArgb
 import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.playback.Spectrum
@@ -11,6 +12,7 @@ import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelCyan
 import com.pixeldrome.player.ui.theme.PixelOutline
+import com.pixeldrome.player.ui.theme.PixelPalette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,7 +26,7 @@ import kotlinx.coroutines.launch
  * Battery is the design constraint (the reason this sat parked): the engine
  * draws only while visible, animates only while music plays (~10 fps, one
  * layer, no blur/gradient), and falls back to a single static frame when
- * idle. OLED-friendly: the background is the app's near-black.
+ * idle. The wallpaper uses the active theme.
  */
 class PixelWallpaperService : WallpaperService() {
 
@@ -53,6 +55,11 @@ class PixelWallpaperService : WallpaperService() {
         override fun onCreate(surfaceHolder: SurfaceHolder?) {
             super.onCreate(surfaceHolder)
             setTouchEventsEnabled(false)
+            scope.launch {
+                snapshotFlow { PixelPalette.colors }.collect {
+                    if (visible && !ticking) draw()
+                }
+            }
             scope.launch {
                 // viewState (M14): the engine only cares about isPlaying — the
                 // ticking position must not wake it 2× a second.

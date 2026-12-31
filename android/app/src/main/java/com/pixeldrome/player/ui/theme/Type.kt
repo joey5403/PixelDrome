@@ -40,12 +40,12 @@ val PixelTypography = Typography(
         fontSize = 16.sp,
         lineHeight = 24.sp,
     ),
-    // Section headers (ALL-CAPS)
+    // Section headers
     titleMedium = TextStyle(
-        fontFamily = PixelDisplayFont,
+        fontFamily = PixelBodyFont,
         fontWeight = FontWeight.Normal,
-        fontSize = 9.sp,
-        lineHeight = 16.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
     ),
     // Track names
     bodyLarge = TextStyle(
@@ -61,11 +61,11 @@ val PixelTypography = Typography(
         fontSize = 18.sp,
         lineHeight = 24.sp,
     ),
-    // Buttons, tabs
+    // Buttons and tabs use the narrower body glyphs at a readable size
     labelLarge = TextStyle(
-        fontFamily = PixelDisplayFont,
+        fontFamily = PixelBodyFont,
         fontWeight = FontWeight.Normal,
-        fontSize = 9.sp,
-        lineHeight = 14.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
     ),
 )

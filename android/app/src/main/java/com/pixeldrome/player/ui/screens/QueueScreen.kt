@@ -14,11 +14,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -60,12 +65,41 @@ import kotlinx.coroutines.launch
 @Composable
 fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
     val view by PlayerRepository.viewState.collectAsState()
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    if (confirmClear && view.queue.isNotEmpty()) {
+        val clearLabel = stringResource(R.string.clear_queue)
+        val description = stringResource(R.string.confirm_clear_queue_count, view.queue.size)
+        val cancelLabel = stringResource(R.string.cancel_clear_queue)
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            shape = RectangleShape,
+            title = { Text(clearLabel) },
+            text = { Text(description) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmClear = false
+                        PlayerRepository.clearQueue()
+                    },
+                    modifier = Modifier.testTag("confirm_clear_queue"),
+                ) {
+                    Text(clearLabel, color = PixelMagenta)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) {
+                    Text(cancelLabel)
+                }
+            },
+        )
+    }
 
     Column(
         Modifier
             .fillMaxSize()
             .background(PixelBg)
             .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
         Row(
             Modifier
@@ -128,10 +162,9 @@ fun QueueScreen(onBack: () -> Unit, viewModel: QueueViewModel = viewModel()) {
                             },
                             btnTag = "btn_save_queue",
                         )
-                        PixelButton(
-                            text = stringResource(R.string.clear_queue),
-                            onClick = PlayerRepository::clearQueue,
-                        )
+                        TextButton(onClick = { confirmClear = true }) {
+                            Text(stringResource(R.string.clear_queue), color = PixelMagenta)
+                        }
                     }
                     viewModel.savedMessage?.let {
                         Spacer(Modifier.height(8.dp))

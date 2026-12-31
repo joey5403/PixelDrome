@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,8 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -66,6 +70,7 @@ import com.pixeldrome.player.playback.PlayerRepository
 import com.pixeldrome.player.ui.theme.PixelAmber
 import com.pixeldrome.player.ui.theme.PixelAmberDark
 import com.pixeldrome.player.ui.theme.PixelAmberInk
+import com.pixeldrome.player.ui.theme.PixelControlOutline
 import com.pixeldrome.player.ui.theme.PixelBg
 import com.pixeldrome.player.ui.theme.PixelBodyFont
 import com.pixeldrome.player.ui.theme.PixelCyan
@@ -95,26 +100,30 @@ fun PixelButton(
     shadowColor: Color = PixelAmberDark,
     textColor: Color = PixelAmberInk,
     btnTag: String? = null,
+    minHeight: androidx.compose.ui.unit.Dp = 48.dp,
     onClick: () -> Unit,
 ) {
-    var pressed by remember { mutableStateOf(false) }
+    val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
     val offset = if (pressed) 4.dp else 0.dp
 
     Box(Modifier.padding(end = 4.dp, bottom = 4.dp)) {
-        Box(
+        if (enabled) Box(
             Modifier
                 .matchParentSize()
                 .offset(x = 4.dp, y = 4.dp)
-                .background(if (enabled) shadowColor else PixelSurfaceAlt)
+                .background(shadowColor)
         )
         Box(
-            Modifier
+            modifier
                 .offset(x = offset, y = offset)
                 .background(if (enabled) color else PixelSurfaceAlt)
                 .border(2.dp, PixelOutline)
                 .then(if (btnTag != null) Modifier.testTag(btnTag) else Modifier)
-                .clickable(enabled = enabled, onClick = onClick)
-                .padding(horizontal = 24.dp, vertical = 14.dp)
+                .clickable(interactionSource = touch, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+                .sizeIn(minWidth = 48.dp, minHeight = minHeight)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = text,
@@ -140,7 +149,9 @@ fun PixelTab(
             .border(2.dp, PixelOutline)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
@@ -186,7 +197,8 @@ fun PixelTextField(
                 .fillMaxWidth()
                 .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
                 .background(PixelSurfaceAlt)
-                .border(2.dp, PixelOutline)
+                .border(2.dp, PixelControlOutline)
+                .sizeIn(minHeight = 48.dp)
                 .padding(12.dp),
         )
     }
@@ -282,6 +294,7 @@ fun ScanlineOverlay(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxSize()
+            .systemBarsPadding()
             .drawWithCache {
                 val step = 6.dp.toPx()
                 val line = step / 2f
@@ -291,7 +304,7 @@ fun ScanlineOverlay(modifier: Modifier = Modifier) {
                 )
                 val canvas = androidx.compose.ui.graphics.Canvas(sheet)
                 val paint = androidx.compose.ui.graphics.Paint().apply {
-                    color = Color.Black.copy(alpha = 0.05f)
+                    color = Color.Black.copy(alpha = 0.03f)
                 }
                 var y = 0f
                 while (y < size.height) {
@@ -488,9 +501,12 @@ fun PixelImage(
 fun NowPlayingBar(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    onQueue: (() -> Unit)? = null,
 ) {
     val view by PlayerRepository.viewState.collectAsState()
     if (view.trackId == null) return
+
+    val progress = PlayerRepository.progress.collectAsState()
 
     Row(
         modifier = modifier
@@ -498,6 +514,14 @@ fun NowPlayingBar(
             .height(64.dp)
             .background(PixelSurface)
             .border(2.dp, PixelOutline)
+            .drawWithContent {
+                drawContent()
+                val (position, duration) = progress.value
+                if (duration > 0L) {
+                    val fraction = (position.toFloat() / duration).coerceIn(0f, 1f)
+                    drawRect(PixelAmber, size = androidx.compose.ui.geometry.Size(size.width * fraction, 2.dp.toPx()))
+                }
+            }
             .testTag("now_playing_bar")
             // Transport gesture (M15): swipe the bar left/right = next/prev.
             // Invisible by design — the pixel spec stays buttons-first.
@@ -534,7 +558,7 @@ fun NowPlayingBar(
         }
         Column(Modifier.weight(1f)) {
             Text(
-                text = view.title.ifEmpty { "NO TRACK" },
+                text = view.title.ifEmpty { stringResource(R.string.no_track) },
                 style = MaterialTheme.typography.bodyMedium,
                 color = PixelText,
                 maxLines = 1,
@@ -556,6 +580,24 @@ fun NowPlayingBar(
                 .clickable { PlayerRepository.togglePlayPause() }
                 .padding(8.dp),
         )
+        if (onQueue != null) {
+            Box(
+                Modifier.size(48.dp).testTag("mini_queue")
+                    .clickable(onClick = onQueue, role = Role.Button, onClickLabel = stringResource(R.string.queue)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.size(20.dp)) {
+                    val cell = size.width / 8
+                    repeat(3) { row ->
+                        drawRect(
+                            PixelText,
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, cell * (1 + row * 2)),
+                            size = androidx.compose.ui.geometry.Size(cell * if (row == 0) 8 else 5, cell),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

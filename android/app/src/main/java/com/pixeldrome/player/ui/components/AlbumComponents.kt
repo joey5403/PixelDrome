@@ -1,6 +1,7 @@
 package com.pixeldrome.player.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -24,7 +24,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixeldrome.player.data.subsonic.Album
-import com.pixeldrome.player.ui.theme.PixelAmberDark
 import com.pixeldrome.player.ui.theme.PixelOutline
 import com.pixeldrome.player.ui.theme.PixelSurfaceAlt
 import com.pixeldrome.player.ui.theme.PixelText
@@ -60,36 +59,26 @@ fun AlbumGrid(
     }
 }
 
-/** Pixel album card: hard border, offset shadow, cover well. */
+/** Album card with a fixed cover and title area. */
 @Composable
 fun AlbumCard(album: Album, coverUrl: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier.clickable(onClick = onClick)) {
-        Box(Modifier.padding(end = 4.dp, bottom = 4.dp)) {
-            // sprite shadow block
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .offset(x = 4.dp, y = 4.dp)
-                    .background(PixelAmberDark)
+        Box(
+            Modifier.aspectRatio(1f).background(PixelSurfaceAlt).border(2.dp, PixelOutline),
+        ) {
+            AlbumCoverPlaceholder(Modifier.fillMaxSize())
+            PixelImage(
+                model = coverUrl,
+                contentDescription = album.name,
+                modifier = Modifier.fillMaxSize(),
             )
-            Box(
-                Modifier
-                    .aspectRatio(1f)
-                    .background(PixelSurfaceAlt)
-                    .border(2.dp, PixelOutline)
-            ) {
-                PixelImage(
-                    model = coverUrl,
-                    contentDescription = album.name,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
         }
         Spacer(Modifier.height(8.dp))
         Text(
             text = album.name ?: "UNTITLED",
             style = MaterialTheme.typography.bodyLarge,
             color = PixelText,
+            minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -100,5 +89,24 @@ fun AlbumCard(album: Album, coverUrl: String, modifier: Modifier = Modifier, onC
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+
+@Composable
+internal fun AlbumCoverPlaceholder(modifier: Modifier = Modifier) {
+    val ink = PixelOutline
+    val well = PixelSurfaceAlt
+    Canvas(modifier) {
+        val unit = size.minDimension / 16
+        val origin = androidx.compose.ui.geometry.Offset((size.width - unit * 16) / 2, (size.height - unit * 16) / 2)
+        fun block(x: Int, y: Int, w: Int, h: Int, color: androidx.compose.ui.graphics.Color) {
+            drawRect(color, origin + androidx.compose.ui.geometry.Offset(x * unit, y * unit),
+                androidx.compose.ui.geometry.Size(w * unit, h * unit))
+        }
+        block(2, 6, 12, 4, ink)
+        block(3, 4, 10, 8, ink)
+        block(5, 3, 6, 10, ink)
+        block(7, 7, 2, 2, well)
     }
 }
