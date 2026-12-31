@@ -103,7 +103,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | | Adaptive grids + wide-screen centering | ✅ | M7 |
 | | Tablet two-pane album detail | ✅ | v1.2 |
 | | Dynamic color from system theme (optional mode) | ✅ | v1.2 |
-| | Four main destinations, player redesign and five pixel palettes | 📋 | M18 |
+| | Four main destinations, player redesign and five pixel palettes | ✅ | M18 |
 | | Android Auto | 💤 | unplanned — see §7 |
 | **Local** | Device music playback (MediaStore mixed library, `local:` ids) | ✅ | M8 · v1.6 |
 | | Media library roots — user-picked folders over MediaStore | ✅ | M10 · v1.8 |
@@ -449,9 +449,9 @@ before/after swing was codec mix, not code).
 
 ---
 
-### 📋 M18 · Pocket pixel player
+### ✅ M18 · Pocket pixel player
 
-**Candidate for v1.15.0**. Put music, playback and the personal library within easy reach. Keep controls in the same place across five pixel palettes. See the [device comparisons and prototype](visual-1.15/index.html) and [visual specification in Chinese](visual-1.15/README.zh-CN.md).
+**Goal for v1.15.0**. Put music, playback and the personal library within easy reach. Keep controls in the same place across five pixel palettes. See the [device comparisons and prototype](visual-1.15/index.html) and [visual specification in Chinese](visual-1.15/README.zh-CN.md).
 
 | Work | Person-days | Acceptance |
 |---|---|---|
@@ -460,7 +460,7 @@ before/after swing was codec mix, not code).
 | Mini player, playback, lyrics and queue | 2–3 | Lyrics keep the cover frame stable, controls clear system insets, clearing the queue requires confirmation, widget and wallpaper follow the palette |
 | Regression and measurement | 2 | Run the bilingual journey and layout matrix in §4 and compare M14/M17 scenarios with the same track |
 
-**Scope**. Design proposal only, estimated at 9–12 person-days in sequence. Reuse playback and library behavior, pixel type, hard edges and the 16-band spectrum.
+**Scope**. Reuse playback and library behavior, pixel type, hard edges and the 16-band spectrum.
 
 **Progress**. The first batch adds all five presets, preference compatibility, system bar contrast, wrapping settings options, cover and lyrics controls, and queue clearing confirmation. The second batch adds the four destinations, a recent album card, a separate album sort menu, and My Music. Search shows songs first and keeps local matches available if the server search fails.
 
@@ -469,6 +469,8 @@ The third batch adds a two-column player at landscape widths of at least 600dp. 
 **Playback measurements**. The same OnePlus 6 played the same cached 97-second WAV fixture with lyrics and the spectrum visible. Three 12-second windows per build gave median p50 **14 → 14 ms**, p95 **17 → 16 ms**, and process CPU **31.5% → 30.8%** of one core. Jank ranged from **1.80–17.12%** in v1.14.0 and **0–16.36%** in M18. The ranges overlap, so the measurements do not establish a jank improvement. These were isolated debug builds and a single fixture.
 
 **Release candidate verification**. The signed v1.15.0 APK (11500) upgraded v1.14.0 (11400) in place on an isolated Android 14 emulator. The existing login, system palette and offline downloads survived. Downloaded audio played with the test server stream blocked. The APK certificate matches v1.14.0, bundletool validated the AAB, and 76 unit tests, lint and the bilingual device journey passed.
+
+**Release**. v1.15.0 was published on 2026-12-31. The public APK SHA-256 matches the locally verified signed APK.
 
 ---
 
@@ -617,7 +619,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ released (2026-12-30) |
 | **v1.13.0** | M16 — the folder story (server folder browsing · nested local roots) | ✅ released (2026-12-30) |
 | **v1.14.0** | M17 — the honest battery (energy audit · measured claims) | ✅ released (2026-12-31) |
-| **v1.15.0** | M18 · Four main destinations, player redesign and five pixel palettes | 📋 Candidate verified |
+| **v1.15.0** | M18 · Four main destinations, player redesign and five pixel palettes | ✅ released (2026-12-31) |
 
 ### v1.1 scope ("The Like Release") — all landed
 
