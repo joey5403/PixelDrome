@@ -107,6 +107,7 @@ Status: ✅ done · 🔨 in progress · 📋 planned · ◐ partial · 💤 park
 | **Local** | Device music playback (MediaStore mixed library, `local:` ids) | ✅ | M8 · v1.6 |
 | | Media library roots — user-picked folders over MediaStore | ✅ | M10 · v1.8 |
 | | Nested media roots (per-album folders, not just top level) | ✅ | M16 |
+| | Energy audit — battery per listening scenario, measured claims | 📋 | M17 |
 | **Quality** | JVM unit tests | ✅ | M0 |
 | | Device e2e (fake Navidrome + real WAV) | ✅ | M0 |
 | | adb tooling (`scripts/e2e`) | ✅ | M0 |
@@ -409,6 +410,29 @@ browsing stays primary.
 
 ---
 
+### 📋 M17 — The honest battery
+**Goal**: "Battery is the design" has been a claim since M13 — never a
+measurement. The wallpaper promises battery-first rendering, the visualizer
+redraws ten frames a second, download-while-playing fills the disk mid-song.
+This milestone measures what real listening actually costs per hour and
+fixes only what the numbers condemn.
+
+| Feature | Depends on | Size | Result |
+|---|---|---|---|
+| Energy measurement harness — per-scenario cost on the reference device (background playback · Now Playing + visualizer · wallpaper visible · download-while-playing): CPU time / wakelocks / radio bytes + battery-% deltas, n-runs | `dumpsys batterystats` + the M14 harness methodology | S | 📋 |
+| The numbers' verdicts — fix what drains (M14's residual lever gets its test: 8.5ms RenderThread × 10Hz while watching Now Playing) | measurements | M | 📋 |
+| Claims audit — M13's "battery-first wallpaper" and the visualizer's cost end up measured in the docs, or get softened | measurements | S | 📋 |
+| Finding recorded (M12/M14 style — numbers first, no theater) | all of the above | S | 📋 |
+
+**Boundary**: no new features, no battery folklore — every claim gets a
+number or gets softened. Measurement noise is real (thermal, radios, battery
+age): scenario deltas against an idle baseline, multiple runs, medians.
+Nothing ships that the numbers don't justify.
+
+**Status**: 📋 planned for v1.14.0.
+
+---
+
 ## 4. Quality track (runs alongside features)
 
 **Test pyramid** (built and in use):
@@ -553,6 +577,7 @@ See [`RELEASING.md`](RELEASING.md) for the versioning policy
 | **v1.11.0** | M14 — post-startup responsiveness (frames/jank) | ✅ released (2026-12-30) |
 | **v1.12.0** | M15 — queue-first interaction (play next / add to queue · mini-bar swipe) | ✅ released (2026-12-30) |
 | **v1.13.0** | M16 — the folder story (server folder browsing · nested local roots) | ✅ released (2026-12-30) |
+| **v1.14.0** | M17 — the honest battery (energy audit · measured claims) | 📋 planned |
 
 ### v1.1 scope ("The Like Release") — all landed
 
